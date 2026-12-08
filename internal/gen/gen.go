@@ -46,6 +46,18 @@
 //     function by break, next, return, fail or suspend; that is not yet
 //     translated.
 //
+// # Variables
+//
+// A named variable is a Go variable, and its name is written where its
+// value is wanted, as late as Go evaluates it; that gives Icon's late
+// dereferencing.  Any other variable (l[i], r.f, !x, the result of a
+// procedure) is an rt.Var held in an rt.V, made only where the
+// expression is used as a variable.  mode says where that is; where an
+// expression is used for its value, the value is fetched directly
+// (rt.Index and not rt.IndexVar).  A procedure's results are
+// dereferenced by its caller, and only if the procedure can return a
+// variable at all (mayVar).
+//
 // # What decides the shape
 //
 // kind says whether an expression, as translated here, has no result, one
@@ -94,17 +106,28 @@ const (
 type val struct {
 	s    string
 	atom bool
+	lv   bool // the name of a Go variable that is an Icon variable
+	heap bool // lv: the variable is a global or a static
 }
 
-var null = val{"nil", true}
+var null = val{s: "nil", atom: true}
 
 func call(fn string, args ...val) val {
 	ss := make([]string, len(args))
 	for i, a := range args {
 		ss[i] = a.s
 	}
-	return val{fn + "(" + strings.Join(ss, ", ") + ")", false}
+	return val{s: fn + "(" + strings.Join(ss, ", ") + ")"}
 }
+
+// A mode says what the result of an expression is used as.
+type mode int
+
+const (
+	mValue mode = iota // its value
+	mVar               // a variable: it is assigned to
+	mRet               // the result of the procedure: a variable, unless it is a local
+)
 
 // A goLoop is a for statement that is open in the code being written.
 type goLoop struct {
@@ -124,11 +147,49 @@ type proc struct {
 	name      string
 	goName    string
 	generator bool
+	mayVar    bool        // a result can be a variable
+	results   []*ast.Node // the expressions of its return and suspend
 }
 
-var builtins = map[string]string{
-	"write":  "rt.Write",
-	"writes": "rt.Writes",
+// A function of the run-time system.  arity is the number of arguments
+// of the Go function, or -1 if it takes any number.
+type builtin struct {
+	fn    string
+	kind  kind
+	arity int
+}
+
+var builtins = map[string]builtin{
+	"write":   {"rt.Write", kOne, -1},
+	"writes":  {"rt.Writes", kOne, -1},
+	"stop":    {"rt.Stop", kOne, -1},
+	"read":    {"rt.Read", kMaybe, 0},
+	"image":   {"rt.ImageOf", kOne, 1},
+	"type":    {"rt.Type", kOne, 1},
+	"integer": {"rt.Integer", kMaybe, 1},
+	"numeric": {"rt.Numeric", kMaybe, 1},
+	"string":  {"rt.String", kMaybe, 1},
+	"list":    {"rt.ListOf", kOne, 2},
+	"put":     {"rt.Put", kOne, -1},
+	"push":    {"rt.Push", kOne, -1},
+	"get":     {"rt.Get", kMaybe, 1},
+	"pop":     {"rt.Get", kMaybe, 1},
+	"pull":    {"rt.Pull", kMaybe, 1},
+	"table":   {"rt.TableOf", kOne, 1},
+	"set":     {"rt.SetOf", kOne, 1},
+	"insert":  {"rt.Insert", kOne, 3},
+	"delete":  {"rt.Delete", kOne, 2},
+	"member":  {"rt.Member", kMaybe, 2},
+	"key":     {"rt.Key", kMulti, 1},
+	"seq":     {"rt.Seq", kMulti, 2},
+}
+
+func isAssignment(op string) bool {
+	if op == ":=" {
+		return true
+	}
+	base, found := strings.CutSuffix(op, ":=")
+	return found && arith[base] != ""
 }
 
 var arith = map[string]string{
@@ -150,6 +211,7 @@ type gen struct {
 	src     []string // the lines of the source file, for comments
 	procs   map[string]*proc
 	globals map[string]bool
+	records map[string]bool
 
 	// the procedure being translated
 	cur       *proc
@@ -159,6 +221,7 @@ type gen struct {
 	icon      map[int]*iconLoop
 	targeted  map[int]bool // loops that some break or next names
 	once      map[*ast.Node]bool
+	modes     map[*ast.Node]mode
 	targets   map[*ast.Node]string // generators whose results are assigned to a variable
 	kinds     map[*ast.Node]kind
 	commented map[int]bool
@@ -180,7 +243,7 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 			err = u
 		}
 	}()
-	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}}
+	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}}
 	if src != nil {
 		g.src = strings.Split(string(src), "\n")
 	}
@@ -203,13 +266,50 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 			for _, id := range d.IdList {
 				g.globals[id.Name] = true
 			}
+		case "Record":
+			g.records[d.Ident.Name] = true
 		default:
 			unsupported(d, "a %s declaration", strings.ToLower(d.Type))
 		}
 	}
 
+	// Find the procedures that can return a variable.  One can if it
+	// returns the result of another that can, so this is repeated until
+	// nothing changes.
+	for _, p := range order {
+		var find func(n *ast.Node)
+		find = func(n *ast.Node) {
+			if (n.Type == "Return" || n.Type == "Suspend") && n.Expr != nil {
+				p.results = append(p.results, n.Expr)
+			}
+			for _, c := range n.Children() {
+				find(c)
+			}
+		}
+		find(p.node.Code)
+	}
+	for changed := true; changed; {
+		changed = false
+		for _, p := range order {
+			for _, e := range p.results {
+				if !p.mayVar && g.canBeVar(e) {
+					p.mayVar, changed = true, true
+				}
+			}
+		}
+	}
+
 	var body bytes.Buffer
 	usesIter := false
+	for _, d := range f.Declarations {
+		if d.Type == "Record" {
+			fields := ""
+			for _, id := range d.IdList {
+				fields += ", " + strconv.Quote(id.Name)
+			}
+			fmt.Fprintf(&body, "var %s = rt.NewRecordType(%q%s)\n", mangle(d.Ident.Name), d.Ident.Name, fields)
+		}
+	}
 	for _, d := range f.Declarations {
 		if d.Type == "Global" {
 			for _, id := range d.IdList {
@@ -228,7 +328,11 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 	if m == nil {
 		return nil, fmt.Errorf("%s: no main procedure", f.SourceFile)
 	}
-	args := strings.TrimSuffix(strings.Repeat("nil, ", len(m.node.ParamList)), ", ")
+	// main is given the list of the command's arguments
+	args := ""
+	if len(m.node.ParamList) > 0 {
+		args = "rt.Args()" + strings.Repeat(", nil", len(m.node.ParamList)-1)
+	}
 	if m.generator {
 		fmt.Fprintf(&body, "\nfunc main() {\nrt.Run(func() {\nfor range %s(%s) {\nbreak\n}\n})\n}\n", m.goName, args)
 	} else {
@@ -300,7 +404,7 @@ func (g *gen) variable(n *ast.Node) (name string, ok bool) {
 	case "parameter", "local":
 		return mangle(n.Name), true
 	case "static":
-		unsupported(n, "static variables")
+		return g.cur.goName + "_" + n.Name, true
 	case "global":
 		if n.Sem.GlobalKind == "variable" {
 			return mangle(n.Name), true
@@ -308,23 +412,147 @@ func (g *gen) variable(n *ast.Node) (name string, ok bool) {
 	case "undeclared":
 		// With one source file, a name that is declared nowhere is a
 		// function or a local.
-		if builtins[n.Name] == "" {
+		if builtins[n.Name].fn == "" {
 			return mangle(n.Name), true
 		}
 	}
 	return "", false
 }
 
-func (g *gen) assignable(n *ast.Node) string {
+func isLocal(n *ast.Node) bool {
+	return n.Sem != nil && n.Sem.Scope != "global" && n.Sem.Scope != "static"
+}
+
+// canBeVar reports whether a result of n, which is the expression of a
+// return or suspend, can be a variable.  A local is not one there: Icon
+// dereferences it, since it is about to go away.
+func (g *gen) canBeVar(n *ast.Node) bool {
 	n = unparen(n)
-	name, ok := g.variable(n)
-	if !ok {
-		if n.Type == "Ident" {
-			unsupported(n, "assignment to %s, which is not a variable", n.Name)
-		}
-		unsupported(n, "assignment to anything but a named variable")
+	if n == nil {
+		return false
 	}
-	return name
+	switch n.Type {
+	case "Ident":
+		return n.Sem != nil && (n.Sem.Scope == "static" || n.Sem.Scope == "global" && n.Sem.GlobalKind == "variable")
+	case "Field":
+		return true
+	case "Sectionop":
+		return g.canBeVar(n.Val)
+	case "Binop":
+		switch {
+		case n.Op == "[]":
+			return true
+		case n.Op == "&":
+			return g.canBeVar(n.Right)
+		case isAssignment(n.Op):
+			return g.canBeVar(n.Left)
+		}
+	case "Unop":
+		switch n.Op {
+		case "!", "?":
+			return true
+		case "/", `\`:
+			return g.canBeVar(n.Operand)
+		}
+	case "If":
+		return g.canBeVar(n.ThenExpr) || g.canBeVar(n.ElseExpr)
+	case "Alt":
+		for _, e := range n.EList {
+			if g.canBeVar(e) {
+				return true
+			}
+		}
+	case "Compound", "Mutual":
+		if len(n.ExprList) > 0 {
+			return g.canBeVar(n.ExprList[len(n.ExprList)-1])
+		}
+	case "Call":
+		if p := g.userProc(n.Fn); p != nil {
+			return p.mayVar
+		}
+	}
+	return false
+}
+
+// setMode records in g.modes what the result of n, and of everything in
+// it, is used as.
+func (g *gen) setMode(n *ast.Node, m mode) {
+	g.modes[n] = m
+	child := map[*ast.Node]mode{}
+	switch n.Type {
+	case "Binop":
+		switch {
+		case isAssignment(n.Op):
+			child[n.Left] = mVar
+		case n.Op == "&":
+			child[n.Right] = m
+		case n.Op == "[]":
+			child[n.Left] = m
+		}
+	case "Sectionop":
+		child[n.Val] = m
+	case "Unop":
+		switch n.Op {
+		case "!", "?", "/", `\`:
+			child[n.Operand] = m
+		}
+	case "Mutual", "Compound":
+		if len(n.ExprList) > 0 {
+			child[n.ExprList[len(n.ExprList)-1]] = m
+		}
+	case "If":
+		child[n.ThenExpr], child[n.ElseExpr] = m, m
+	case "Alt":
+		for _, e := range n.EList {
+			child[e] = m
+		}
+	case "Return", "Suspend":
+		if n.Expr != nil && g.canBeVar(n.Expr) {
+			child[n.Expr] = mRet
+		}
+	}
+	for _, c := range n.Children() {
+		if c.Type == "Arglist" {
+			for _, a := range c.ExprList {
+				if a != nil {
+					g.setMode(a, mValue)
+				}
+			}
+			continue
+		}
+		g.setMode(c, child[c])
+	}
+}
+
+func (g *gen) mode(n *ast.Node) mode { return g.modes[unparen(n)] }
+
+// box makes v, a result of n, fit to be stored or passed on.  Nothing is
+// done unless v is the name of a variable and n is used as a variable:
+// then it becomes a reference to that variable.
+func (g *gen) box(n *ast.Node, v val) val {
+	if !v.lv {
+		return v
+	}
+	switch g.mode(n) {
+	case mVar:
+		return val{s: "rt.Ref(&" + v.s + ")"}
+	case mRet:
+		if v.heap {
+			return val{s: "rt.Ref(&" + v.s + ")"}
+		}
+	}
+	return val{s: v.s, atom: true}
+}
+
+// byAddress returns the name of the variable base if x[i] or !x, used in
+// mode m, is to be given the variable's address and not its value: that
+// is what lets an assignment to a character change a string variable.
+func (g *gen) byAddress(base *ast.Node, m mode) (string, bool) {
+	base = unparen(base)
+	if m == mValue || base.Type != "Ident" || m == mRet && isLocal(base) {
+		return "", false
+	}
+	return g.variable(base)
 }
 
 // ---- writing code
@@ -394,7 +622,7 @@ func (g *gen) atomize(v val) val {
 	}
 	t := g.tmp()
 	g.p("%s := %s", t, v.s)
-	return val{t, true}
+	return val{s: t, atom: true}
 }
 
 func (g *gen) want(n *ast.Node) bool {
@@ -424,6 +652,7 @@ func (g *gen) procedure(p *proc) string {
 	g.icon = map[int]*iconLoop{}
 	g.targeted = map[int]bool{}
 	g.once = map[*ast.Node]bool{}
+	g.modes = map[*ast.Node]mode{}
 	g.targets = map[*ast.Node]string{}
 	g.kinds = map[*ast.Node]kind{}
 	g.commented = map[int]bool{}
@@ -431,9 +660,6 @@ func (g *gen) procedure(p *proc) string {
 
 	if len(n.Accumulate) > 0 && string(n.Accumulate) != "null" {
 		unsupported(n, "a variable number of parameters")
-	}
-	if n.Code.Init != nil && n.Code.Init.Expr != nil {
-		unsupported(n.Code.Init, "initial")
 	}
 
 	declared := map[string]bool{}
@@ -443,13 +669,16 @@ func (g *gen) procedure(p *proc) string {
 		params = append(params, mangle(id.Name))
 		iconParams = append(iconParams, id.Name)
 	}
+	var b strings.Builder
 	for _, l := range n.LocalsList {
-		if l.Type != "Locals" {
-			unsupported(l, "static variables")
-		}
 		for _, id := range l.IdList {
-			if !declared[id.Name] {
-				declared[id.Name] = true
+			if declared[id.Name] {
+				continue
+			}
+			declared[id.Name] = true
+			if l.Type == "Statics" {
+				fmt.Fprintf(&b, "var %s_%s rt.V // static %s\n", p.goName, id.Name, id.Name)
+			} else {
 				locals = append(locals, id.Name)
 			}
 		}
@@ -486,14 +715,23 @@ func (g *gen) procedure(p *proc) string {
 			walk(c, n)
 		}
 	}
-	walk(n.Code.Body, n.Code)
-	g.mark(n.Code.Body, false)
+	walk(n.Code, n)
+	g.mark(n.Code, false)
+	g.setMode(n.Code, mValue)
 
+	if init := n.Code.Init; init != nil && init.Expr != nil {
+		// initial is done once it is entered, however it is left
+		started := p.goName + "_started"
+		fmt.Fprintf(&b, "var %s bool // the initial clause has been entered\n", started)
+		g.p("if !%s {", started)
+		g.p("%s = true", started)
+		g.stmt(init.Expr)
+		g.p("}")
+	}
 	for _, s := range n.Code.Body.NexprList {
 		g.stmt(s)
 	}
 
-	var b strings.Builder
 	fmt.Fprintf(&b, "// procedure %s(%s)\n", p.name, strings.Join(iconParams, ", "))
 	sig := ""
 	if len(params) > 0 {
@@ -564,7 +802,7 @@ func (g *gen) mark(n *ast.Node, once bool) {
 				last[e] = true
 			}
 		case "Call":
-			if g.builtin(n.Fn) != "" && n.Args != nil && len(n.Args.ExprList) > 0 {
+			if g.builtin(n.Fn).kind == kOne && n.Args != nil && len(n.Args.ExprList) > 0 {
 				last[n.Args.ExprList[len(n.Args.ExprList)-1]] = true
 			}
 		}
@@ -635,15 +873,28 @@ func (g *gen) kind1(n *ast.Node) kind {
 			return kNone
 		}
 	case "Unop":
-		if n.Op == `\` || n.Op == "/" {
+		switch n.Op {
+		case `\`, "/":
 			return seq(g.kind(n.Operand), kMaybe)
+		case "!":
+			return seq(g.kind(n.Operand), kMulti)
 		}
 		return g.kind(n.Operand)
 	case "Binop":
-		if _, ok := compare[n.Op]; ok {
+		if _, ok := compare[n.Op]; ok || n.Op == "[]" {
 			return seq(g.kind(n.Left), g.kind(n.Right), kMaybe)
 		}
 		return seq(g.kind(n.Left), g.kind(n.Right))
+	case "Field":
+		return g.kind(n.Expr)
+	case "Sectionop":
+		return seq(g.kind(n.Val), g.kind(n.Left), g.kind(n.Right), kMaybe)
+	case "ListConstructor":
+		ks := []kind{}
+		for _, e := range n.ExprList {
+			ks = append(ks, g.kind(e))
+		}
+		return seq(ks...)
 	case "Call":
 		ks := []kind{}
 		if n.Args != nil {
@@ -657,6 +908,8 @@ func (g *gen) kind1(n *ast.Node) kind {
 			} else {
 				ks = append(ks, kMaybe)
 			}
+		} else if b := g.builtin(n.Fn); b.fn != "" {
+			ks = append(ks, b.kind)
 		}
 		return seq(ks...)
 	case "ToBy":
@@ -720,11 +973,37 @@ func (g *gen) userProc(fn *ast.Node) *proc {
 	return nil
 }
 
-func (g *gen) builtin(fn *ast.Node) string {
+func (g *gen) builtin(fn *ast.Node) builtin {
 	if fn != nil && fn.Type == "Ident" && fn.Sem != nil && fn.Sem.Scope == "undeclared" {
 		return builtins[fn.Name]
 	}
+	return builtin{}
+}
+
+// record returns the Go name of the record type whose constructor fn is.
+func (g *gen) record(fn *ast.Node) string {
+	if fn != nil && fn.Type == "Ident" && fn.Sem != nil &&
+		fn.Sem.Scope == "global" && fn.Sem.GlobalKind == "record" {
+		return mangle(fn.Name)
+	}
 	return ""
+}
+
+// fit makes the argument list v the length that the function takes:
+// Icon passes null for an argument that is not there and drops one that
+// has no parameter, after evaluating it.
+func (g *gen) fit(v []val, arity int) []val {
+	if arity < 0 {
+		return v
+	}
+	for len(v) > arity {
+		g.effect(v[len(v)-1])
+		v = v[:len(v)-1]
+	}
+	for len(v) < arity {
+		v = append(v, null)
+	}
+	return v
 }
 
 // ---- expressions that are Go expressions
@@ -738,15 +1017,26 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 		return null, true
 	case "Ident":
 		if name, ok := g.variable(n); ok {
-			return val{name, true}, true
+			return val{s: name, atom: true, lv: true, heap: !isLocal(n)}, true
 		}
 	case "Intlit":
 		if _, err := strconv.Atoi(string(n.Int)); err != nil {
 			unsupported(n, "the integer %s (large integers)", n.SourceText)
 		}
-		return val{string(n.Int), true}, true
+		return val{s: string(n.Int), atom: true}, true
 	case "Stringlit":
-		return val{strconv.Quote(bytesOf(n.Str)), true}, true
+		return val{s: strconv.Quote(bytesOf(n.Str)), atom: true}, true
+	case "Field":
+		if g.mode(n) != mValue {
+			break
+		}
+		if r, ok := g.simple(n.Expr); ok {
+			return val{s: fmt.Sprintf("rt.Field(%s, %q)", r.s, n.Field.Name)}, true
+		}
+	case "ListConstructor":
+		if args, ok := g.simples(n.ExprList); ok {
+			return call("rt.NewList", args...), true
+		}
 	case "Key":
 		if n.Name == "null" {
 			return null, true
@@ -758,7 +1048,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 		}
 		if a, ok := g.simple(n.Operand); ok {
 			if n.Op == "-" && unparen(n.Operand).Type == "Intlit" {
-				return val{"-" + a.s, true}, true
+				return val{s: "-" + a.s, atom: true}, true
 			}
 			return call(fn, a), true
 		}
@@ -773,25 +1063,38 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 			return call(fn, a, b), true
 		}
 	case "Call":
-		fn := g.builtin(n.Fn)
-		if fn == "" {
+		if n.Args == nil {
 			break
 		}
-		var args []val
-		for _, e := range n.Args.ExprList {
-			if e == nil {
-				args = append(args, null)
-				continue
-			}
-			a, ok := g.simple(e)
-			if !ok {
-				return val{}, false
-			}
-			args = append(args, a)
+		args, ok := g.simples(n.Args.ExprList)
+		if !ok {
+			break
 		}
-		return call(fn, args...), true
+		if r := g.record(n.Fn); r != "" {
+			return call("rt.NewRecord", append([]val{{s: r, atom: true}}, args...)...), true
+		}
+		if b := g.builtin(n.Fn); b.kind == kOne && (b.arity < 0 || len(args) <= b.arity) {
+			return call(b.fn, g.fit(args, b.arity)...), true
+		}
 	}
 	return val{}, false
+}
+
+// simples is simple for a list of expressions; a nil one is null.
+func (g *gen) simples(ns []*ast.Node) ([]val, bool) {
+	var out []val
+	for _, e := range ns {
+		if e == nil {
+			out = append(out, null)
+			continue
+		}
+		a, ok := g.simple(e)
+		if !ok {
+			return nil, false
+		}
+		out = append(out, a)
+	}
+	return out, true
 }
 
 // bytesOf turns a string of the tree, in which each character of the
@@ -973,16 +1276,28 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 				k(call("rt.Num", a))
 			case "*":
 				k(call("rt.Size", a))
-			case `\`:
+			case `\`, "/":
+				// The result is the operand: a variable, if it is one.
 				a = g.atomize(a)
-				g.p("if %s != nil {", a.s)
+				test := a.s
+				if !a.lv && g.mode(n) != mValue {
+					test = "rt.Deref(" + a.s + ")"
+				}
+				if n.Op == "/" {
+					g.p("if %s == nil {", test)
+				} else {
+					g.p("if %s != nil {", test)
+				}
 				k(a)
 				g.p("}")
-			case "/":
-				a = g.atomize(a)
-				g.p("if %s == nil {", a.s)
-				k(null)
-				g.p("}")
+			case "!":
+				if g.mode(n) == mValue {
+					g.rangeOver(n, call("rt.Bang", a).s, k)
+				} else if name, ok := g.byAddress(n.Operand, g.mode(n)); ok {
+					g.rangeOver(n, "rt.BangVar(&"+name+")", k)
+				} else {
+					g.rangeOver(n, call("rt.BangOf", a).s, k)
+				}
 			default:
 				unsupported(n, "the operator %s", n.Op)
 			}
@@ -1030,6 +1345,21 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 	case "If":
 		g.ifExpr(n, k)
 
+	case "Field":
+		g.each(n.Expr, func(r val) {
+			fn := "rt.Field"
+			if g.mode(n) != mValue {
+				fn = "rt.FieldVar"
+			}
+			k(val{s: fmt.Sprintf("%s(%s, %q)", fn, r.s, n.Field.Name)})
+		})
+
+	case "ListConstructor":
+		g.operands(n.ExprList, func(v []val) { k(call("rt.NewList", v...)) })
+
+	case "Sectionop":
+		g.section(n, k)
+
 	case "Not":
 		c := g.test(n.Expr)
 		g.p("if %s {", c.not())
@@ -1049,6 +1379,10 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 	case "Mutual":
 		// (e1, e2, ...): the result is that of the last expression
+		if len(n.ExprList) == 0 {
+			k(null) // ()
+			return
+		}
 		var step func(i int)
 		step = func(i int) {
 			if n.ExprList[i] == nil {
@@ -1087,10 +1421,10 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 func describe(n *ast.Node) string {
 	names := map[string]string{
-		"Reallit": "real numbers", "Csetlit": "csets", "ListConstructor": "lists",
-		"Field": "records", "Scan": "string scanning", "Create": "co-expressions",
+		"Reallit": "real numbers", "Csetlit": "csets",
+		"Scan": "string scanning", "Create": "co-expressions",
 		"Case": "case", "Limitation": "limitation (e \\ n)", "RepAlt": "repeated alternation (|e)",
-		"Sectionop": "sections", "CoexpList": "p{...}",
+		"CoexpList": "p{...}",
 	}
 	if s := names[n.Type]; s != "" {
 		return s
@@ -1104,11 +1438,11 @@ func (g *gen) rangeOver(n *ast.Node, seq string, k func(val)) {
 	if name, ok := g.targets[n]; ok {
 		// x := generator: the loop assigns to x itself
 		g.openLoop(fmt.Sprintf("for %s = range %s {", name, seq))
-		k(val{name, true})
+		k(val{s: name, atom: true, lv: true})
 	} else if g.want(n) {
 		t := g.tmp()
 		g.openLoop(fmt.Sprintf("for %s := range %s {", t, seq))
-		k(val{t, true})
+		k(val{s: t, atom: true})
 	} else {
 		g.openLoop(fmt.Sprintf("for range %s {", seq))
 		k(null)
@@ -1130,6 +1464,7 @@ func (g *gen) local(n *ast.Node, k func(val), body func(yield func(val))) {
 	saved := g.loops
 	g.loops = nil
 	body(func(v val) {
+		v = g.box(n, v)
 		g.p("if !yield(%s) {", v.s)
 		g.p("return")
 		g.p("}")
@@ -1142,14 +1477,33 @@ func (g *gen) local(n *ast.Node, k func(val), body func(yield func(val))) {
 func (g *gen) binop(n *ast.Node, k func(val)) {
 	op := n.Op
 	pair := []*ast.Node{n.Left, n.Right}
-	if op == ":=" {
-		name := g.assignable(n.Left)
-		g.targets[unparen(n.Right)] = name
-		g.each(n.Right, func(v val) {
-			if v.s != name {
-				g.p("%s = %s", name, v.s)
+	if isAssignment(op) {
+		g.assign(n, k)
+		return
+	}
+	if op == "[]" {
+		m := g.mode(n)
+		result := func(fn, base string, i val) {
+			if g.want(n) || m != mValue {
+				t := g.tmp()
+				g.p("if %s, ok := %s(%s, %s); ok {", t, fn, base, i.s)
+				k(val{s: t, atom: true})
+			} else {
+				g.p("if _, ok := %s(%s, %s); ok {", fn, base, i.s)
+				k(null)
 			}
-			k(val{name, true})
+			g.p("}")
+		}
+		if name, ok := g.byAddress(n.Left, m); ok {
+			g.each(n.Right, func(i val) { result("rt.IndexVar", "&"+name, i) })
+			return
+		}
+		g.operands(pair, func(v []val) {
+			if m == mValue {
+				result("rt.Index", v[0].s, v[1])
+			} else {
+				result("rt.IndexOf", v[0].s, v[1])
+			}
 		})
 		return
 	}
@@ -1183,15 +1537,86 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 		})
 		return
 	}
-	if base, found := strings.CutSuffix(op, ":="); found && arith[base] != "" {
-		name := g.assignable(n.Left)
+	unsupported(n, "the operator %s", op)
+}
+
+// assign writes x := e and x op:= e.
+func (g *gen) assign(n *ast.Node, k func(val)) {
+	fn := arith[strings.TrimSuffix(n.Op, ":=")] // "" for :=
+	if left := unparen(n.Left); left.Type == "Ident" {
+		if _, ok := g.variable(left); !ok {
+			unsupported(n, "assignment to %s, which is not a variable", left.Name)
+		}
+		if fn == "" {
+			name, _ := g.variable(left)
+			g.targets[unparen(n.Right)] = name
+		}
+	}
+	g.each(n.Left, func(x val) {
+		// x is the name of a variable or an rt.Var
+		x = g.atomize(x)
 		g.each(n.Right, func(v val) {
-			g.p("%s = %s", name, call(arith[base], val{name, true}, v).s)
-			k(val{name, true})
+			if fn != "" {
+				old := x
+				if !x.lv {
+					old = call("rt.Deref", x)
+				}
+				v = call(fn, old, v)
+			}
+			switch {
+			case !x.lv:
+				g.p("rt.Assign(%s, %s)", x.s, v.s)
+			case v.s != x.s:
+				g.p("%s = %s", x.s, v.s)
+			}
+			switch {
+			case x.lv || g.mode(n) != mValue:
+				k(x)
+			case g.want(n):
+				k(call("rt.Deref", x))
+			default:
+				k(null)
+			}
 		})
+	})
+}
+
+// section writes x[i:j], x[i+:n] and x[i-:n].
+func (g *gen) section(n *ast.Node, k func(val)) {
+	m := g.mode(n)
+	result := func(fn, base string, v []val) {
+		i, j := v[0], v[1]
+		switch n.Op {
+		case "[+:]":
+			i = g.atomize(i)
+			j = call("rt.Add", i, j)
+		case "[-:]":
+			i = g.atomize(i)
+			j = call("rt.Sub", i, j)
+		}
+		t := "_"
+		if g.want(n) || m != mValue {
+			t = g.tmp()
+		}
+		g.p("if %s, ok := %s(%s, %s, %s); ok {", t, fn, base, i.s, j.s)
+		if t == "_" {
+			k(null)
+		} else {
+			k(val{s: t, atom: true})
+		}
+		g.p("}")
+	}
+	if name, ok := g.byAddress(n.Val, m); ok {
+		g.operands([]*ast.Node{n.Left, n.Right}, func(v []val) { result("rt.SectionVar", "&"+name, v) })
 		return
 	}
-	unsupported(n, "the operator %s", op)
+	g.operands([]*ast.Node{n.Val, n.Left, n.Right}, func(v []val) {
+		if m == mValue {
+			result("rt.Section", v[0].s, v[1:])
+		} else {
+			result("rt.SectionOf", v[0].s, v[1:])
+		}
+	})
 }
 
 // isLiteral reports whether the Go expression s is a literal of the type
@@ -1209,8 +1634,29 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 	if n.Args != nil {
 		args = n.Args.ExprList
 	}
-	if fn := g.builtin(n.Fn); fn != "" {
-		g.operands(args, func(v []val) { k(call(fn, v...)) })
+	if r := g.record(n.Fn); r != "" {
+		g.operands(args, func(v []val) {
+			k(call("rt.NewRecord", append([]val{{s: r, atom: true}}, v...)...))
+		})
+		return
+	}
+	if b := g.builtin(n.Fn); b.fn != "" {
+		g.operands(args, func(v []val) {
+			c := call(b.fn, g.fit(v, b.arity)...)
+			switch {
+			case b.kind == kOne:
+				k(c)
+			case b.kind == kMulti:
+				g.rangeOver(n, c.s, k)
+			case g.want(n):
+				t := g.tmp()
+				g.p("if %s, ok := %s; ok {", t, c.s)
+				k(val{s: t, atom: true})
+				g.p("}")
+			default:
+				g.ifOK(c.s, k)
+			}
+		})
 		return
 	}
 	p := g.userProc(n.Fn)
@@ -1221,31 +1667,46 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		unsupported(n, "a call of anything but a named procedure")
 	}
 	g.operands(args, func(v []val) {
-		// Icon drops the arguments that have no parameter and passes
-		// null for the parameters that have no argument.
-		np := len(p.node.ParamList)
-		for len(v) > np {
-			g.effect(v[len(v)-1])
-			v = v[:len(v)-1]
+		c := call(p.goName, g.fit(v, len(p.node.ParamList))...).s
+		// The result may be a variable, and its value may be wanted.
+		// Icon fetches it late, when the operation that uses it has
+		// all its operands (after "f() + g()" has called g), so the
+		// rt.Deref is written where the value is used.
+		result := func(t val) {
+			if p.mayVar && g.mode(n) == mValue {
+				t = val{s: "rt.Deref(" + t.s + ")", atom: true}
+			}
+			k(t)
 		}
-		for len(v) < np {
-			v = append(v, null)
-		}
-		c := call(p.goName, v...).s
 		switch {
 		case p.generator:
-			g.rangeOver(n, c, k)
-		case g.want(n):
+			if p.mayVar {
+				delete(g.targets, n)
+			}
+			g.rangeOver(n, c, result)
+		case g.want(n) || g.mode(n) != mValue:
 			t := g.tmp()
 			g.p("if %s, ok := %s; ok {", t, c)
-			k(val{t, true})
+			result(val{s: t, atom: true})
 			g.p("}")
 		default:
-			g.p("if _, ok := %s; ok {", c)
-			k(null)
-			g.p("}")
+			g.ifOK(c, k)
 		}
 	})
+}
+
+// ifOK writes a call that may fail and whose result is not used, with
+// the code of k for its success.  If there is no such code, the call is
+// all there is.
+func (g *gen) ifOK(c string, k func(val)) {
+	g.p("if _, ok := %s; ok {", c)
+	start := len(g.lines)
+	k(null)
+	if len(g.lines) == start {
+		g.lines[start-1] = c
+		return
+	}
+	g.p("}")
 }
 
 // altOnce is each for an alternation that is not resumed: its result is
@@ -1266,7 +1727,7 @@ func (g *gen) altOnce(n *ast.Node, k func(val)) {
 	}
 	result := null
 	if g.want(n) {
-		result = val{g.tmp(), true}
+		result = val{s: g.tmp(), atom: true}
 		g.p("var %s rt.V", result.s)
 	}
 	f := g.flag()
@@ -1277,7 +1738,7 @@ func (g *gen) altOnce(n *ast.Node, k func(val)) {
 		}
 		g.bounded(e, func(v val) {
 			if g.want(n) {
-				g.p("%s = %s", result.s, v.s)
+				g.p("%s = %s", result.s, g.box(n, v).s)
 			} else {
 				g.effect(v)
 			}
@@ -1385,7 +1846,7 @@ func (g *gen) ifExpr(n *ast.Node, k func(val)) {
 		// continuation is written once.
 		result := null
 		if g.want(n) {
-			result = val{g.tmp(), true}
+			result = val{s: g.tmp(), atom: true}
 			g.p("var %s rt.V", result.s)
 		}
 		f := ""
@@ -1396,7 +1857,7 @@ func (g *gen) ifExpr(n *ast.Node, k func(val)) {
 		g.ifCore(n, func(b *ast.Node) {
 			g.bounded(b, func(v val) {
 				if g.want(n) {
-					g.p("%s = %s", result.s, v.s)
+					g.p("%s = %s", result.s, g.box(n, v).s)
 				} else {
 					g.effect(v)
 				}
@@ -1450,6 +1911,7 @@ func (g *gen) every(n *ast.Node) {
 	}
 	k := func(v val) {
 		if n.Type == "Suspend" {
+			v = g.box(n.Expr, v)
 			g.p("if !yield(%s) {", v.s)
 			g.p("return")
 			g.p("}")
@@ -1521,7 +1983,7 @@ func (g *gen) ret(n *ast.Node) {
 			return
 		}
 		g.bounded(n.Expr, func(v val) {
-			g.p("yield(%s)", v.s)
+			g.p("yield(%s)", g.box(n.Expr, v).s)
 			g.p("return")
 		})
 		if !g.term {
@@ -1533,7 +1995,7 @@ func (g *gen) ret(n *ast.Node) {
 		g.p("return nil, true")
 		return
 	}
-	g.bounded(n.Expr, func(v val) { g.p("return %s, true", v.s) })
+	g.bounded(n.Expr, func(v val) { g.p("return %s, true", g.box(n.Expr, v).s) })
 	if !g.term {
 		g.p("return nil, false")
 	}

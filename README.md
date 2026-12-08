@@ -9,19 +9,31 @@ translates.  `notes/from-jcon.md` describes what that front end offers.
 
 ## Status
 
-A first slice, to try the design on real output.  It translates:
+An early slice, to try the design on real output.  It translates:
 
-- integers and strings, the null value, named variables (parameters,
-  locals, globals)
+- integers, strings and the null value
+- lists, tables, sets and records, with subscripting, sections, fields,
+  `!x` and `*x`
+- variables: parameters, locals, statics and globals, and the variables
+  that are not names (`l[i]`, `r.f`, `!x`, a procedure's result), which
+  can be assigned to wherever Icon allows it
 - arithmetic, concatenation, comparison, assignment and augmented
-  assignment, `&`, `\x`, `/x`, `*x`, `not`
-- procedures, with `return`, `fail` and `suspend`, called by name
+  assignment, `&`, `\x`, `/x`, `not`
+- procedures, with `initial`, `return`, `fail` and `suspend`, called by
+  name
 - `if`, `while`, `until`, `repeat`, `every`, `break`, `next`
 - the generators `to`-`by` and alternation
-- `write` and `writes`
+- these functions: `delete`, `get`, `image`, `insert`, `integer`, `key`,
+  `list`, `member`, `numeric`, `pop`, `pull`, `push`, `put`, `read`,
+  `seq`, `set`, `stop`, `string`, `table`, `type`, `write`, `writes`
 
 Anything else stops the translation with a message that says what is
-not yet supported and where.
+not yet supported and where.  The largest things missing are string
+scanning, csets, real and large integers, `case`, co-expressions, and
+procedures as values.
+
+Where it differs from Icon 9 on purpose: the elements of a table or set
+come in the order in which they were inserted.
 
 ## The design, in brief
 
@@ -30,11 +42,18 @@ A procedure with no `suspend` is a Go function that returns
 suspends returns an `iter.Seq[rt.V]`, and its callers range over it.
 Inside a procedure, a generator is a `for ... range` loop around the
 code that uses its results, so backtracking is the nesting of loops and
-Icon's `break`, `next` and `return` are Go's.  The package comment of
-`internal/gen` gives the rules.
+Icon's `break`, `next` and `return` are Go's.
+
+A value is an `rt.V`, which is Go's `any`: null is `nil`, an integer an
+`int`, a string a `string`, and a structure a pointer.  A named variable
+is a Go variable.  Any other variable is an `rt.Var`, made only where an
+expression is used as a variable.
+
+The package comment of `internal/gen` gives the rules.
 
 The generated Go is meant to be read.  It is not yet meant to be fast:
-`expt/callshape` measures what the calling convention costs.
+`expt/callshape` measures what the calling convention costs and
+`expt/valrep` what the representation of values costs.
 
 ## Use
 

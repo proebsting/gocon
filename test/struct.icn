@@ -1,0 +1,174 @@
+#  lists, tables, sets, records, and variables that are not names
+
+record point(x, y)
+record node(value, rest)
+
+global total
+
+procedure counter()
+   static n
+   initial n := 100
+   n +:= 1
+   return n
+end
+
+#  a result that is a variable: an element, a global, a static
+procedure elem(l, i)
+   return l[i]
+end
+
+procedure each(l)
+   suspend !l
+end
+
+procedure tot()
+   return total
+end
+
+procedure loc()
+   local v
+   v := 5
+   return v
+end
+
+procedure field(p)
+   return p.x
+end
+
+procedure pick(a, b, first)
+   return if \first then a[1] else b[1]
+end
+
+procedure show(l)
+   local x
+   every x := !l do writes(image(x), " ")
+   write()
+end
+
+procedure main(args)
+   local l, t, s, p, q, str, x, i, k
+   usesargs(args)
+   l := [1, 2, 3]
+   show(l)
+   write(*l, " ", l[1], " ", l[-1], " ", l[4] | "none", " ", l[0] | "none")
+   l[2] := "two"
+   l[1] +:= 10
+   show(l)
+   put(l, 4, 5)
+   push(l, 0)
+   show(l)
+   write(get(l), " ", pop(l), " ", pull(l), " ", *l)
+   every !l := 0
+   show(l)
+   every i := 1 to *l do l[i] := i * i
+   show(l)
+   show(l[2:4])
+   show(list(3, "x"))
+   show([])
+   write(image(l), " ", type(l), " ", image([]))
+   while x := get(l) do writes(x, " ")
+   write(*l)
+
+   t := table(0)
+   t["a"] +:= 1
+   t["b"] := 5
+   t["a"] +:= 1
+   t[3] := "three"
+   write(t["a"], " ", t["b"], " ", t[3], " ", t["zzz"], " ", *t)
+   #  the order of a table's elements is not Icon 9's, so it is not shown
+   i := 0
+   every k := key(t) do i +:= *t[k]
+   every x := !t do i +:= *x
+   write(i)
+   every !t := 9
+   every writes(!t, " ")
+   write()
+   delete(t, "b")
+   write(*t, " ", member(t, "a") | "no", " ", member(t, "b") | "no")
+   write(image(t), " ", type(t))
+   insert(t, "c", 7)
+   write(t["c"])
+
+   s := set()
+   every insert(s, 3 | 1 | 2 | 3 | 1)
+   write(*s, " ", image(s), " ", type(s))
+   i := 0
+   every i +:= !s
+   write(i)
+   delete(s, 1)
+   if member(s, 1) then write("1 in s") else write("1 not in s")
+   s := set([5, 6, 5])
+   write(*s)
+
+   p := point(3, 4)
+   write(p.x, " ", p.y, " ", p[1], " ", p["y"], " ", *p, " ", type(p), " ", image(p))
+   p.x := 30
+   p.y +:= 1
+   write(p.x + p.y)
+   q := point()
+   write(image(q.x), " ", image(q))
+   every !q := 7
+   write(q.x, q.y)
+   q := node(1, node(2, node(3)))
+   while \q do {
+      writes(q.value, " ")
+      q := q.rest
+      }
+   write()
+
+   str := "hello"
+   str[1] := "J"
+   write(str, " ", str[2], " ", str[-1], " ", str[2:4], " ", str[2+:2], " ", str[4:2], " ", str[0-:2])
+   str[2:4] := "EYY"
+   write(str)
+   every !str := "z"
+   write(str)
+   every writes(!"xyz", ".")
+   write()
+   write(*str, " ", image(str[1:1]), " ", str[9] | "none")
+
+   write(counter(), " ", counter(), " ", counter())
+
+   l := [1, 2, 3]
+   elem(l, 2) := "assigned"
+   show(l)
+   every each(l) := "all"
+   show(l)
+   write(elem(l, 1) || "!")
+   total := 1
+   tot() := 2
+   tot() +:= 40
+   write(total, " ", tot() + 0)
+   write(loc())
+   field(p) := "px"
+   write(p.x)
+   pick(l, [9], 1) := "picked"
+   show(l)
+   (if *l > 2 then x else i) := "x was chosen"
+   write(x)
+   /k := "not assigned"
+   k := &null
+   /k := "assigned because null"
+   write(k)
+   \k := "assigned because not null"
+   write(k)
+   t := table()
+   /t["new"] := 1
+   /t["new"] := 2
+   write(t["new"])
+   l := [[1, 2], [3, 4]]
+   l[2][1] := "x"
+   show(l[2])
+   t["s"] := "abc"
+   t["s"][2] := "B"
+   write(t["s"])
+   p.x := "abc"
+   p.x[1] := "A"
+   write(p.x)
+   write(image(read()), " ", image(read()), " ", image(read()) | "eof")
+   write(integer("42") + 1, " ", integer("x") | "no", " ", string(42) || "!", " ", type(integer("7")))
+end
+
+procedure usesargs(args)
+   write(*args, " ", args[1] | "no arguments", " ", image(()))
+end

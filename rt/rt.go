@@ -1,11 +1,15 @@
 // Package rt is the run-time system of Icon programs compiled by gocon.
 //
-// This is the first slice: integers, strings and the null value.
-//
 // An Icon value is a V.  The null value is nil, an integer is an int and
 // a string is a string, so that Go's own literals are Icon values.  An
 // Icon string is a sequence of 8-bit characters: the bytes of the Go
-// string, whatever they would mean as UTF-8.
+// string, whatever they would mean as UTF-8.  A list, table, set or
+// record is a pointer (*List, *Table, *Set, *Record), so that Go's == on
+// two values is Icon's ===.
+//
+// A V can also hold a variable, a Var (var.go).  Only the result of an
+// expression can be one: the Go variable of an Icon variable and the
+// elements of structures hold values.
 //
 // An operation that can fail returns a bool, true for success.  One that
 // cannot returns its value.  A generator is an iter.Seq[V].  A run-time
@@ -69,6 +73,16 @@ func Image(v V) string {
 		return "&null"
 	case int:
 		return strconv.Itoa(v)
+	case *List:
+		return fmt.Sprintf("list_%d(%d)", v.serial, len(v.e))
+	case *Table:
+		return fmt.Sprintf("table_%d(%d)", v.serial, v.m.live)
+	case *Set:
+		return fmt.Sprintf("set_%d(%d)", v.serial, v.m.live)
+	case *Record:
+		return fmt.Sprintf("record %s_%d(%d)", v.t.Name, v.serial, len(v.f))
+	case Var:
+		return Image(v.Get())
 	case string:
 		var b strings.Builder
 		b.WriteByte('"')
@@ -196,7 +210,19 @@ func Neg(a V) V {
 func Cat(a, b V) V { return toStr(a) + toStr(b) }
 
 // Size is *x.
-func Size(a V) V { return len(toStr(a)) }
+func Size(a V) V {
+	switch a := a.(type) {
+	case *List:
+		return len(a.e)
+	case *Table:
+		return a.m.live
+	case *Set:
+		return a.m.live
+	case *Record:
+		return len(a.f)
+	}
+	return len(toStr(a))
+}
 
 // ---- comparison
 //

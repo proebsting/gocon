@@ -91,6 +91,7 @@ type Node struct {
 	Limit    *Node `json:"limit"`
 	Dflt     *Node `json:"dflt"`
 	Val      *Node `json:"val"`
+	Field    *Node `json:"field"` // Field: the name after the dot; not an expression
 
 	// declarations
 	Ident      *Node           `json:"ident"`
