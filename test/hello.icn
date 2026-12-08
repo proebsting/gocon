@@ -1,0 +1,30 @@
+#  values, arithmetic, strings and write
+
+global count
+
+procedure main()
+   local x, y, s
+   write("hello, world")
+   x := 7
+   y := -3
+   write(x + y, " ", x - y, " ", x * y, " ", x / y, " ", x % y)
+   write(7 / 2, " ", -7 / 2, " ", -7 % 3, " ", 2 * 3 + 4, " ", 2 * (3 + 4))
+   s := "abc" || "def"
+   write(s, " has ", *s, " characters")
+   write("3" + 4, " ", 3 || 4, " ", +"12", " ", -" 5 ")
+   writes("no newline", "; ")
+   write()
+   write(write("write returns its last argument"))
+   write(x, &null, y)
+   write("tab\there, quote \" and backslash \\")
+   x +:= 1
+   s ||:= "!"
+   write(x, " ", s)
+   count := 0
+   count +:= 5
+   write(count)
+   write(z)
+   z := x := 2
+   write(z, x)
+   write(1 < 2, " ", 2 = "2", " ", "a" << "b", " ", 2 == 2, " ", "x" === "x")
+end

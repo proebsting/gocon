@@ -13,3 +13,7 @@ coverage.*
 .idea/
 .vscode/
 *.swp
+
+# Programs that the tests generate and build
+/test/_build/
+/_*/

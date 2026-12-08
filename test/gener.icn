@@ -1,0 +1,71 @@
+#  generators: to, alternation, suspend, every, backtracking
+
+procedure pm(n)
+   local i
+   every i := 1 to n do suspend i | -i
+end
+
+procedure upto3()
+   suspend 1
+   suspend 2
+   return 3
+end
+
+procedure squares(n)
+   suspend (1 to n) * (1 to n)
+end
+
+procedure pass(g)
+   suspend pm(g) do write("  resumed after ", g)
+end
+
+procedure first()
+   return 10 to 20
+end
+
+procedure none()
+   fail
+end
+
+procedure main()
+   local x, y, n
+   every write(1 to 3)
+   every write(10 to 1 by -3)
+   every x := pm(3) do writes(x, " ")
+   write()
+   every write(upto3())
+   every writes(squares(3), " ")
+   write()
+   every writes(1 | 2 | 3, " ")
+   write()
+   every writes((1 | 2) + (10 | 20), " ")
+   write()
+   every x := 1 to 3 do
+      every y := 1 to x do
+         writes(x, y, " ")
+   write()
+   # goal-directed evaluation: the comparison resumes its operands
+   if (x := 1 to 10) * x > 50 then write("first square over 50: ", x * x)
+   if x := (1 to 5) & x > 7 then write("no") else write("none over 7")
+   every x := 1 to 20 & x % 7 = 0 do write("multiple of 7: ", x)
+   write((1 | 2 | 3) > 1)
+   every write(pass(1))
+   write(first())
+   write(pm(2))
+   every write(none())
+   write("none() failed: ", none())
+   write("after")
+   every x := (1 to 2) | (5 to 6) do writes(x, " ")
+   write()
+   every x := if n := 1 | 2 then 10 to 12 else 0 do writes(x, " ")
+   write()
+   n := 0
+   every pm(4) do n +:= 1
+   write(n)
+   every x := 1 to 3 do writes(if x = 2 then "two" else x, " ")
+   write()
+   # primes
+   every x := 2 to 30 do
+      if not (x % (2 to x - 1) = 0) then writes(x, " ")
+   write()
+end

@@ -1,0 +1,152 @@
+#  if, loops, break and next, return and fail, recursion
+
+procedure fact(n)
+   if n < 2 then return 1
+   return n * fact(n - 1)
+end
+
+procedure fib(n)
+   if n < 2 then return n else return fib(n - 1) + fib(n - 2)
+end
+
+procedure even(n)
+   if n % 2 = 0 then return n
+   fail
+end
+
+procedure sign(n)
+   return if n < 0 then "negative" else if n = 0 then "zero" else "positive"
+end
+
+procedure gcd(a, b)
+   local t
+   while b ~= 0 do {
+      t := a % b
+      a := b
+      b := t
+      }
+   return a
+end
+
+procedure args(a, b, c)
+   write(/a & "a is null")
+   write(\b)
+   write(/c & "c is null")
+   return
+end
+
+procedure collatz(n)
+   local steps
+   steps := 0
+   until n = 1 do {
+      if even(n) then n /:= 2 else n := 3 * n + 1
+      steps +:= 1
+      }
+   return steps
+end
+
+procedure main()
+   local i, j, x
+   write(fact(10), " ", fib(20), " ", gcd(1071, 462), " ", collatz(27))
+   write(sign(-5), " ", sign(0), " ", sign(5))
+   if even(3) then write("3 is even") else write("3 is odd")
+   if x := even(4) then write(x, " is even")
+   write(even(5) | "5 is not even")
+   args(, 2)
+   args(1, 2, 3, write("extra argument evaluated"))
+   write(image_null(x := &null))
+
+   i := 0
+   while i < 10 do {
+      i +:= 1
+      if i = 3 then next
+      if i > 5 then break
+      writes(i, " ")
+      }
+   write()
+
+   i := 0
+   repeat {
+      i +:= 1
+      if i > 3 then break
+      }
+   write(i)
+
+   every i := 1 to 10 do {
+      if i % 2 = 0 then next
+      if i > 7 then break
+      writes(i, " ")
+      }
+   write()
+
+   # break and next that leave a nest of generators
+   every i := 1 to 3 do
+      every j := (1 to 3) + (10 | 20) do {
+         if j = 12 then next
+         if j > 21 then break
+         writes(i, ":", j, " ")
+         }
+   write()
+
+   i := 0
+   while i < 3 do {
+      i +:= 1
+      every j := 1 to 3 do {
+         if j = 2 then next
+         if i = 2 then break
+         writes(i, j, " ")
+         }
+      }
+   write()
+
+   i := 5
+   while (i -:= 1) > 0 & even(i) do writes(i, " ")
+   write()
+   if not (1 > 2) then write("not works")
+   if /x then write("x is null")
+   x := 1
+   if \x then write("x is not null")
+   if i = 0 | x = 1 then write("or works")
+   every 1 to 2 do write("twice")
+   every i := 1 do { write("once"); if i = 1 then break; write("no") }
+   write(nothing())
+   more()
+end
+
+procedure image_null(v)
+   return if /v then "null" else "not null"
+end
+
+procedure nothing()
+end
+
+#  alternation that is not resumed, and control that leaves it
+procedure dflt(a)
+   local x, i
+   x := \a | 0
+   writes(x, " ")
+   a := x
+   x := even(a) | even(a + 1) | "neither"
+   writes(x, " ")
+   i := 0
+   repeat {
+      i +:= 1
+      x := even(i) | next
+      x := (x < 7 & x) | break
+      writes(x, " ")
+      }
+   write()
+   return (x := even(a)) | fail
+end
+
+procedure more()
+   write(dflt() | "failed")
+   write(dflt(3) | "failed")
+   write(dflt(4) | "failed")
+   if (1 > 2) | (2 > 1) then write("yes")
+   else if 1 = 1 then write("else if")
+   else write("else")
+   if 1 > 2 then write("yes")
+   else if 1 = 1 then write("else if")
+   else write("else")
+end

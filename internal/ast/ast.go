@@ -1,0 +1,153 @@
+// Package ast reads the decorated syntax tree that "jcont -A" writes.
+//
+// The format is defined by Jcon: tran/jcon-ast.schema.json is its schema
+// and the header of tran/ast_sem.icn describes the semantic members.
+// One Node type serves for every kind of node; a member that a kind of
+// node does not have is nil or empty.
+package ast
+
+import (
+	"encoding/json"
+	"fmt"
+)
+
+// Version is the version of the format that this package reads.
+const Version = 1
+
+type File struct {
+	Format       string  `json:"format"`
+	Version      int     `json:"version"`
+	Revision     int     `json:"revision"`
+	SourceFile   string  `json:"source_file"`
+	Declarations []*Node `json:"declarations"`
+}
+
+type Coord struct {
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Column int    `json:"column"`
+}
+
+func (c *Coord) String() string {
+	if c == nil {
+		return "?"
+	}
+	return fmt.Sprintf("%s:%d:%d", c.File, c.Line, c.Column)
+}
+
+// Ref is a reference to another node of the tree.
+type Ref struct {
+	ID int `json:"node_id"`
+}
+
+// Sem is the semantic decoration of a node: the seven members that every
+// expression has, and those of the particular kinds of node.
+type Sem struct {
+	UsedAs      string   `json:"used_as"`
+	Boundedness string   `json:"boundedness"`
+	Needs       string   `json:"needs"`
+	Results     string   `json:"results"`
+	Yields      string   `json:"yields"`
+	Reachable   string   `json:"reachable"`
+	Escapes     []string `json:"escapes"`
+
+	// an identifier
+	Scope       string `json:"scope"`
+	GlobalKind  string `json:"global_kind"`
+	Declaration *Ref   `json:"declaration"`
+
+	// a loop
+	Breaks []Ref `json:"breaks"`
+
+	// break and next
+	TargetLoop *Ref   `json:"target_loop"`
+	Within     string `json:"within"`
+}
+
+type Node struct {
+	Type  string `json:"type"`
+	ID    int    `json:"node_id"`
+	Coord *Coord `json:"coord"`
+	Sem   *Sem   `json:"semantics"`
+
+	Name       string          `json:"id"`  // Ident, Key
+	Op         string          `json:"op"`  // Binop, Unop, Scan, Sectionop
+	Int        json.RawMessage `json:"int"` // Intlit
+	Str        string          `json:"str"` // Stringlit, Csetlit
+	SourceText string          `json:"source_text"`
+
+	Expr     *Node `json:"expr"`
+	Body     *Node `json:"body"`
+	Left     *Node `json:"left"`
+	Right    *Node `json:"right"`
+	Operand  *Node `json:"operand"`
+	Fn       *Node `json:"fn"`
+	Args     *Node `json:"args"`
+	ThenExpr *Node `json:"thenexpr"`
+	ElseExpr *Node `json:"elseexpr"`
+	FromExpr *Node `json:"fromexpr"`
+	ToExpr   *Node `json:"toexpr"`
+	ByExpr   *Node `json:"byexpr"`
+	Limit    *Node `json:"limit"`
+	Dflt     *Node `json:"dflt"`
+	Val      *Node `json:"val"`
+
+	// declarations
+	Ident      *Node           `json:"ident"`
+	Accumulate json.RawMessage `json:"accumulate"` // ProcDecl: not null if the last parameter is name[]
+	Code       *Node           `json:"code"`
+	Init       *Node           `json:"init"`
+	ParamList  []*Node         `json:"paramList"`
+	LocalsList []*Node         `json:"localsList"`
+	IdList     []*Node         `json:"idList"`
+	NexprList  []*Node         `json:"nexprList"`
+
+	ExprList   []*Node `json:"exprList"` // may hold nil: an omitted argument
+	EList      []*Node `json:"eList"`
+	ClauseList []*Node `json:"clauseList"`
+}
+
+// Parse reads a document and refuses one whose format or version it does
+// not know.  A later revision is accepted: its additions are ignored.
+func Parse(data []byte) (*File, error) {
+	var f File
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, err
+	}
+	if f.Format != "jcon-ast" {
+		return nil, fmt.Errorf("not a jcon-ast document (format %q)", f.Format)
+	}
+	if f.Version != Version {
+		return nil, fmt.Errorf("jcon-ast version %d is not supported (want %d)", f.Version, Version)
+	}
+	return &f, nil
+}
+
+// Children returns the nodes directly under n, in source order, without
+// the nil ones.
+func (n *Node) Children() []*Node {
+	var out []*Node
+	add := func(ns ...*Node) {
+		for _, c := range ns {
+			if c != nil {
+				out = append(out, c)
+			}
+		}
+	}
+	add(n.Ident)
+	add(n.ParamList...)
+	add(n.LocalsList...)
+	add(n.IdList...)
+	add(n.Code, n.Init)
+	add(n.Fn, n.Args)
+	add(n.Expr, n.Val, n.Left, n.Right, n.Operand)
+	add(n.FromExpr, n.ToExpr, n.ByExpr)
+	add(n.ThenExpr, n.ElseExpr)
+	add(n.Limit)
+	add(n.ExprList...)
+	add(n.EList...)
+	add(n.ClauseList...)
+	add(n.Body, n.Dflt)
+	add(n.NexprList...)
+	return out
+}

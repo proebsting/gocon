@@ -1,0 +1,13 @@
+#!/bin/sh
+#
+#  newstd name... -- make name.std from what icont's translation of
+#  name.icn writes.  Icon 9 is the reference for these tests.
+
+for name; do
+    name=${name%.icn}
+    exe=$(mktemp)
+    icont -s -o "$exe" "$name.icn" || exit 1
+    if [ -f "$name.dat" ]; then in=$name.dat; else in=/dev/null; fi
+    "$exe" <"$in" >"$name.std" 2>&1
+    rm -f "$exe"
+done
