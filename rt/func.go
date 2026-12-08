@@ -44,6 +44,8 @@ func Type(x V) V {
 		return "null"
 	case int:
 		return "integer"
+	case float64:
+		return "real"
 	case string:
 		return "string"
 	case Cset:
@@ -60,22 +62,6 @@ func Type(x V) V {
 	return "?"
 }
 
-// Integer is integer(x).
-func Integer(x V) (V, bool) {
-	switch x := x.(type) {
-	case int:
-		return x, true
-	case string:
-		if n, err := strconv.Atoi(strings.Trim(x, " \t")); err == nil {
-			return n, true
-		}
-	}
-	return nil, false
-}
-
-// Numeric is numeric(x).
-func Numeric(x V) (V, bool) { return Integer(x) }
-
 // String is string(x).
 func String(x V) (V, bool) {
 	switch x := x.(type) {
@@ -83,6 +69,8 @@ func String(x V) (V, bool) {
 		return x, true
 	case int:
 		return strconv.Itoa(x), true
+	case float64:
+		return formatReal(x), true
 	case Cset:
 		return x.members(), true
 	}

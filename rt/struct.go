@@ -176,7 +176,7 @@ func Index(x, i V) (V, bool) {
 			return x.f[k], true
 		}
 		return nil, false
-	case string, int, Cset:
+	case string, int, float64, Cset:
 		s := toStr(x)
 		if k, ok := element(i, len(s)); ok {
 			return s[k : k+1], true
@@ -190,7 +190,7 @@ func Index(x, i V) (V, bool) {
 // IndexVar is x[i] as a variable, where x is the named variable *p.
 func IndexVar(p *V, i V) (V, bool) {
 	switch (*p).(type) {
-	case string, int:
+	case string, int, float64:
 		return IndexOf(ref{p}, i)
 	}
 	return IndexOf(*p, i)
@@ -217,7 +217,7 @@ func IndexOf(x, i V) (V, bool) {
 			return field{x, k}, true
 		}
 		return nil, false
-	case string, int:
+	case string, int, float64:
 		s := toStr(x)
 		k, ok := element(i, len(s))
 		if !ok {
@@ -232,56 +232,75 @@ func IndexOf(x, i V) (V, bool) {
 	return nil, false
 }
 
-func span(i, j V, n int) (lo, hi int, ok bool) {
-	lo, ok1 := position(i, n)
-	hi, ok2 := position(j, n)
-	if lo > hi {
-		lo, hi = hi, lo
+// A spanner finds the part of a sequence of n elements that a section
+// selects.
+type spanner func(n int) (lo, hi int, ok bool)
+
+// between is the section [i:j].
+func between(i, j V) spanner {
+	return func(n int) (int, int, bool) {
+		lo, ok1 := position(i, n)
+		hi, ok2 := position(j, n)
+		if lo > hi {
+			lo, hi = hi, lo
+		}
+		return lo, hi, ok1 && ok2
 	}
-	return lo, hi, ok1 && ok2
 }
 
-// Section is the value of x[i:j].
-func Section(x, i, j V) (V, bool) {
+// from is the section [i+:k]; k may be negative.  As in Icon 9, i+k is
+// then taken as a position in its own right, so a nonpositive sum counts
+// from the right end.
+func from(i, k V) spanner { return between(i, toInt(i)+toInt(k)) }
+
+func section(x V, sp spanner) (V, bool) {
 	if l, ok := x.(*List); ok {
-		lo, hi, ok := span(i, j, len(l.e))
+		lo, hi, ok := sp(len(l.e))
 		if !ok {
 			return nil, false
 		}
 		return NewList(append([]V(nil), l.e[lo:hi]...)...), true
 	}
 	s := toStr(x)
-	lo, hi, ok := span(i, j, len(s))
+	lo, hi, ok := sp(len(s))
 	if !ok {
 		return nil, false
 	}
 	return s[lo:hi], true
 }
 
-// SectionVar is x[i:j] as a variable, where x is the named variable *p.
-func SectionVar(p *V, i, j V) (V, bool) {
+func sectionVar(p *V, sp spanner) (V, bool) {
 	if _, ok := (*p).(*List); ok {
-		return Section(*p, i, j)
+		return section(*p, sp)
 	}
-	return SectionOf(ref{p}, i, j)
+	return sectionOf(ref{p}, sp)
 }
 
-// SectionOf is x[i:j] as a variable where it can be one; see IndexOf.
-func SectionOf(x, i, j V) (V, bool) {
+func sectionOf(x V, sp spanner) (V, bool) {
 	base, isVar := x.(Var)
 	if !isVar {
-		return Section(x, i, j)
+		return section(x, sp)
 	}
 	if _, ok := base.Get().(*List); ok {
-		return Section(base.Get(), i, j)
+		return section(base.Get(), sp)
 	}
 	s := toStr(base.Get())
-	lo, hi, ok := span(i, j, len(s))
+	lo, hi, ok := sp(len(s))
 	if !ok {
 		return nil, false
 	}
 	return &substr{base, lo, hi}, true
 }
+
+// Section is the value of x[i:j], and SectionLen that of x[i+:k].  The
+// Var forms are for x a named variable *p, and the Of forms give a
+// variable where there can be one; see IndexVar and IndexOf.
+func Section(x, i, j V) (V, bool)          { return section(x, between(i, j)) }
+func SectionVar(p *V, i, j V) (V, bool)    { return sectionVar(p, between(i, j)) }
+func SectionOf(x, i, j V) (V, bool)        { return sectionOf(x, between(i, j)) }
+func SectionLen(x, i, k V) (V, bool)       { return section(x, from(i, k)) }
+func SectionLenVar(p *V, i, k V) (V, bool) { return sectionVar(p, from(i, k)) }
+func SectionLenOf(x, i, k V) (V, bool)     { return sectionOf(x, from(i, k)) }
 
 // ---- fields
 
@@ -319,7 +338,7 @@ func Bang(x V) iter.Seq[V] {
 // BangVar generates !x as variables, where x is the named variable *p.
 func BangVar(p *V) iter.Seq[V] {
 	switch (*p).(type) {
-	case string, int:
+	case string, int, float64:
 		return BangOf(ref{p})
 	}
 	return BangOf(*p)
@@ -364,7 +383,7 @@ func BangOf(x V) iter.Seq[V] {
 					return
 				}
 			}
-		case string, int:
+		case string, int, float64:
 			if !isVar {
 				s := toStr(x)
 				for i := 0; i < len(s); i++ {

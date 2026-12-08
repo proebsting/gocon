@@ -41,6 +41,8 @@
 //   - If the expression is not resumed (see once), each branch leaves
 //     its result in a temporary and the continuation follows.
 //   - "suspend e1 | e2" is written as "suspend e1; suspend e2".
+//   - A case expression is a Go switch, whose branches are treated as
+//     those of an if-then-else are.
 //   - Otherwise the expression is made a local function (alt1 :=
 //     func(yield ...)) and ranged over.  Nothing may leave such a
 //     function by break, next, return, fail or suspend; that is not yet
@@ -130,9 +132,13 @@ const (
 )
 
 // A goLoop is a for statement that is open in the code being written.
+//
+// A switch statement is kept in the same list, because Go's break means
+// the switch when it is inside one.
 type goLoop struct {
 	line  int // index in gen.lines of its header
 	label string
+	sw    bool // a switch statement
 }
 
 // An iconLoop says what break and next mean for a loop of the program.
@@ -208,6 +214,10 @@ var builtins = map[string]builtin{
 	"tab":   {"rt.Tab", kMaybe, 1, "rt.TabGen"},
 	"move":  {"rt.Move", kMaybe, 1, "rt.MoveGen"},
 	"pos":   {"rt.PosIs", kMaybe, 1, ""},
+
+	"sort": {"rt.Sort", kOne, 2, ""},
+	"real": {"rt.Real", kMaybe, 1, ""},
+	"abs":  {"rt.Abs", kOne, 1, ""},
 }
 
 // The keywords that are values or, for &subject and &pos, Go variables.
@@ -217,8 +227,19 @@ var keywords = map[string]string{
 	"letters": "rt.Letters", "ascii": "rt.Ascii", "cset": "rt.AllChars",
 }
 
+func isPos(n *ast.Node) bool {
+	n = unparen(n)
+	return n != nil && n.Type == "Key" && n.Name == "pos"
+}
+
+// isExchange reports whether op is one of the operators whose two
+// operands are both variables.
+func isExchange(op string) bool { return op == ":=:" || op == "<->" }
+
+// isAssignment reports whether op assigns to its left operand, as := and
+// +:= do.  The reversible assignment <- is one of these.
 func isAssignment(op string) bool {
-	if op == ":=" {
+	if op == ":=" || op == "<-" {
 		return true
 	}
 	base, found := strings.CutSuffix(op, ":=")
@@ -227,7 +248,7 @@ func isAssignment(op string) bool {
 
 var arith = map[string]string{
 	"+": "rt.Add", "-": "rt.Sub", "*": "rt.Mul", "/": "rt.Div", "%": "rt.Mod",
-	"||": "rt.Cat", "++": "rt.Union", "--": "rt.Diff", "**": "rt.Inter",
+	"||": "rt.Cat", "++": "rt.Union", "--": "rt.Diff", "**": "rt.Inter", "^": "rt.Pow",
 }
 
 // The comparisons, and how the result is taken from the right operand.
@@ -480,9 +501,16 @@ func (g *gen) canBeVar(n *ast.Node) bool {
 			return true
 		case n.Op == "&":
 			return g.canBeVar(n.Right)
-		case isAssignment(n.Op):
+		case isAssignment(n.Op), isExchange(n.Op):
 			return g.canBeVar(n.Left)
 		}
+	case "Case":
+		for _, c := range n.ClauseList {
+			if g.canBeVar(c.Body) {
+				return true
+			}
+		}
+		return g.canBeVar(n.Dflt)
 	case "Unop":
 		switch n.Op {
 		case "!", "?":
@@ -520,6 +548,8 @@ func (g *gen) setMode(n *ast.Node, m mode) {
 		switch {
 		case isAssignment(n.Op):
 			child[n.Left] = mVar
+		case isExchange(n.Op):
+			child[n.Left], child[n.Right] = mVar, mVar
 		case n.Op == "&":
 			child[n.Right] = m
 		case n.Op == "[]":
@@ -622,17 +652,28 @@ func (g *gen) closeLoop() {
 	g.p("}")
 }
 
+func (g *gen) openSwitch(header string) {
+	g.openLoop(header).sw = true
+}
+
+// innermost returns the innermost open loop.
 func (g *gen) innermost() *goLoop {
-	if len(g.loops) == 0 {
-		return nil
+	for i := len(g.loops) - 1; i >= 0; i-- {
+		if !g.loops[i].sw {
+			return g.loops[i]
+		}
 	}
-	return g.loops[len(g.loops)-1]
+	return nil
 }
 
 // jump writes a break or continue of the Go loop l, with a label if l is
 // not the innermost loop.
 func (g *gen) jump(word string, l *goLoop) {
-	if l == g.innermost() {
+	plain := l == g.innermost()
+	if word == "break" {
+		plain = l == g.loops[len(g.loops)-1]
+	}
+	if plain {
 		g.p("%s", word)
 		return
 	}
@@ -824,7 +865,7 @@ func (g *gen) mark(n *ast.Node, once bool) {
 		switch n.Type {
 		case "Binop":
 			_, augmented := strings.CutSuffix(n.Op, ":=")
-			if n.Op == "&" || arith[n.Op] != "" || augmented && compare[strings.TrimSuffix(n.Op, ":=")].fn == "" {
+			if n.Op == "&" || n.Op == "<-" || arith[n.Op] != "" || augmented && compare[strings.TrimSuffix(n.Op, ":=")].fn == "" {
 				last[n.Right] = true
 			}
 		case "Unop":
@@ -837,6 +878,13 @@ func (g *gen) mark(n *ast.Node, once bool) {
 			}
 		case "Scan":
 			last[n.Body] = true
+		case "Case":
+			for _, c := range n.ClauseList {
+				last[c] = true
+			}
+			last[n.Dflt] = true
+		case "Cclause":
+			last[n.Body] = true // once: the case expression is not resumed
 		case "If":
 			last[n.ThenExpr], last[n.ElseExpr] = true, true
 		case "Alt":
@@ -940,6 +988,12 @@ func (g *gen) kind1(n *ast.Node) kind {
 		if left := unparen(n.Left); isAssignment(n.Op) && left.Type == "Key" && left.Name == "pos" {
 			return seq(g.kind(n.Right), kMaybe)
 		}
+		if (n.Op == "<-" || n.Op == "<->") && !g.once[n] {
+			return seq(g.kind(n.Left), g.kind(n.Right), kMulti) // it undoes what it did
+		}
+		if isExchange(n.Op) && (isPos(n.Left) || isPos(n.Right)) {
+			return seq(g.kind(n.Left), g.kind(n.Right), kMaybe)
+		}
 		return seq(g.kind(n.Left), g.kind(n.Right))
 	case "Field":
 		return g.kind(n.Expr)
@@ -998,6 +1052,21 @@ func (g *gen) kind1(n *ast.Node) kind {
 			return seq(g.kind(n.ThenExpr), kMaybe)
 		}
 		k := join(g.kind(n.ThenExpr), g.kind(n.ElseExpr))
+		if k == kMulti && g.once[n] {
+			return kMaybe
+		}
+		return k
+	case "Case":
+		if g.kind(n.Expr) == kNone {
+			return kNone
+		}
+		k := kNone // of a value that no clause selects
+		if n.Dflt != nil {
+			k = g.kind(n.Dflt)
+		}
+		for _, c := range n.ClauseList {
+			k = join(k, g.kind(c.Body))
+		}
 		if k == kMulti && g.once[n] {
 			return kMaybe
 		}
@@ -1088,6 +1157,8 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 			unsupported(n, "the integer %s (large integers)", n.SourceText)
 		}
 		return val{s: string(n.Int), atom: true}, true
+	case "Reallit":
+		return val{s: realLiteral(n), atom: true}, true
 	case "Stringlit":
 		return val{s: strconv.Quote(bytesOf(n.Str)), atom: true}, true
 	case "Field":
@@ -1104,6 +1175,10 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 	case "Csetlit":
 		return val{s: "rt.NewCset(" + strconv.Quote(bytesOf(n.Str)) + ")", atom: true}, true
 	case "Key":
+		if g.mode(n) != mValue && (n.Name == "pos" || n.Name == "subject") {
+			// as a variable
+			return val{s: keywords[n.Name] + "Var", atom: true}, true
+		}
 		if s := keywords[n.Name]; s != "" {
 			return val{s: s, atom: true}, true
 		}
@@ -1113,7 +1188,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 			break
 		}
 		if a, ok := g.simple(n.Operand); ok {
-			if n.Op == "-" && unparen(n.Operand).Type == "Intlit" {
+			if t := unparen(n.Operand).Type; n.Op == "-" && (t == "Intlit" || t == "Reallit") {
 				return val{s: "-" + a.s, atom: true}, true
 			}
 			return call(fn, a), true
@@ -1161,6 +1236,20 @@ func (g *gen) simples(ns []*ast.Node) ([]val, bool) {
 		out = append(out, a)
 	}
 	return out, true
+}
+
+// realLiteral returns the Go literal for a real literal: the text of the
+// source where Go reads it as the same number, since that keeps every
+// digit.
+func realLiteral(n *ast.Node) string {
+	s := n.SourceText
+	if _, err := strconv.ParseFloat(s, 64); err != nil || strings.Trim(s, "0123456789.eE+-") != "" {
+		s = string(n.Real)
+	}
+	if !strings.ContainsAny(s, ".eE") {
+		s += ".0"
+	}
+	return s
 }
 
 // bytesOf turns a string of the tree, in which each character of the
@@ -1441,6 +1530,9 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 	case "Scan":
 		g.scan(n, k)
 
+	case "Case":
+		g.caseExpr(n, k)
+
 	case "Not":
 		c := g.test(n.Expr)
 		g.p("if %s {", c.not())
@@ -1503,9 +1595,8 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 func describe(n *ast.Node) string {
 	names := map[string]string{
-		"Reallit": "real numbers", "Csetlit": "csets",
-		"Create": "co-expressions",
-		"Case":   "case", "Limitation": "limitation (e \\ n)", "RepAlt": "repeated alternation (|e)",
+		"Create":     "co-expressions",
+		"Limitation": "limitation (e \\ n)", "RepAlt": "repeated alternation (|e)",
 		"CoexpList": "p{...}",
 	}
 	if s := names[n.Type]; s != "" {
@@ -1559,6 +1650,10 @@ func (g *gen) local(n *ast.Node, k func(val), body func(yield func(val))) {
 func (g *gen) binop(n *ast.Node, k func(val)) {
 	op := n.Op
 	pair := []*ast.Node{n.Left, n.Right}
+	if isExchange(op) || op == "<-" && !g.once[n] {
+		g.reversible(n, k)
+		return
+	}
 	if isAssignment(op) {
 		g.assign(n, k)
 		return
@@ -1602,16 +1697,19 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 	}
 	if c, ok := compare[op]; ok {
 		g.operands(pair, func(v []val) {
-			b := v[1]
+			a, b := v[0], v[1]
 			if g.want(n) {
-				b = g.atomize(b)
+				a, b = g.atomize(a), g.atomize(b)
 			}
-			g.p("if %s {", call(c.fn, v[0], b).s)
+			g.p("if %s {", call(c.fn, a, b).s)
 			switch {
 			case !g.want(n):
 				k(null)
-			case c.conv == "" || isLiteral(b.s, c.conv):
+			case c.conv == "" || isLiteral(b.s, c.conv) && (c.conv == "rt.Str" || isLiteral(a.s, c.conv)):
 				k(b)
+			case c.conv == "rt.Num":
+				// the right operand becomes real if the left one is
+				k(call("rt.Coerced", a, b))
 			default:
 				k(call(c.conv, b))
 			}
@@ -1624,7 +1722,7 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 
 // assign writes x := e and x op:= e.
 func (g *gen) assign(n *ast.Node, k func(val)) {
-	fn := arith[strings.TrimSuffix(n.Op, ":=")] // "" for :=
+	fn := arith[strings.TrimSuffix(n.Op, ":=")] // "" for := and for <-
 	if left := unparen(n.Left); left.Type == "Key" {
 		cur := val{s: keywords[left.Name], atom: true}
 		if left.Name != "pos" && left.Name != "subject" {
@@ -1780,6 +1878,183 @@ func (g *gen) endScans(names []string) {
 	}
 }
 
+// reversible writes x :=: y, x <-> y and, where it may be resumed, x <- e.
+// An assignment that may be resumed is a generator in the run-time
+// system, which undoes the assignment if it is resumed.
+func (g *gen) reversible(n *ast.Node, k func(val)) {
+	asVar := func(v val) string {
+		if v.lv {
+			return "rt.Ref(&" + v.s + ")"
+		}
+		return v.s
+	}
+	// The result is the left operand, as a variable.
+	result := func(x val) val {
+		switch {
+		case x.lv || g.mode(n) != mValue:
+			return x
+		case g.want(n):
+			return val{s: "rt.Deref(" + x.s + ")", atom: true}
+		}
+		return null
+	}
+	g.each(n.Left, func(x val) {
+		x = g.atomize(x)
+		g.each(n.Right, func(y val) {
+			switch {
+			case n.Op == "<-":
+				g.openLoop(fmt.Sprintf("for range rt.RevAssign(%s, %s) {", asVar(x), y.s))
+			case n.Op == "<->" && !g.once[n]:
+				g.openLoop(fmt.Sprintf("for range rt.RevSwap(%s, %s) {", asVar(x), asVar(y)))
+			case x.lv && y.lv:
+				g.p("%s, %s = %s, %s", x.s, y.s, y.s, x.s)
+				k(result(x))
+				return
+			case g.kind(n) == kOne:
+				g.p("rt.Swap(%s, %s)", asVar(x), asVar(y))
+				k(result(x))
+				return
+			default:
+				// an exchange with &pos can fail
+				g.p("if rt.Swap(%s, %s) {", asVar(x), asVar(y))
+				k(result(x))
+				g.p("}")
+				return
+			}
+			k(result(x))
+			g.closeLoop()
+		})
+	})
+}
+
+// caseValues returns the values that the expression of a case clause
+// selects, if they can be the cases of a Go switch: it is a simple
+// expression, or an alternation of them.
+func (g *gen) caseValues(n *ast.Node) ([]string, bool) {
+	n = unparen(n)
+	if n.Type == "Alt" {
+		var out []string
+		for _, e := range n.EList {
+			vs, ok := g.caseValues(e)
+			if !ok {
+				return nil, false
+			}
+			out = append(out, vs...)
+		}
+		return out, true
+	}
+	v, ok := g.simple(n)
+	return []string{v.s}, ok
+}
+
+// caseCore writes the selection of a clause of the case expression n;
+// the body of each clause is written by branch.
+//
+// Go's switch on an rt.V compares with ==, which is Icon's ===, and
+// tries the cases in order, so the case expression is that switch if
+// the values to select by are simple.  If not, the number of the clause
+// is found first, and the switch is on that.
+func (g *gen) caseCore(n *ast.Node, branch func(*ast.Node)) {
+	g.bounded(n.Expr, func(x val) {
+		var cases [][]string
+		seen := map[string]bool{}
+		plain := true
+		for _, c := range n.ClauseList {
+			vs, ok := g.caseValues(c.Expr)
+			for _, v := range vs {
+				ok = ok && !seen[v] // Go allows a constant in one case only
+				seen[v] = true
+			}
+			plain = plain && ok
+			cases = append(cases, vs)
+		}
+		if plain {
+			g.openSwitch("switch " + x.s + " {")
+		} else {
+			x = g.atomize(x)
+			sel := g.tmp()
+			g.p("%s := 0 // the clause selected", sel)
+			for i, c := range n.ClauseList {
+				if i > 0 {
+					g.p("if %s == 0 {", sel)
+				}
+				mark := len(g.loops)
+				g.each(c.Expr, func(v val) {
+					g.p("if %s == %s {", x.s, v.s)
+					g.p("%s = %d", sel, i+1)
+					if len(g.loops) > mark {
+						g.jump("break", g.loops[mark])
+					}
+					g.p("}")
+				})
+				if i > 0 {
+					g.p("}")
+				}
+				cases[i] = []string{strconv.Itoa(i + 1)}
+			}
+			g.openSwitch("switch " + sel + " {")
+		}
+		for i, c := range n.ClauseList {
+			g.p("case %s:", strings.Join(cases[i], ", "))
+			branch(c.Body)
+		}
+		if n.Dflt != nil {
+			g.p("default:")
+			branch(n.Dflt)
+		}
+		g.closeLoop()
+	})
+}
+
+// caseExpr is each for a case expression whose result may be used.
+func (g *gen) caseExpr(n *ast.Node, k func(val)) {
+	switch g.kind(n) {
+	case kNone:
+		g.caseCore(n, g.stmt)
+	case kMulti:
+		g.local(n, k, func(yield func(val)) {
+			g.caseCore(n, func(b *ast.Node) { g.each(b, yield) })
+		})
+	default:
+		g.merge(n, k, func(branch func(*ast.Node)) { g.caseCore(n, branch) })
+	}
+}
+
+// merge writes an expression that has branches and at most one result,
+// with the code of k once, after it: each branch leaves its result in a
+// temporary.  core writes the expression, given what writes a branch.
+func (g *gen) merge(n *ast.Node, k func(val), core func(branch func(*ast.Node))) {
+	result := null
+	if g.want(n) {
+		result = val{s: g.tmp(), atom: true}
+		g.p("var %s rt.V", result.s)
+	}
+	f := ""
+	if g.kind(n) == kMaybe {
+		f = g.flag()
+		g.p("%s := false", f)
+	}
+	core(func(b *ast.Node) {
+		g.bounded(b, func(v val) {
+			if g.want(n) {
+				g.p("%s = %s", result.s, g.box(n, v).s)
+			} else {
+				g.effect(v)
+			}
+			if f != "" {
+				g.p("%s = true", f)
+			}
+		})
+	})
+	if f != "" {
+		g.p("if %s {", f)
+		k(result)
+		g.p("}")
+	} else {
+		k(result)
+	}
+}
+
 // section writes x[i:j], x[i+:n] and x[i-:n].
 func (g *gen) section(n *ast.Node, k func(val)) {
 	m := g.mode(n)
@@ -1787,11 +2062,10 @@ func (g *gen) section(n *ast.Node, k func(val)) {
 		i, j := v[0], v[1]
 		switch n.Op {
 		case "[+:]":
-			i = g.atomize(i)
-			j = call("rt.Add", i, j)
+			fn = strings.Replace(fn, "Section", "SectionLen", 1)
 		case "[-:]":
-			i = g.atomize(i)
-			j = call("rt.Sub", i, j)
+			fn = strings.Replace(fn, "Section", "SectionLen", 1)
+			j = call("rt.Neg", j)
 		}
 		t := "_"
 		if g.want(n) || m != mValue {
@@ -2053,37 +2327,7 @@ func (g *gen) ifExpr(n *ast.Node, k func(val)) {
 			g.ifCore(n, func(b *ast.Node) { g.each(b, yield) })
 		})
 	default:
-		// The branches leave the result in a temporary, so that the
-		// continuation is written once.
-		result := null
-		if g.want(n) {
-			result = val{s: g.tmp(), atom: true}
-			g.p("var %s rt.V", result.s)
-		}
-		f := ""
-		if g.kind(n) == kMaybe {
-			f = g.flag()
-			g.p("%s := false", f)
-		}
-		g.ifCore(n, func(b *ast.Node) {
-			g.bounded(b, func(v val) {
-				if g.want(n) {
-					g.p("%s = %s", result.s, g.box(n, v).s)
-				} else {
-					g.effect(v)
-				}
-				if f != "" {
-					g.p("%s = true", f)
-				}
-			})
-		})
-		if f != "" {
-			g.p("if %s {", f)
-			k(result)
-			g.p("}")
-		} else {
-			k(result)
-		}
+		g.merge(n, k, func(branch func(*ast.Node)) { g.ifCore(n, branch) })
 	}
 }
 
@@ -2105,6 +2349,8 @@ func (g *gen) stmt(n *ast.Node) {
 		}
 	case "If":
 		g.ifCore(n, g.stmt)
+	case "Case":
+		g.caseCore(n, g.stmt)
 	default:
 		g.bounded(n, g.effect)
 	}

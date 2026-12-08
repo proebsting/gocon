@@ -74,10 +74,11 @@ type Node struct {
 	Coord *Coord `json:"coord"`
 	Sem   *Sem   `json:"semantics"`
 
-	Name       string          `json:"id"`  // Ident, Key
-	Op         string          `json:"op"`  // Binop, Unop, Scan, Sectionop
-	Int        json.RawMessage `json:"int"` // Intlit
-	Str        string          `json:"str"` // Stringlit, Csetlit
+	Name       string          `json:"id"`   // Ident, Key
+	Op         string          `json:"op"`   // Binop, Unop, Scan, Sectionop
+	Int        json.RawMessage `json:"int"`  // Intlit
+	Real       json.RawMessage `json:"real"` // Reallit
+	Str        string          `json:"str"`  // Stringlit, Csetlit
 	SourceText string          `json:"source_text"`
 
 	Expr     *Node `json:"expr"`

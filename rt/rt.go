@@ -20,7 +20,6 @@ import (
 	"bufio"
 	"fmt"
 	"iter"
-	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -73,6 +72,8 @@ func Image(v V) string {
 		return "&null"
 	case int:
 		return strconv.Itoa(v)
+	case float64:
+		return formatReal(v)
 	case *List:
 		return fmt.Sprintf("list_%d(%d)", v.serial, len(v.e))
 	case *Table:
@@ -129,29 +130,14 @@ func imageChar(b *strings.Builder, c, quote byte) {
 
 // ---- conversions
 
-func toInt(v V) int {
-	switch v := v.(type) {
-	case int:
-		return v
-	case string:
-		if n, err := strconv.Atoi(strings.Trim(v, " \t")); err == nil {
-			return n
-		}
-	case Cset:
-		if n, err := strconv.Atoi(strings.Trim(v.members(), " \t")); err == nil {
-			return n
-		}
-	}
-	fail(102, "numeric expected", v)
-	return 0
-}
-
 func toStr(v V) string {
 	switch v := v.(type) {
 	case string:
 		return v
 	case int:
 		return strconv.Itoa(v)
+	case float64:
+		return formatReal(v)
 	case Cset:
 		return v.members()
 	}
@@ -159,75 +145,8 @@ func toStr(v V) string {
 	return ""
 }
 
-// Num returns v as a number: the result of the unary + operator.
-func Num(v V) V { return toInt(v) }
-
 // Str returns v as a string.
 func Str(v V) V { return toStr(v) }
-
-// ---- arithmetic
-
-func overflow(v V) { fail(203, "integer overflow", v) }
-
-func Add(a, b V) V {
-	x, y := toInt(a), toInt(b)
-	z := x + y
-	if (z > x) != (y > 0) {
-		overflow(a)
-	}
-	return z
-}
-
-func Sub(a, b V) V {
-	x, y := toInt(a), toInt(b)
-	z := x - y
-	if (z < x) != (y > 0) {
-		overflow(a)
-	}
-	return z
-}
-
-func Mul(a, b V) V {
-	x, y := toInt(a), toInt(b)
-	if x == 0 || y == 0 {
-		return 0
-	}
-	z := x * y
-	if z/y != x || (x == -1 && y == math.MinInt) || (y == -1 && x == math.MinInt) {
-		overflow(a)
-	}
-	return z
-}
-
-func Div(a, b V) V {
-	x, y := toInt(a), toInt(b)
-	if y == 0 {
-		fail(201, "division by zero", b)
-	}
-	if y == -1 && x == math.MinInt {
-		overflow(a)
-	}
-	return x / y
-}
-
-func Mod(a, b V) V {
-	x, y := toInt(a), toInt(b)
-	if y == 0 {
-		fail(202, "remaindering by zero", b)
-	}
-	if y == -1 {
-		return 0
-	}
-	return x % y
-}
-
-func Neg(a V) V {
-	x := toInt(a)
-	if x == math.MinInt {
-		overflow(a)
-	}
-	return -x
-}
 
 // ---- strings
 
@@ -250,19 +169,6 @@ func Size(a V) V {
 	}
 	return len(toStr(a))
 }
-
-// ---- comparison
-//
-// A comparison succeeds or fails.  Where the program uses its result,
-// which is the right operand, the compiler takes it from that operand
-// with Num or Str.
-
-func Lt(a, b V) bool { return toInt(a) < toInt(b) }
-func Le(a, b V) bool { return toInt(a) <= toInt(b) }
-func Gt(a, b V) bool { return toInt(a) > toInt(b) }
-func Ge(a, b V) bool { return toInt(a) >= toInt(b) }
-func Eq(a, b V) bool { return toInt(a) == toInt(b) }
-func Ne(a, b V) bool { return toInt(a) != toInt(b) }
 
 func SLt(a, b V) bool { return toStr(a) < toStr(b) }
 func SLe(a, b V) bool { return toStr(a) <= toStr(b) }
@@ -308,7 +214,7 @@ func put(args []V) V {
 			a = ""
 		}
 		switch a.(type) {
-		case string, int, Cset:
+		case string, int, float64, Cset:
 			stdout.WriteString(toStr(a))
 		default:
 			fail(109, "file or string expected", a)

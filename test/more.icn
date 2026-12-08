@@ -1,0 +1,174 @@
+#  case, reals, sort, reversible assignment and exchange
+
+record rec(a)
+
+procedure kind(x)
+   return case x of {
+      1: "one"
+      2 | 3: "two or three"
+      "a": "letter"
+      &null: "null"
+      default: "other"
+      }
+end
+
+procedure range(x)
+   case x of {
+      1 to 3: return "low"
+      4 to 6 | 10: return "middle or ten"
+      size("ab"): return "never: 2 is low"
+      }
+   return "none"
+end
+
+procedure size(s)
+   return *s
+end
+
+procedure gen(x)
+   suspend case x of {
+      1: 10 | 11
+      2: 20 to 22
+      default: "d"
+      }
+end
+
+procedure show(l)
+   every writes(image(!l), " ")
+   write()
+end
+
+procedure main()
+   local x, y, i, l, t, s
+   keyvars()
+   every x := 1 | 2 | 3 | "a" | 2.0 | &null | "zz" do writes(kind(x), "; ")
+   write()
+   every writes(range(1 to 11), " ")
+   write()
+   every writes(gen(1 | 2 | 3), " ")
+   write()
+   write(case 5 of { 1: "one" } | "no clause selected")
+   every i := 1 to 6 do {
+      case i of {
+         1: writes("one ")
+         2: next
+         3: { writes("three "); writes("(3) ") }
+         5: break
+         default: writes("default ")
+         }
+      writes("after", i, " ")
+      }
+   write()
+   x := 0
+   case "b" of {
+      "a": x := 1
+      "b": x := 2
+      }
+   write(x, " ", case x of { 2: case "q" of { "q": "nested" } })
+
+   every write(1.0 | 3.14 | 1e20 | 1.5e-7 | 0.1 + 0.2 | 2.0 / 3 | 1e15 | 123456789012345678.0 | 100.0 * 100 | -0.0 | .5 | 5. | 2.50 | -1.5)
+   write(image(2.5), " ", type(2.5), " ", 7 / 2.0, " ", 7.5 % 2, " ", -7.5 % 2, " ", 2 ^ 10, " ", 2 ^ 0.5, " ", 2.0 ^ 3, " ", 2 ^ -1, " ", (-1) ^ -3)
+   write("3.5" + 1, " ", " 2e2 " + 0, " ", integer(3.7), " ", integer("3.7"), " ", integer(-3.7), " ", numeric("3.5"), " ", real(3), " ", real("x") | "no", " ", integer("1e2"))
+   write("abcd"[2.0], " ", repl("a", 2.0), " ", 1 < 1.5, " ", 2.0 = 2, " ", 2.0 === 2 | "differ", " ", 1.5 || "x", " ", *3.25, " ", "abcd"[2.7])
+   write(10 / 4, " ", 1e3, " ", 3.0e0, " ", 12345678.9, " ", abs(-3), " ", abs(-2.5), " ", -(1.5), " ", +"2.5", " ", 1.0 < 2 < 3.5)
+   x := 1.5
+   x +:= 1
+   x *:= 2
+   write(x, " ", x > 4.9, " ", 3 * 0.5, " ", 1 / 3.0)
+   t := table(0)
+   t[1.5] +:= 1
+   t[1.5] +:= 1
+   write(t[1.5], " ", *t)
+
+   show(sort([3, "b", 1.5, 'c', 2, "a", &null, 1.0, 10, "B"]))
+   l := [rec(2), [1], rec(1), [0]]
+   show(sort(l))
+   t := table()
+   t["b"] := 2
+   t["a"] := 3
+   t[1] := "z"
+   every x := !sort(t) do writes(image(x[1]), ":", image(x[2]), " ")
+   write()
+   every x := !sort(t, 2) do writes(image(x[1]), ":", image(x[2]), " ")
+   write()
+   show(sort(t, 3))
+   show(sort(t, 4))
+   show(sort(set([3, 1, 2])))
+   l := [5, 3, 9]
+   show(sort(l))
+   show(l)
+
+   x := 1
+   y := 2
+   x :=: y
+   write(x, " ", y)
+   l := [1, 2, 3]
+   l[1] :=: l[3]
+   show(l)
+   x :=: l[2]
+   write(x, " ", l[2])
+   s := "abc"
+   s[1] :=: s[3]
+   write(s)
+
+   x := 1
+   every writes(x <- 2 | 3, " ")
+   write(x)
+   x <- 5
+   write(x)
+   if (x <- 10) & x > 20 then write("no") else write("restored: ", x)
+   if (x <- 10) & x > 5 then write("kept: ", x)
+   l := [1, 2]
+   if (l[1] <- "one") & &fail then write("no")
+   show(l)
+   x := "a"
+   y := "b"
+   if (x <-> y) & &fail then write("no")
+   write(x, y)
+   if (x <-> y) & x == "b" then write(x, y)
+   x <-> y
+   write(x, y)
+   "abcdef" ? {
+      if (&pos := 3) & tab(0) == "cdef" then write("at ", &pos)
+      }
+end
+
+procedure keyvars()
+   local x, s, i
+   "abcdef" ? {
+      x := 3
+      &pos :=: x
+      write(&pos, " ", x)
+      every &pos <-> x do write(&pos, " ", x)
+      write(&pos, " ", x)
+      x := 99
+      write((&pos :=: x) | "no such position", " ", &pos, " ", x)
+      every (&pos <- 5) do write(tab(0))
+      write(&pos)
+      #  an exchange that fails halfway is left half done, and one that
+      #  is undone stops at the first assignment that fails
+      &pos := 3
+      x := 9
+      x :=: &pos
+      write(&pos, " ", x)
+      x := 2
+      every &pos <-> x do &subject := "A"
+      write(&pos, " ", x)
+      &subject := "abcdef"
+      &pos := 3
+      x := 2
+      every x <-> &pos do &subject := "A"
+      write(&pos, " ", x)
+      x := "new"
+      &subject :=: x
+      write(&subject, " ", &pos, " ", x)
+      }
+   s := "abcde"
+   every i := -8 to 4 do writes(s[3+:i] | "--", " ")
+   write()
+   every i := -3 to 4 do writes(s[3-:i] | "--", " ")
+   write()
+   s[2+:2] := "X"
+   s[-1-:1] := "Y"
+   write(s)
+end
