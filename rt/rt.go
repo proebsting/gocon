@@ -83,29 +83,48 @@ func Image(v V) string {
 		return fmt.Sprintf("record %s_%d(%d)", v.t.Name, v.serial, len(v.f))
 	case Var:
 		return Image(v.Get())
+	case Cset:
+		return imageCset(v)
 	case string:
 		var b strings.Builder
 		b.WriteByte('"')
 		for i := 0; i < len(v); i++ {
-			switch c := v[i]; {
-			case c == '"':
-				b.WriteString(`\"`)
-			case c == '\\':
-				b.WriteString(`\\`)
-			case c == '\n':
-				b.WriteString(`\n`)
-			case c == '\t':
-				b.WriteString(`\t`)
-			case c < ' ' || c >= 0x7f:
-				fmt.Fprintf(&b, `\x%02x`, c)
-			default:
-				b.WriteByte(c)
-			}
+			imageChar(&b, v[i], '"')
 		}
 		b.WriteByte('"')
 		return b.String()
 	}
 	return fmt.Sprintf("%T", v)
+}
+
+// imageChar writes the character c as image shows it inside the quotes
+// that are the character quote.
+func imageChar(b *strings.Builder, c, quote byte) {
+	switch {
+	case c == quote || c == '\\':
+		b.WriteByte('\\')
+		b.WriteByte(c)
+	case c == '\n':
+		b.WriteString(`\n`)
+	case c == '\t':
+		b.WriteString(`\t`)
+	case c == '\b':
+		b.WriteString(`\b`)
+	case c == '\r':
+		b.WriteString(`\r`)
+	case c == '\v':
+		b.WriteString(`\v`)
+	case c == '\f':
+		b.WriteString(`\f`)
+	case c == 0x1b:
+		b.WriteString(`\e`)
+	case c == 0x7f:
+		b.WriteString(`\d`)
+	case c < ' ' || c > 0x7f:
+		fmt.Fprintf(b, `\x%02x`, c)
+	default:
+		b.WriteByte(c)
+	}
 }
 
 // ---- conversions
@@ -116,6 +135,10 @@ func toInt(v V) int {
 		return v
 	case string:
 		if n, err := strconv.Atoi(strings.Trim(v, " \t")); err == nil {
+			return n
+		}
+	case Cset:
+		if n, err := strconv.Atoi(strings.Trim(v.members(), " \t")); err == nil {
 			return n
 		}
 	}
@@ -129,6 +152,8 @@ func toStr(v V) string {
 		return v
 	case int:
 		return strconv.Itoa(v)
+	case Cset:
+		return v.members()
 	}
 	fail(103, "string expected", v)
 	return ""
@@ -220,6 +245,8 @@ func Size(a V) V {
 		return a.m.live
 	case *Record:
 		return len(a.f)
+	case Cset:
+		return a.size()
 	}
 	return len(toStr(a))
 }
@@ -280,11 +307,9 @@ func put(args []V) V {
 		if a == nil {
 			a = ""
 		}
-		switch v := a.(type) {
-		case string:
-			stdout.WriteString(v)
-		case int:
-			stdout.WriteString(strconv.Itoa(v))
+		switch a.(type) {
+		case string, int, Cset:
+			stdout.WriteString(toStr(a))
 		default:
 			fail(109, "file or string expected", a)
 		}

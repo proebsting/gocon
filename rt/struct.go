@@ -176,7 +176,7 @@ func Index(x, i V) (V, bool) {
 			return x.f[k], true
 		}
 		return nil, false
-	case string, int:
+	case string, int, Cset:
 		s := toStr(x)
 		if k, ok := element(i, len(s)); ok {
 			return s[k : k+1], true
@@ -354,6 +354,13 @@ func BangOf(x V) iter.Seq[V] {
 		case *Record:
 			for i := range x.f {
 				if !yield(field{x, i}) {
+					return
+				}
+			}
+		case Cset:
+			s := x.members()
+			for i := 0; i < len(s); i++ {
+				if !yield(s[i : i+1]) {
 					return
 				}
 			}

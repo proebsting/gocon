@@ -1,0 +1,51 @@
+' dehlorw' 8 cset '"\'\\abc' ''
+&digits &letters 256 128
+'abcde''ab''c'253
+'abn' '123' abc! 3
+x y z 
+csets are equal by value
+9 "ab" 2
+"" 1
+hello world 1
+hello| |world|12
+move fails at the end
+hello 6
+rld
+no such position 12
+new2n
+"" 1
+The:quick:brown:fox:jumps:over:
+first no word
+2 4 8 13 16 
+1 3 5 7 8 
+4 2 3 no no no
+5 6 5 none
+pos is back at 1
+alternative at 5
+def at the end
+12.5
+3
+7
+2 4 
+one two
+a a,b a,b,c 
+aX aXY abX abXY 
+4
+innerouter
+return: inner3 outer1
+fail: failed outer1
+break: end:inner3 outer1
+next: end:inner3 outer1
+none: end:inner3 outer1
+suspend: deeper1 outer1
+suspend: deeper2 outer1
+suspend: deeper3 outer1
+suspend: end:inner3 outer1
+abc   |   abc| abc  |  abc  |
+abc|def|cde|cd|
+ab23123|12312ab|123ab3123|x|
+abc|abc|hello|hippo|
+ababab|cba|A|97|""
+007 12 3
+a
+&null

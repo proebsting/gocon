@@ -60,8 +60,12 @@ type Sem struct {
 	Breaks []Ref `json:"breaks"`
 
 	// break and next
-	TargetLoop *Ref   `json:"target_loop"`
-	Within     string `json:"within"`
+	TargetLoop *Ref `json:"target_loop"`
+
+	// a scanning expression, a loop, break, next, return and fail
+	EnclosingScan *Ref `json:"enclosing_scan"`
+
+	Within string `json:"within"`
 }
 
 type Node struct {

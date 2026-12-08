@@ -1,0 +1,131 @@
+#  csets, string scanning, and the string functions
+
+procedure words(s)
+   local w
+   s ? while tab(upto(&letters)) do {
+      w := tab(many(&letters))
+      suspend w
+      }
+end
+
+procedure firstword(s)
+   s ? {
+      tab(upto(&letters)) | fail
+      return tab(many(&letters))
+      }
+end
+
+#  leaves a scanning expression in every way there is
+procedure leave(how)
+   local i
+   "inner" ? {
+      move(2)
+      case1(how)
+      if how == "return" then return &subject || &pos
+      if how == "fail" then fail
+      every i := 1 to 3 do
+         "deeper" ? {
+            if how == "break" then break
+            if how == "next" & i < 3 then next
+            if how == "suspend" then suspend &subject || i
+            }
+      return "end:" || &subject || &pos
+      }
+end
+
+procedure case1(how)
+   return how
+end
+
+procedure number()
+   suspend tab(many(&digits)) || (="." || tab(many(&digits)) | "")
+end
+
+procedure main()
+   local c, s, w, n, x
+   c := 'hello world'
+   write(image(c), " ", *c, " ", type(c), " ", image('a\'b"c\\'), " ", image(''))
+   write(image(&digits), " ", image(&lcase ++ &ucase), " ", *&cset, " ", *&ascii)
+   write(image('abc' ++ 'cde'), image('abc' -- 'cde'), image('abc' ** 'cde'), *~'abc')
+   write(image(cset("banana")), " ", image(cset(12321)), " ", 'cba' || "!", " ", *'aabbcc')
+   every writes(!'zyx', " ")
+   write()
+   if 'abc' === 'cba' then write("csets are equal by value")
+   c ++:= '!'
+   write(*c, " ", image(string('ba')), " ", '1' + 1)
+
+   write(image(&subject), " ", &pos)
+   "hello world" ? {
+      write(&subject, " ", &pos)
+      write(tab(6), "|", move(1), "|", tab(0), "|", &pos)
+      write(image(move(1)) | "move fails at the end")
+      &pos := 1
+      write(tab(upto(' ')), " ", &pos)
+      &pos := -3
+      write(tab(0))
+      write((&pos := 99) | "no such position", " ", &pos)
+      &subject := "new"
+      write(&subject, &pos, move(1))
+      }
+   write(image(&subject), " ", &pos)
+
+   every writes(words("  The quick, brown fox!  jumps over"), ":")
+   write()
+   write(firstword("... first, second"), " ", firstword("123") | "no word")
+
+   every writes(find("an", "banana and bandana"), " ")
+   write()
+   every writes(upto('aeiou', "education"), " ")
+   write()
+   write(many('ab', "abacus"), " ", any('ab', "bcd"), " ", match("ab", "abc"), " ",
+      many('x', "abc") | "no", " ", any('x', "abc") | "no", " ", match("x", "abc") | "no")
+   write(find("b", "abcabc", 3), " ", upto('c', "abcabc", 4, 0), " ", match("ca", "abcabc", 3), " ",
+      find("a", "abcabc", 5) | "none")
+
+   #  matching is undone when the expression that follows fails
+   "abc,def" ? {
+      if tab(upto(',')) & ="x" then write("no")
+      write("pos is back at ", &pos)
+      if (tab(upto(',')) & =";") | (tab(many(&letters)) & =",") then write("alternative at ", &pos)
+      write(="def" | "no def", " ", pos(0) & "at the end")
+      }
+   "12.5+3" ? {
+      write(number())
+      ="+"
+      write(number())
+      write(pos(0) | "not at the end")
+      }
+   "aXbXc" ? every tab(upto('X')) do writes(&pos, " ")
+   write()
+
+   #  a scanning expression has a value, and can be resumed
+   s := "one two" ? tab(upto(' '))
+   write(s)
+   every writes("a,b,c" ? (tab(upto(',')) | tab(0)), " ")
+   write()
+   every writes(("ab" ? move(1 | 2)) || ("XY" ? move(1 | 2)), " ")
+   write()
+   n := 0
+   "xxxx" ? while move(1) do n +:= 1
+   write(n)
+   write("outer" ? ("inner" ? tab(0)) || tab(0))
+
+   "outer" ? {
+      every x := "return" | "fail" | "break" | "next" | "none" do
+         write(x, ": ", leave(x) | "failed", " ", &subject, &pos)
+      every write("suspend: ", leave("suspend"), " ", &subject, &pos)
+      }
+
+   write(left("abc", 6), "|", right("abc", 6), "|", center("abc", 6), "|", center("abc", 7), "|")
+   write(left("abcdef", 3), "|", right("abcdef", 3), "|", center("abcdef", 3), "|", center("abcdef", 2), "|")
+   write(left("ab", 7, "123"), "|", right("ab", 7, "123"), "|", center("ab", 9, "123"), "|", left("x"), "|")
+   write(trim("abc   "), "|", trim("abcxyx", 'xy'), "|", map("Hello"), "|", map("hello", "el", "ip"), "|")
+   write(repl("ab", 3), "|", reverse("abc"), "|", char(65), "|", ord("a"), "|", image(repl("x", 0)))
+   write(right(7, 3, "0"), " ", left(12345, 2), " ", *left("", 3))
+   write(image(empty()))
+end
+
+procedure empty()
+   "abc" ? { write(move(1)); }
+   return { 1; }
+end

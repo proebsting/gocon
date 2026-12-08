@@ -153,35 +153,68 @@ type proc struct {
 
 // A function of the run-time system.  arity is the number of arguments
 // of the Go function, or -1 if it takes any number.
+//
+// undo is for a matching function, which moves &pos and, if it is
+// resumed, puts it back and fails: it names the generator that does
+// that.  Where the call is not resumed, fn is called instead.
 type builtin struct {
 	fn    string
 	kind  kind
 	arity int
+	undo  string
 }
 
 var builtins = map[string]builtin{
-	"write":   {"rt.Write", kOne, -1},
-	"writes":  {"rt.Writes", kOne, -1},
-	"stop":    {"rt.Stop", kOne, -1},
-	"read":    {"rt.Read", kMaybe, 0},
-	"image":   {"rt.ImageOf", kOne, 1},
-	"type":    {"rt.Type", kOne, 1},
-	"integer": {"rt.Integer", kMaybe, 1},
-	"numeric": {"rt.Numeric", kMaybe, 1},
-	"string":  {"rt.String", kMaybe, 1},
-	"list":    {"rt.ListOf", kOne, 2},
-	"put":     {"rt.Put", kOne, -1},
-	"push":    {"rt.Push", kOne, -1},
-	"get":     {"rt.Get", kMaybe, 1},
-	"pop":     {"rt.Get", kMaybe, 1},
-	"pull":    {"rt.Pull", kMaybe, 1},
-	"table":   {"rt.TableOf", kOne, 1},
-	"set":     {"rt.SetOf", kOne, 1},
-	"insert":  {"rt.Insert", kOne, 3},
-	"delete":  {"rt.Delete", kOne, 2},
-	"member":  {"rt.Member", kMaybe, 2},
-	"key":     {"rt.Key", kMulti, 1},
-	"seq":     {"rt.Seq", kMulti, 2},
+	"write":   {"rt.Write", kOne, -1, ""},
+	"writes":  {"rt.Writes", kOne, -1, ""},
+	"stop":    {"rt.Stop", kOne, -1, ""},
+	"read":    {"rt.Read", kMaybe, 0, ""},
+	"image":   {"rt.ImageOf", kOne, 1, ""},
+	"type":    {"rt.Type", kOne, 1, ""},
+	"integer": {"rt.Integer", kMaybe, 1, ""},
+	"numeric": {"rt.Numeric", kMaybe, 1, ""},
+	"string":  {"rt.String", kMaybe, 1, ""},
+	"list":    {"rt.ListOf", kOne, 2, ""},
+	"put":     {"rt.Put", kOne, -1, ""},
+	"push":    {"rt.Push", kOne, -1, ""},
+	"get":     {"rt.Get", kMaybe, 1, ""},
+	"pop":     {"rt.Get", kMaybe, 1, ""},
+	"pull":    {"rt.Pull", kMaybe, 1, ""},
+	"table":   {"rt.TableOf", kOne, 1, ""},
+	"set":     {"rt.SetOf", kOne, 1, ""},
+	"insert":  {"rt.Insert", kOne, 3, ""},
+	"delete":  {"rt.Delete", kOne, 2, ""},
+	"member":  {"rt.Member", kMaybe, 2, ""},
+	"key":     {"rt.Key", kMulti, 1, ""},
+	"seq":     {"rt.Seq", kMulti, 2, ""},
+
+	"cset":    {"rt.CsetOf", kMaybe, 1, ""},
+	"left":    {"rt.Left", kOne, 3, ""},
+	"right":   {"rt.Right", kOne, 3, ""},
+	"center":  {"rt.Center", kOne, 3, ""},
+	"trim":    {"rt.Trim", kOne, 2, ""},
+	"map":     {"rt.Map", kOne, 3, ""},
+	"repl":    {"rt.Repl", kOne, 2, ""},
+	"reverse": {"rt.Reverse", kOne, 1, ""},
+	"char":    {"rt.Char", kOne, 1, ""},
+	"ord":     {"rt.Ord", kOne, 1, ""},
+
+	// the optional s, i, j are passed only if they are written
+	"find":  {"rt.Find", kMulti, -1, ""},
+	"upto":  {"rt.Upto", kMulti, -1, ""},
+	"many":  {"rt.Many", kMaybe, -1, ""},
+	"any":   {"rt.Any", kMaybe, -1, ""},
+	"match": {"rt.Match", kMaybe, -1, ""},
+	"tab":   {"rt.Tab", kMaybe, 1, "rt.TabGen"},
+	"move":  {"rt.Move", kMaybe, 1, "rt.MoveGen"},
+	"pos":   {"rt.PosIs", kMaybe, 1, ""},
+}
+
+// The keywords that are values or, for &subject and &pos, Go variables.
+var keywords = map[string]string{
+	"null": "nil", "subject": "rt.Subject", "pos": "rt.Pos",
+	"digits": "rt.Digits", "lcase": "rt.Lcase", "ucase": "rt.Ucase",
+	"letters": "rt.Letters", "ascii": "rt.Ascii", "cset": "rt.AllChars",
 }
 
 func isAssignment(op string) bool {
@@ -194,7 +227,7 @@ func isAssignment(op string) bool {
 
 var arith = map[string]string{
 	"+": "rt.Add", "-": "rt.Sub", "*": "rt.Mul", "/": "rt.Div", "%": "rt.Mod",
-	"||": "rt.Cat",
+	"||": "rt.Cat", "++": "rt.Union", "--": "rt.Diff", "**": "rt.Inter",
 }
 
 // The comparisons, and how the result is taken from the right operand.
@@ -222,6 +255,9 @@ type gen struct {
 	targeted  map[int]bool // loops that some break or next names
 	once      map[*ast.Node]bool
 	modes     map[*ast.Node]mode
+	nodes     map[int]*ast.Node // by node_id
+	scans     map[int]string    // the Go variable of each scanning expression, by node_id
+	nscan     int
 	targets   map[*ast.Node]string // generators whose results are assigned to a variable
 	kinds     map[*ast.Node]kind
 	commented map[int]bool
@@ -383,9 +419,9 @@ func mangle(name string) string {
 	return name
 }
 
-// madeUp reports whether name looks like t1, ok1, L1 or alt1.
+// madeUp reports whether name looks like t1, ok1, L1, alt1 or scan1.
 func madeUp(name string) bool {
-	for _, prefix := range []string{"t", "ok", "L", "alt"} {
+	for _, prefix := range []string{"t", "ok", "L", "alt", "scan"} {
 		if rest, found := strings.CutPrefix(name, prefix); found && rest != "" &&
 			strings.Trim(rest, "0123456789") == "" {
 			return true
@@ -653,6 +689,9 @@ func (g *gen) procedure(p *proc) string {
 	g.targeted = map[int]bool{}
 	g.once = map[*ast.Node]bool{}
 	g.modes = map[*ast.Node]mode{}
+	g.nodes = map[int]*ast.Node{}
+	g.scans = map[int]string{}
+	g.nscan = 0
 	g.targets = map[*ast.Node]string{}
 	g.kinds = map[*ast.Node]kind{}
 	g.commented = map[int]bool{}
@@ -690,6 +729,7 @@ func (g *gen) procedure(p *proc) string {
 	reads := map[string]int{}
 	var walk func(n, parent *ast.Node)
 	walk = func(n, parent *ast.Node) {
+		g.nodes[n.ID] = n
 		switch n.Type {
 		case "Ident":
 			if parent.Type == "Call" && parent.Fn == n {
@@ -795,6 +835,8 @@ func (g *gen) mark(n *ast.Node, once bool) {
 			if len(n.ExprList) > 0 {
 				last[n.ExprList[len(n.ExprList)-1]] = true
 			}
+		case "Scan":
+			last[n.Body] = true
 		case "If":
 			last[n.ThenExpr], last[n.ElseExpr] = true, true
 		case "Alt":
@@ -878,11 +920,25 @@ func (g *gen) kind1(n *ast.Node) kind {
 			return seq(g.kind(n.Operand), kMaybe)
 		case "!":
 			return seq(g.kind(n.Operand), kMulti)
+		case "=":
+			if g.once[n] {
+				return seq(g.kind(n.Operand), kMaybe)
+			}
+			return seq(g.kind(n.Operand), kMulti)
 		}
 		return g.kind(n.Operand)
+	case "Scan":
+		k := g.kind(n.Body)
+		if k == kMulti && g.once[n] {
+			k = kMaybe
+		}
+		return seq(g.kind(n.Expr), k)
 	case "Binop":
 		if _, ok := compare[n.Op]; ok || n.Op == "[]" {
 			return seq(g.kind(n.Left), g.kind(n.Right), kMaybe)
+		}
+		if left := unparen(n.Left); isAssignment(n.Op) && left.Type == "Key" && left.Name == "pos" {
+			return seq(g.kind(n.Right), kMaybe)
 		}
 		return seq(g.kind(n.Left), g.kind(n.Right))
 	case "Field":
@@ -909,7 +965,7 @@ func (g *gen) kind1(n *ast.Node) kind {
 				ks = append(ks, kMaybe)
 			}
 		} else if b := g.builtin(n.Fn); b.fn != "" {
-			ks = append(ks, b.kind)
+			ks = append(ks, g.builtinKind(n, b))
 		}
 		return seq(ks...)
 	case "ToBy":
@@ -980,6 +1036,14 @@ func (g *gen) builtin(fn *ast.Node) builtin {
 	return builtin{}
 }
 
+// builtinKind is the kind of the call n of the function b.
+func (g *gen) builtinKind(n *ast.Node, b builtin) kind {
+	if b.undo != "" && !g.once[n] {
+		return kMulti
+	}
+	return b.kind
+}
+
 // record returns the Go name of the record type whose constructor fn is.
 func (g *gen) record(fn *ast.Node) string {
 	if fn != nil && fn.Type == "Ident" && fn.Sem != nil &&
@@ -1037,12 +1101,14 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 		if args, ok := g.simples(n.ExprList); ok {
 			return call("rt.NewList", args...), true
 		}
+	case "Csetlit":
+		return val{s: "rt.NewCset(" + strconv.Quote(bytesOf(n.Str)) + ")", atom: true}, true
 	case "Key":
-		if n.Name == "null" {
-			return null, true
+		if s := keywords[n.Name]; s != "" {
+			return val{s: s, atom: true}, true
 		}
 	case "Unop":
-		fn := map[string]string{"-": "rt.Neg", "+": "rt.Num", "*": "rt.Size"}[n.Op]
+		fn := map[string]string{"-": "rt.Neg", "+": "rt.Num", "*": "rt.Size", "~": "rt.Compl"}[n.Op]
 		if fn == "" {
 			break
 		}
@@ -1254,6 +1320,10 @@ func (g *gen) operands(ns []*ast.Node, k func([]val)) {
 // its results.  See the package comment.
 func (g *gen) each(n *ast.Node, k func(val)) {
 	n = unparen(n)
+	if n == nil {
+		k(null) // an empty expression, as after the last ";" of { e; }
+		return
+	}
 	if v, ok := g.simple(n); ok {
 		k(v)
 		return
@@ -1276,6 +1346,14 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 				k(call("rt.Num", a))
 			case "*":
 				k(call("rt.Size", a))
+			case "~":
+				k(call("rt.Compl", a))
+			case "=":
+				if g.once[n] {
+					g.maybe(n, call("rt.TabMatch", a).s, k)
+				} else {
+					g.rangeOver(n, call("rt.TabMatchGen", a).s, k)
+				}
 			case `\`, "/":
 				// The result is the operand: a variable, if it is one.
 				a = g.atomize(a)
@@ -1360,6 +1438,9 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 	case "Sectionop":
 		g.section(n, k)
 
+	case "Scan":
+		g.scan(n, k)
+
 	case "Not":
 		c := g.test(n.Expr)
 		g.p("if %s {", c.not())
@@ -1406,6 +1487,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 	case "Return":
 		g.ret(n)
 	case "Fail":
+		g.endScans(g.scansAround(n, nil))
 		if g.cur.generator {
 			g.p("return")
 		} else {
@@ -1422,8 +1504,8 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 func describe(n *ast.Node) string {
 	names := map[string]string{
 		"Reallit": "real numbers", "Csetlit": "csets",
-		"Scan": "string scanning", "Create": "co-expressions",
-		"Case": "case", "Limitation": "limitation (e \\ n)", "RepAlt": "repeated alternation (|e)",
+		"Create": "co-expressions",
+		"Case":   "case", "Limitation": "limitation (e \\ n)", "RepAlt": "repeated alternation (|e)",
 		"CoexpList": "p{...}",
 	}
 	if s := names[n.Type]; s != "" {
@@ -1543,7 +1625,26 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 // assign writes x := e and x op:= e.
 func (g *gen) assign(n *ast.Node, k func(val)) {
 	fn := arith[strings.TrimSuffix(n.Op, ":=")] // "" for :=
-	if left := unparen(n.Left); left.Type == "Ident" {
+	if left := unparen(n.Left); left.Type == "Key" {
+		cur := val{s: keywords[left.Name], atom: true}
+		if left.Name != "pos" && left.Name != "subject" {
+			unsupported(n, "assignment to &%s", left.Name)
+		}
+		g.each(n.Right, func(v val) {
+			if fn != "" {
+				v = call(fn, cur, v)
+			}
+			if left.Name == "subject" {
+				g.p("rt.SetSubject(%s)", v.s)
+				k(cur)
+				return
+			}
+			g.p("if rt.SetPos(%s) {", v.s)
+			k(cur)
+			g.p("}")
+		})
+		return
+	} else if left.Type == "Ident" {
 		if _, ok := g.variable(left); !ok {
 			unsupported(n, "assignment to %s, which is not a variable", left.Name)
 		}
@@ -1579,6 +1680,104 @@ func (g *gen) assign(n *ast.Node, k func(val)) {
 			}
 		})
 	})
+}
+
+// scan writes "s ? e".
+func (g *gen) scan(n *ast.Node, k func(val)) {
+	if n.Op != "?" {
+		unsupported(n, "the operator %s", n.Op)
+	}
+	g.each(n.Expr, func(s val) {
+		g.nscan++
+		name := fmt.Sprintf("scan%d", g.nscan)
+		g.scans[n.ID] = name
+		g.p("%s := rt.Scan(%s)", name, s.s)
+		bk := g.kind(n.Body)
+		switch {
+		case n.Sem != nil && n.Sem.Needs == "nothing":
+			// a statement
+			g.bounded(n.Body, g.effect)
+			if !g.term {
+				g.p("%s.End()", name)
+				k(null)
+			}
+		case g.once[n] || bk != kMulti:
+			// There is at most one result.  It is kept while the
+			// scan is ended, and then passed on.
+			result := null
+			if g.want(n) {
+				result = val{s: g.tmp(), atom: true}
+				g.p("var %s rt.V", result.s)
+			}
+			f := ""
+			if bk != kOne {
+				f = g.flag()
+				g.p("%s := false", f)
+			}
+			g.bounded(n.Body, func(v val) {
+				if g.want(n) {
+					g.p("%s = %s", result.s, v.s)
+				} else {
+					g.effect(v)
+				}
+				if f != "" {
+					g.p("%s = true", f)
+				}
+			})
+			if g.term {
+				return
+			}
+			g.p("%s.End()", name)
+			if f == "" {
+				k(result)
+				return
+			}
+			g.p("if %s {", f)
+			k(result)
+			g.p("}")
+		default:
+			// For each result the outer subject comes back, and
+			// the inner one returns if the scan is resumed.
+			g.each(n.Body, func(v val) {
+				v = g.atomize(v)
+				g.p("%s.Swap()", name)
+				k(v)
+				if !g.term {
+					g.p("%s.Swap()", name)
+				}
+			})
+			g.p("%s.End()", name)
+		}
+	})
+}
+
+// scansAround returns the Go variables of the scanning expressions that
+// n is inside, innermost first, out to but not including the one that
+// stop refers to.
+func (g *gen) scansAround(n *ast.Node, stop *ast.Ref) []string {
+	var out []string
+	if n.Sem == nil {
+		return nil
+	}
+	for ref := n.Sem.EnclosingScan; ref != nil && (stop == nil || ref.ID != stop.ID); {
+		if name := g.scans[ref.ID]; name != "" {
+			out = append(out, name)
+		}
+		scan := g.nodes[ref.ID]
+		if scan == nil || scan.Sem == nil {
+			break
+		}
+		ref = scan.Sem.EnclosingScan
+	}
+	return out
+}
+
+// endScans writes the end of each of the scanning expressions that
+// control is about to leave.
+func (g *gen) endScans(names []string) {
+	for _, name := range names {
+		g.p("%s.End()", name)
+	}
 }
 
 // section writes x[i:j], x[i+:n] and x[i-:n].
@@ -1642,19 +1841,18 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 	}
 	if b := g.builtin(n.Fn); b.fn != "" {
 		g.operands(args, func(v []val) {
-			c := call(b.fn, g.fit(v, b.arity)...)
-			switch {
-			case b.kind == kOne:
-				k(c)
-			case b.kind == kMulti:
-				g.rangeOver(n, c.s, k)
-			case g.want(n):
-				t := g.tmp()
-				g.p("if %s, ok := %s; ok {", t, c.s)
-				k(val{s: t, atom: true})
-				g.p("}")
+			v = g.fit(v, b.arity)
+			switch g.builtinKind(n, b) {
+			case kOne:
+				k(call(b.fn, v...))
+			case kMaybe:
+				g.maybe(n, call(b.fn, v...).s, k)
 			default:
-				g.ifOK(c.s, k)
+				fn := b.fn
+				if b.undo != "" {
+					fn = b.undo
+				}
+				g.rangeOver(n, call(fn, v...).s, k)
 			}
 		})
 		return
@@ -1693,6 +1891,19 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 			g.ifOK(c, k)
 		}
 	})
+}
+
+// maybe writes the call c, which returns a value and whether it
+// succeeded, with the code of k for its success.
+func (g *gen) maybe(n *ast.Node, c string, k func(val)) {
+	if !g.want(n) {
+		g.ifOK(c, k)
+		return
+	}
+	t := g.tmp()
+	g.p("if %s, ok := %s; ok {", t, c)
+	k(val{s: t, atom: true})
+	g.p("}")
 }
 
 // ifOK writes a call that may fail and whose result is not used, with
@@ -1911,10 +2122,22 @@ func (g *gen) every(n *ast.Node) {
 	}
 	k := func(v val) {
 		if n.Type == "Suspend" {
+			// While the caller runs, the subject is the one outside
+			// every scanning expression that the suspend is in.
+			scans := g.scansAround(n, nil)
 			v = g.box(n.Expr, v)
+			if len(scans) > 0 {
+				v = g.atomize(v)
+			}
+			for _, name := range scans {
+				g.p("%s.Swap()", name)
+			}
 			g.p("if !yield(%s) {", v.s)
 			g.p("return")
 			g.p("}")
+			for i := len(scans) - 1; i >= 0; i-- {
+				g.p("%s.Swap()", scans[i])
+			}
 		} else {
 			g.effect(v)
 		}
@@ -1976,27 +2199,34 @@ func (g *gen) while(n *ast.Node) {
 }
 
 func (g *gen) ret(n *ast.Node) {
-	if g.cur.generator {
-		if n.Expr == nil {
-			g.p("yield(nil)")
-			g.p("return")
-			return
+	scans := g.scansAround(n, nil)
+	// leave writes the return of the value v; the value is found before
+	// the scanning expressions are ended.
+	leave := func(v val) {
+		v = g.box(n.Expr, v)
+		if len(scans) > 0 {
+			v = g.atomize(v)
 		}
-		g.bounded(n.Expr, func(v val) {
-			g.p("yield(%s)", g.box(n.Expr, v).s)
+		g.endScans(scans)
+		if g.cur.generator {
+			g.p("yield(%s)", v.s)
 			g.p("return")
-		})
-		if !g.term {
-			g.p("return")
+		} else {
+			g.p("return %s, true", v.s)
 		}
-		return
 	}
 	if n.Expr == nil {
-		g.p("return nil, true")
+		leave(null)
 		return
 	}
-	g.bounded(n.Expr, func(v val) { g.p("return %s, true", g.box(n.Expr, v).s) })
-	if !g.term {
+	g.bounded(n.Expr, leave)
+	if g.term {
+		return
+	}
+	g.endScans(scans)
+	if g.cur.generator {
+		g.p("return")
+	} else {
 		g.p("return nil, false")
 	}
 }
@@ -2014,9 +2244,11 @@ func (g *gen) exit(n *ast.Node) {
 		if info.every && n.Sem.Within == "control" {
 			return // as &fail: there is no result, so the expression is resumed
 		}
+		g.endScans(g.scansAround(n, g.nodes[n.Sem.TargetLoop.ID].Sem.EnclosingScan))
 		g.jump("continue", info.loop)
 		return
 	}
+	g.endScans(g.scansAround(n, g.nodes[n.Sem.TargetLoop.ID].Sem.EnclosingScan))
 	target := info.loop
 	if info.every {
 		if len(g.loops) <= info.mark {

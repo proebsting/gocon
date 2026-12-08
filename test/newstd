@@ -8,6 +8,12 @@ for name; do
     exe=$(mktemp)
     icont -s -o "$exe" "$name.icn" || exit 1
     if [ -f "$name.dat" ]; then in=$name.dat; else in=/dev/null; fi
-    "$exe" <"$in" >"$name.std" 2>&1
+    # a program that does not end is stopped after 10 seconds
+    "$exe" <"$in" >"$name.std" 2>&1 &
+    pid=$!
+    (sleep 10; kill $pid 2>/dev/null && echo "$name: stopped after 10 seconds" >&2) &
+    watch=$!
+    wait $pid
+    { kill $watch; wait $watch; } 2>/dev/null
     rm -f "$exe"
 done

@@ -46,6 +46,8 @@ func Type(x V) V {
 		return "integer"
 	case string:
 		return "string"
+	case Cset:
+		return "cset"
 	case *List:
 		return "list"
 	case *Table:
@@ -81,6 +83,8 @@ func String(x V) (V, bool) {
 		return x, true
 	case int:
 		return strconv.Itoa(x), true
+	case Cset:
+		return x.members(), true
 	}
 	return nil, false
 }

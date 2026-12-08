@@ -8,11 +8,13 @@ package test
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"gocon/internal/front"
 	"gocon/internal/gen"
@@ -70,7 +72,9 @@ func TestPrograms(t *testing.T) {
 			if out, err := exec.Command("go", "vet", dir).CombinedOutput(); err != nil {
 				t.Logf("go vet: %s", out)
 			}
-			cmd := exec.Command(exe)
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, exe)
 			if in, err := os.Open(name + ".dat"); err == nil {
 				defer in.Close()
 				cmd.Stdin = in

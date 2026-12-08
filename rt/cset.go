@@ -1,0 +1,135 @@
+package rt
+
+import "strings"
+
+// A Cset is a set of 8-bit characters: one bit for each.  It is a value,
+// so Go's == on two of them is Icon's ===.
+type Cset [4]uint64
+
+func (c *Cset) add(b byte)     { c[b>>6] |= 1 << (b & 63) }
+func (c Cset) has(b byte) bool { return c[b>>6]&(1<<(b&63)) != 0 }
+
+func (c Cset) size() int {
+	n := 0
+	for i := 0; i < 256; i++ {
+		if c.has(byte(i)) {
+			n++
+		}
+	}
+	return n
+}
+
+// members returns the characters of c, in order.
+func (c Cset) members() string {
+	var b strings.Builder
+	for i := 0; i < 256; i++ {
+		if c.has(byte(i)) {
+			b.WriteByte(byte(i))
+		}
+	}
+	return b.String()
+}
+
+func csetOf(s string) Cset {
+	var c Cset
+	for i := 0; i < len(s); i++ {
+		c.add(s[i])
+	}
+	return c
+}
+
+func csetRange(lo, hi byte) Cset {
+	var c Cset
+	for i := int(lo); i <= int(hi); i++ {
+		c.add(byte(i))
+	}
+	return c
+}
+
+// NewCset is a cset literal: the cset of the characters of s.
+func NewCset(s string) V { return csetOf(s) }
+
+// The cset keywords.
+var (
+	Digits   V = csetRange('0', '9')
+	Lcase    V = csetRange('a', 'z')
+	Ucase    V = csetRange('A', 'Z')
+	Letters  V = Union(Lcase, Ucase)
+	Ascii    V = csetRange(0, 127)
+	AllChars V = csetRange(0, 255) // &cset
+)
+
+func toCset(v V) Cset {
+	switch v := v.(type) {
+	case Cset:
+		return v
+	case string:
+		return csetOf(v)
+	case int:
+		return csetOf(toStr(v))
+	}
+	fail(104, "cset expected", v)
+	return Cset{}
+}
+
+// CsetOf is cset(x).
+func CsetOf(x V) (V, bool) {
+	switch x.(type) {
+	case Cset, string, int:
+		return toCset(x), true
+	}
+	return nil, false
+}
+
+// Union is c1 ++ c2.
+func Union(a, b V) V {
+	x, y := toCset(a), toCset(b)
+	return Cset{x[0] | y[0], x[1] | y[1], x[2] | y[2], x[3] | y[3]}
+}
+
+// Inter is c1 ** c2.
+func Inter(a, b V) V {
+	x, y := toCset(a), toCset(b)
+	return Cset{x[0] & y[0], x[1] & y[1], x[2] & y[2], x[3] & y[3]}
+}
+
+// Diff is c1 -- c2.
+func Diff(a, b V) V {
+	x, y := toCset(a), toCset(b)
+	return Cset{x[0] &^ y[0], x[1] &^ y[1], x[2] &^ y[2], x[3] &^ y[3]}
+}
+
+// Compl is ~c.
+func Compl(a V) V {
+	x := toCset(a)
+	return Cset{^x[0], ^x[1], ^x[2], ^x[3]}
+}
+
+func imageCset(c Cset) string {
+	switch V(c) {
+	case Digits:
+		return "&digits"
+	case Lcase:
+		return "&lcase"
+	case Ucase:
+		return "&ucase"
+	case Letters:
+		return "&letters"
+	case Ascii:
+		return "&ascii"
+	case AllChars:
+		return "&cset"
+	}
+	var b strings.Builder
+	b.WriteByte('\'')
+	s := c.members()
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\'' {
+			b.WriteString(`\'`)
+		} else {
+			imageChar(&b, s[i], '\'')
+		}
+	}
+	b.WriteByte('\'')
+	return b.String()
+}
