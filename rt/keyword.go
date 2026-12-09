@@ -4,6 +4,7 @@ import (
 	"iter"
 	"os"
 	"runtime"
+	"strconv"
 	"time"
 )
 
@@ -85,4 +86,76 @@ func Storage() iter.Seq[V] {
 		runtime.ReadMemStats(&m)
 		_ = yield(0) && yield(0) && yield(int(m.HeapAlloc))
 	}
+}
+
+// Trace is &trace.  It is kept, but nothing is traced.
+var Trace V = 0
+
+type traceVar struct{}
+
+var TraceVar V = traceVar{}
+
+func (traceVar) Get() V       { return Trace }
+func (traceVar) Set(v V) bool { SetTrace(v); return true }
+
+func SetTrace(v V) { Trace = toInt(v) }
+
+// Runerr is runerr(i, x): it ends the program with run-time error i.
+func Runerr(i, x V) V {
+	n := toInt(i)
+	msg := errorText[n]
+	if msg == "" {
+		msg = "program-defined error"
+	}
+	panic(&Error{Num: n, Msg: msg, Val: x, HasVal: x != nil})
+}
+
+var errorText = map[int]string{
+	101: "integer expected or out of range", 102: "numeric expected", 103: "string expected",
+	104: "cset expected", 105: "file expected", 106: "procedure or integer expected",
+	107: "record expected", 108: "list expected", 109: "string or file expected",
+	110: "string or list expected", 111: "variable expected", 112: "invalid type to size operation",
+	113: "invalid type to random operation", 114: "invalid type to subscript operation",
+	115: "structure expected", 116: "invalid type to element generator", 117: "missing main procedure",
+	118: "co-expression expected", 119: "set expected", 120: "two csets or two sets expected",
+	121: "function not supported", 122: "set or table expected", 123: "invalid type",
+	124: "table expected", 125: "list, record, or set expected", 126: "list or record expected",
+	201: "division by zero", 202: "remaindering by zero", 203: "integer overflow",
+	204: "real overflow, underflow, or division by zero", 205: "invalid value",
+	206: "negative first argument to real exponentiation", 207: "invalid field name",
+	208: "second and third arguments to map of unequal length", 209: "invalid second argument to open",
+	210: "non-ascending arguments to detab/entab", 211: "by value equal to zero",
+	212: "attempt to read file not open for reading", 213: "attempt to write file not open for writing",
+	214: "input/output error", 215: "attempt to refresh &main", 216: "external function not found",
+	301: "evaluation stack overflow", 302: "memory violation", 303: "inadequate space for evaluation stack",
+	304: "inadequate space in qualifier list", 305: "inadequate space for static allocation",
+	306: "inadequate space in string region", 307: "inadequate space in block region",
+	308: "system stack overflow in co-expression", 401: "co-expressions not implemented",
+	402: "program not compiled with debugging option", 500: "program malfunction",
+	600: "vidget usage error",
+}
+
+// Name is name(v): the name of the variable v.  The translator gives the
+// name of a variable that the program names; this is for the others.
+func Name(v V) V {
+	switch x := v.(type) {
+	case field:
+		return x.r.t.Name + "." + x.r.t.Fields[x.i]
+	case listElem:
+		return "L[" + strconv.Itoa(x.i+1) + "]"
+	case tableElem:
+		return "T[" + Image(x.key) + "]"
+	case *substr:
+		return Image(x.Get())
+	case posVar:
+		return "&pos"
+	case subjectVar:
+		return "&subject"
+	case randomVar:
+		return "&random"
+	case traceVar:
+		return "&trace"
+	}
+	fail(111, "variable expected", v)
+	return nil
 }

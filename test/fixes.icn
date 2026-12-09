@@ -9,6 +9,7 @@ procedure main()
    local x, l
    more()
    latest()
+   names()
    every writes(1 to 2.5, " ")
    every writes(5 to 1 by -2.5, " ")
    every writes("1" to "3", " ")
@@ -105,4 +106,20 @@ procedure latest()
    write(image(seek(f, -1)) | "cannot seek before the start", " ", image(seek(f, 5)))
    close(f)
    remove("fixes.tmp")
+end
+
+record duo(a, b)
+
+global gname
+
+procedure names()
+   local l, t, p
+   static st
+   l := [1, 2]; t := table(); t["k"] := 1; p := duo(1, 2)
+   write(name(l[2]), " ", name(t["k"]), " ", name(p.b))
+   every writes(name(!p), " ")
+   write(name(l), " ", name(gname), " ", name(st), " ", name(names))
+   write(name(&pos), name(&subject), name(&random), name(&trace))
+   &trace := 0
+   write(&trace, " ", image(proc("duo")), " ", proc("duo")(3, 4).a)
 end

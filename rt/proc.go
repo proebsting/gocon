@@ -45,8 +45,13 @@ func current(name string) (*Proc, bool) {
 		p, ok := (*v).(*Proc)
 		return p, ok
 	}
-	p, ok := procs[name]
-	return p, ok
+	if p, ok := procs[name]; ok {
+		return p, true
+	}
+	if t, ok := recordTypes[name]; ok {
+		return Constructor(t).(*Proc), true
+	}
+	return nil, false
 }
 
 // Result is the result sequence of a procedure that does not suspend:

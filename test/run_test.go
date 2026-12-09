@@ -21,16 +21,6 @@ import (
 )
 
 func TestPrograms(t *testing.T) {
-	if os.Getenv("JCONT") == "" {
-		if sibling, err := filepath.Abs("../../jcon/bin/jcont"); err == nil {
-			if _, err := os.Stat(sibling); err == nil {
-				os.Setenv("JCONT", sibling)
-			}
-		}
-	}
-	if _, err := front.Jcont(); err != nil {
-		t.Skip(err)
-	}
 	sources, _ := filepath.Glob("*.icn")
 	if len(sources) == 0 {
 		t.Fatal("no programs")

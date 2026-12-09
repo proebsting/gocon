@@ -1,0 +1,25 @@
+#!/bin/sh
+#
+#  internal/jtran/regen -- make jtran.go again from Jcon's sources
+#
+#  jtran.go is Jcon's translator (../jcon/tran, an Icon program) as gocon
+#  translates it.  The tree that gocon needs for that comes from the
+#  jtran.go there is, or from Jcon's own jcont if $JCONT is set: set it if
+#  jtran.go is wrong or gone, with a jtran.go that has only "package
+#  jtran" and "func Main() {}" in its place.
+
+cd "$(dirname "$0")/../.." || exit 1
+T=../jcon/tran
+D=$(mktemp -d) || exit 1
+trap 'rm -rf $D' 0
+
+# the sources of jtran, as its Makefile lists them (TRANSRC)
+for f in dump do_ops preprocessor lexer ast ast_json ast_sem json_ast parse \
+    ir ir_json json_ir irgen gen_bc gen_symbolic gen_dot gen_ucode optimize \
+    lower interface bytecode jtran_main
+do
+    cat $T/$f.icn || exit 1
+done >$D/jtran.icn
+
+go run ./cmd/gocon -package jtran -o $D/jtran.go $D/jtran.icn || exit 1
+cp $D/jtran.go internal/jtran/jtran.go

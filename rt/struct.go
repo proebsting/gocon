@@ -129,8 +129,13 @@ func NewList(elems ...V) V {
 
 // NewRecordType is the declaration "record name(field, ...)".
 func NewRecordType(name string, fields ...string) *RecordType {
-	return &RecordType{Name: name, Fields: fields}
+	t := &RecordType{Name: name, Fields: fields}
+	recordTypes[name] = t
+	return t
 }
+
+// recordTypes has the record types by name, for proc("name").
+var recordTypes = map[string]*RecordType{}
 
 // NewRecord is a call of the record constructor of t.
 func NewRecord(t *RecordType, args ...V) V {

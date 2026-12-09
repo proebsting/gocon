@@ -5,7 +5,10 @@ An implementation of the [Icon programming language](https://www2.cs.arizona.edu
 Gocon compiles an Icon program to Go source.  It has no parser of its
 own: the program is parsed and analyzed by the front end of
 [Jcon](../jcon), whose decorated syntax tree (`jcont -A`) is what gocon
-translates.  `notes/from-jcon.md` describes what that front end offers.
+translates.  That front end, `jtran`, is an Icon program, and gocon
+carries it as gocon itself translates it to Go (`internal/jtran`), so
+Jcon is not needed to use gocon.  `notes/from-jcon.md` describes what
+the front end offers.
 
 ## Status
 
@@ -47,14 +50,15 @@ An early slice, to try the design on real output.  It translates:
   `entab`, `exp`, `find`, `get`, `iand`, `icom`, `image`, `insert`,
   `integer`, `ior`, `ishift`, `ixor`, `key`, `left`, `list`, `log`,
   `many`, `map`, `match`, `member`, `move`, `numeric`, `ord`, `pop`,
-  `pos`, `proc`, `pull`, `push`, `put`, `read`, `real`, `repl`,
-  `reverse`, `right`, `rtod`, `seq`, `serial`, `set`, `sin`, `sort`, `sortf`, `sqrt`,
+  `name`, `pos`, `proc`, `pull`, `push`, `put`, `read`, `real`, `repl`,
+  `reverse`, `right`, `rtod`, `runerr`, `seq`, `serial`, `set`, `sin`, `sort`, `sortf`, `sqrt`,
   `stop`, `string`, `tab`, `table`, `tan`, `trim`, `type`, `upto`,
   `write`, `writes`
 
 Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest thing missing is error
-conversion (`&error`); others are `&trace`, `display`, `variable`,
+conversion (`&error`); others are tracing (`&trace` can be assigned,
+but does nothing), `display`, `variable`,
 `link`, the traceback of a run-time error, and a co-expression that
 activates its activator.
 
@@ -96,9 +100,8 @@ The generated Go is meant to be read.  It is not yet meant to be fast:
 
 ## Use
 
-Jcon must be built, and `jcont` must be in the search path or named by
-`$JCONT`.  The generated program imports `gocon/rt`, so for now it is
-built inside this module:
+The generated program imports `gocon/rt`, so for now it is built inside
+this module:
 
 ```sh
 go build -o gocon ./cmd/gocon
@@ -107,12 +110,18 @@ mkdir -p _hello
 go run ./_hello
 ```
 
+If `$JCONT` is set, that `jcont` of Jcon is run for the tree in place
+of gocon's own copy of the translator.  `internal/jtran/regen` makes
+the copy again from the sources in `../jcon/tran`.
+
 ## Layout
 
 | Directory | What it holds |
 |-----------|---------------|
 | `cmd/gocon` | the command |
-| `internal/front` | runs `jcont -A` |
+| `internal/front` | gets the tree from the front end |
+| `internal/jtran` | Jcon's translator, as gocon translates it (generated; Jcon's licence is beside it) |
+| `bench` | the benchmarks |
 | `internal/ast` | reads the tree |
 | `internal/gen` | the translator |
 | `rt` | the run-time system of the generated programs |
@@ -133,7 +142,7 @@ which is the reference.
 
 `bench/run` times the benchmark programs of `../jcon/bmark`, made larger,
 as translated by gocon, as run by Icon 9's interpreter (`icont`), and as
-compiled by Jcon.  CPU seconds on an Apple M1 Pro, with Go 1.25:
+compiled by Jcon.  CPU seconds on an Apple M1 Pro, with Go 1.27:
 
 |         | gocon | icont | jcont |
 |---------|------:|------:|------:|
@@ -148,5 +157,10 @@ compiled by Jcon.  CPU seconds on an Apple M1 Pro, with Go 1.25:
 Where gocon is slower, the cause is strings: a Go string cannot grow in
 place, so `s ||:= x` copies `s` (concord, which is quadratic for that),
 and assigning to `s[i]` makes a new string (the shuffle of deal).
+
+Jcon's translator is the largest Icon program tried: 13,000 lines,
+which become 32,000 lines of Go.  To write the tree of its own source
+takes it 6.9 seconds under `icont` and 0.8 seconds as gocon translates
+it, and the two trees are the same.
 
 `GOCON_CPUPROFILE=file` makes a translated program write a CPU profile.

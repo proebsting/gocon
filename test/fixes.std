@@ -17,6 +17,10 @@ function args 2
 > twice
 0 0
 cannot seek before the start file(fixes.tmp)
+L[2] T["k"] duo.b
+duo.a duo.b l gname st names
+&pos&subject&random&trace
+0 record constructor duo 3
 1 2 5 3 1 1 2 3 
 2:1 1:1 
 10 20 10
@@ -25,7 +29,7 @@ cannot seek before the start file(fixes.tmp)
 20
 20
 7 ss
-0 no serial &null 33 fixes.icn
+0 no serial &null 34 fixes.icn
 "5" "x" 9 3 2 1 
 c b a 
 none"abc"&nullnonenone
