@@ -21,6 +21,10 @@ L[2] T["k"] duo.b
 duo.a duo.b l gname st names
 &pos&subject&random&trace
 0 record constructor duo 3
+200 bx13 by2 ab
+1892 3893 6393 8893 ,499,500, ,999,1000, 1999,2000,
+500,tail 500,other 3893
+13893 3 10 17 24 31 38 45 2 2989 2996 
 1 2 5 3 1 1 2 3 
 2:1 1:1 
 10 20 10
@@ -29,7 +33,7 @@ duo.a duo.b l gname st names
 20
 20
 7 ss
-0 no serial &null 34 fixes.icn
+0 no serial &null 35 fixes.icn
 "5" "x" 9 3 2 1 
 c b a 
 none"abc"&nullnonenone

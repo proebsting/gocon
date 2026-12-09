@@ -10,6 +10,7 @@ procedure main()
    more()
    latest()
    names()
+   appends()
    every writes(1 to 2.5, " ")
    every writes(5 to 1 by -2.5, " ")
    every writes("1" to "3", " ")
@@ -122,4 +123,30 @@ procedure names()
    write(name(&pos), name(&subject), name(&random), name(&trace))
    &trace := 0
    write(&trace, " ", image(proc("duo")), " ", proc("duo")(3, 4).a)
+end
+
+procedure appends()
+   local a, b, c, s, olds, i, t, sum
+   #  a long string that grows keeps what its earlier values were
+   a := repl("ab", 100)
+   b := a || "x"
+   c := a || "y"
+   b ||:= "1"; c ||:= "2"; b ||:= "3"
+   write(*a, " ", b[-4:0], " ", c[-3:0], " ", a[-2:0])
+   s := ""; olds := []
+   every i := 1 to 2000 do {
+      s ||:= i || ","
+      if i % 500 = 0 then put(olds, s)
+      }
+   every writes(*!olds, " ")
+   write(olds[1][-9:0], " ", olds[2][-10:0], " ", s[-10:0])
+   t := olds[1] || "tail"
+   olds[1] ||:= "other"
+   write(t[-8:0], " ", olds[1][-9:0], " ", *olds[2])
+   #  many strings that grow in turn
+   t := table("")
+   every i := 1 to 3000 do t[i % 7] ||:= i || " "
+   sum := 0
+   every sum +:= *!t
+   write(sum, " ", t[3][1:20], " ", t[0][-12:0])
 end

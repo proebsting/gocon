@@ -179,7 +179,7 @@ func Str(v V) V { return toStr(v) }
 // ---- strings
 
 // Cat is s1 || s2.
-func Cat(a, b V) V { return toStr(a) + toStr(b) }
+func Cat(a, b V) V { return cat(toStr(a), toStr(b)) }
 
 // Size is *x.
 func Size(a V) V {
