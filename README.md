@@ -57,6 +57,9 @@ the front end of [Jcon](http://www.cs.arizona.edu/icon/jcon/), an
 implementation of Icon for the Java virtual machine.  That front end,
 `jtran`, is itself an Icon program, and gocon carries it as gocon
 translates it to Go (`internal/jtran`).  So gocon needs nothing but Go.
+It carries only what it uses: the 5,500 lines that parse and analyze a
+program and write it as a tree or as ucode, and not what makes the
+bytecode of the Java virtual machine.
 
 There is also an interpreter, `goconx`, which runs an Icon program at
 once, on the same run-time system: see "The interpreter, goconx".
@@ -212,7 +215,7 @@ Different:
   `ilib` calls `name` through a procedure value, which then gets a
   value and not a variable.
 - Jcon's translator is the largest Icon program tried: 13,000 lines,
-  which become 32,000 lines of Go.  As gocon translates it, it writes
+  which become 33,000 lines of Go.  As gocon translates it, it writes
   the same syntax tree of its own source as it does when Icon 9 runs
   it.
 - Of the 275 programs of the Icon program library that use no graphics
@@ -467,7 +470,7 @@ translates it.
 | `expt` | experiments that the design rests on |
 
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the
-sources in `../jcon/tran`.
+sources in `../jcon/tran`, and says which of them it takes.
 
 ## Findings
 

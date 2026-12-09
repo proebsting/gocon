@@ -17,10 +17,16 @@ T=${JCON_TRAN:-../jcon/tran}
 D=$(mktemp -d) || exit 1
 trap 'rm -rf $D' 0
 
-# the sources of jtran, as its Makefile lists them (TRANSRC)
-for f in dump do_ops preprocessor lexer ast ast_json ast_sem json_ast parse \
-    ir ir_json json_ir irgen gen_bc gen_symbolic gen_dot gen_ucode optimize \
-    lower interface bytecode jtran_main
+# The sources of jtran that gocon needs: its front end, as far as the
+# decorated tree (ast_json) and ucode (gen_ucode), and its driver.  Left
+# out of what its Makefile lists (TRANSRC) are the intermediate code and
+# what is made of it, which is the bytecode of the JVM: ir, ir_json,
+# json_ir, irgen, gen_bc, gen_symbolic, gen_dot, optimize, lower,
+# interface and bytecode, and json_ast, which reads a tree back.  The
+# driver finds a phase by its name as the program runs, so nothing
+# refers to what is left out.
+for f in dump do_ops preprocessor lexer ast ast_json ast_sem parse \
+    gen_ucode jtran_main
 do
     cat $T/$f.icn || exit 1
 done >$D/jtran.icn
