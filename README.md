@@ -514,7 +514,15 @@ to take its pages from GitHub Actions.
   interpreter.
 - `read()` reads what is put in a box before the program is run.  A
   program can write files and read them back, and they are gone when it
-  ends; there are no other files, no `system`, and no `link`.
+  ends; there are no other files, and no `system`.
+- `link` links the Icon program library, if `web/build` found one (it
+  looks for the Icon distribution in `_ipl`, or where `$ICON` says, and
+  the workflow fetches it).  Each file of the library is translated
+  when the page is built, and is a file of its own in `web/lib`, so
+  that a program costs what it links and no more: `link graphics` is 25
+  files, 150 kB as a server compresses them, fetched once; the whole
+  library is 391 files and 1 MB.  A program cannot link a file of the
+  user's, or `$include` one.
 - The message of a run-time error has the line and the traceback, and
   the line is marked.  `&trace` works.
 
@@ -532,6 +540,7 @@ and real workers.  That is how it has been tried: not yet in a browser.
 |-----------|---------------|
 | `cmd/gocon`, `cmd/gocont`, `cmd/goconx`, `cmd/goconc` | the commands |
 | `cmd/goconweb`, `web` | gocon as WebAssembly, and the page that has it |
+| `cmd/goconlib` | translates a library of Icon for the page, a file to a name |
 | `internal/sandbox` | translates and runs programs that are text in memory, many in one process |
 | `internal/ucode` | the files that hold ucode, and the program that gocont writes |
 | `internal/getopt` | the options of the commands, read as Icon's are |

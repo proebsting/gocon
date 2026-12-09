@@ -71,7 +71,12 @@ started when a program first uses a function or keyword of graphics.
 
 Icon's library of graphics procedures (`ipl/gprocs`, which has `WOpen`,
 `WDone` and the rest, written in Icon) is translated and linked with
-these functions, and no name is left undeclared.  It has not been run.
+these functions, and no name is left undeclared.  The 177 programs of
+`ipl/gprogs` were each run with nothing to show their windows: none
+failed for a reason of graphics (most draw and then wait for an event,
+which ends them, or want a file).  With the page, a dialog box of the
+library is drawn, and takes the keys.  Little else of the library has
+been used by hand.
 
 ## What differs from Icon on X
 
@@ -91,6 +96,8 @@ these functions, and no name is left undeclared.  It has not been run.
   `Raise`, `Lower`, the shape of the pointer and `Alert` are accepted
   and do nothing.  `WDefault` fails.
 - A program cannot be told that the user has made a window a new size.
+- `close(w)` takes the window from the screen though other windows
+  share its canvas, as in Icon, and they can still draw on it.
 
 The Icon on this machine was built without graphics, so nothing could
 be run beside it.  What there is to compare with is the picture that
@@ -113,8 +120,14 @@ looked at and found right (`graphics/testdata`).
 A program that draws and never waits is still seen to draw: the page is
 sent what has changed forty times a second or so.  Events come when the
 program asks for one (`Event()`), or asks whether there are any
-(`Pending()`).  `Stop` ends the program as before.  A canvas takes the
-keys after it has been clicked.
+(`Pending()`).  `Stop` ends the program as before.  A window has the
+keys when it opens, and after it has been clicked.
+
+A program there can link Icon's library of graphics procedures (`link
+graphics`, and the rest of `ipl/gprocs`), which is fetched when it is
+first linked.  A dialog box of the library is a window of its own, as
+it is in Icon, and so a second canvas, below the first; a window that
+has been closed stays to be seen until the program opens another.
 
 ## Where it is
 

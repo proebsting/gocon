@@ -34,6 +34,37 @@ type Checked struct {
 	// run: U1 and U2 as "icont -c" writes them.
 	OK     bool   `json:"ok"`
 	U1, U2 string `json:"-"`
+	// Need is the files that the program links, or that those link,
+	// that the library did not have: it is not OK.
+	Need []string `json:"need,omitempty"`
+}
+
+// A Library is the files that a program can link, translated, by the
+// names they are linked by.  There need be none: whoever has a library
+// can give a program the files that Checked.Need names, and check it
+// again.
+type Library map[string]ucode.File
+
+// linked returns the program u with the files of the library that it
+// links, and that those link; and the names of those that are not
+// there.
+func (l Library) linked(u ucode.File) (files []ucode.File, need []string) {
+	files = []ucode.File{u}
+	seen := map[string]bool{}
+	for i := 0; i < len(files); i++ {
+		for _, name := range files[i].Links() {
+			if seen[name] {
+				continue
+			}
+			seen[name] = true
+			if f, ok := l[name]; ok {
+				files = append(files, f)
+			} else {
+				need = append(need, name)
+			}
+		}
+	}
+	return files, need
 }
 
 // name is what the one source file of a program is called.
@@ -48,6 +79,11 @@ var where = regexp.MustCompile(`^File [^;]*; Line (\d+) # (.*)$`)
 // are declared nowhere, which are warnings.  The program may use the
 // functions and keywords of the extensions with.
 func Check(source string, with ...*ext.Package) Checked {
+	return Library(nil).Check(source, with...)
+}
+
+// Check is Check for a program that may link the files of the library.
+func (l Library) Check(source string, with ...*ext.Package) Checked {
 	var c Checked
 	u, err := front.Translate(front.Input{Path: name, Text: []byte(source + "\n")})
 	if err != nil {
@@ -61,11 +97,13 @@ func Check(source string, with ...*ext.Package) Checked {
 		}
 		return c
 	}
-	if links := u.Links(); len(links) > 0 {
-		c.Problems = append(c.Problems, Problem{Message: fmt.Sprintf("link %s: there are no files to link here", strings.Join(links, ", "))})
+	files, need := l.linked(u)
+	if len(need) > 0 {
+		c.Problems = append(c.Problems, Problem{Message: fmt.Sprintf("link %s: there is no such file to link here", strings.Join(need, ", "))})
+		c.Need = need
 		return c
 	}
-	p, err := interp.Link(name, []ucode.File{u}, with...)
+	p, err := interp.Link(name, files, with...)
 	if err != nil {
 		c.Problems = append(c.Problems, Problem{Message: strings.TrimPrefix(err.Error(), name+": ")})
 		return c
@@ -88,6 +126,9 @@ type Run struct {
 	Errout io.Writer // where &errout goes
 	Trace  int       // what &trace is when the program begins
 
+	// Library has the files that the program links.
+	Library Library
+
 	// Extensions are the extensions that the program has: they are in
 	// this process, since there may be no other (see package ext).
 	Extensions []*ext.Package
@@ -106,7 +147,8 @@ var errorLine = regexp.MustCompile(`Line (\d+)`)
 
 // Do links the program and runs it, and returns when it has ended.
 func (r Run) Do() Ended {
-	p, err := interp.Link(strings.TrimSuffix(name, ".icn"), []ucode.File{{Name: name, U1: []byte(r.U1), U2: []byte(r.U2)}}, r.Extensions...)
+	files, _ := r.Library.linked(ucode.File{Name: name, U1: []byte(r.U1), U2: []byte(r.U2)})
+	p, err := interp.Link(strings.TrimSuffix(name, ".icn"), files, r.Extensions...)
 	if err != nil {
 		fmt.Fprintln(r.Errout, err)
 		return Ended{Status: 1}

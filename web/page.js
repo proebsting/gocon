@@ -34,9 +34,22 @@ function startChecker() {
   checker.onmessage = ({ data }) => {
     if (data.type === "ready") {
       checkerReady = true;
+      if (library.size) checker.postMessage({ type: "library", files: [...library.values()] });
       check();
     } else if (data.type === "checked") {
       checking = false;
+      if (data.need.length && source.value === sent) {
+        // it links files that may be in the library: with them, it is checked again
+        say("fetching what it links…");
+        fetchLibrary(data.need).then((any) => {
+          if (any) return check();
+          checked = { text: sent, ...data };
+          showProblems();
+          wantRun = false;
+          if (!running) say("not translated");
+        });
+        return;
+      }
       checked = { text: sent, ...data };
       showProblems();
       if (source.value !== sent) check();
@@ -53,6 +66,7 @@ function startRunner() {
   runner.onmessage = ({ data }) => {
     if (data.type === "ready") {
       runnerReady = true;
+      if (library.size) runner.postMessage({ type: "library", files: [...library.values()] });
       runButton.disabled = false;
       if (wantRun) run();
     } else if (data.type === "out") {
@@ -71,6 +85,46 @@ function startRunner() {
     }
   };
   runner.postMessage({ type: "init", module });
+}
+
+// ---- the library
+//
+// The files that a program can link are in lib, translated, one to a
+// name (lib/name.json), and lib/index.json says for each name what it
+// links.  Only those that a program links are fetched, and those that
+// they link, once; the workers are given them.
+
+let libraryIndex;            // a promise of the index, or of {} if there is no library
+const library = new Map();   // name -> {name, u1, u2}, of those fetched
+
+// fetchLibrary fetches the files of these names and all that they
+// link, and reports whether there were any that the workers now have
+// and did not.
+async function fetchLibrary(names) {
+  libraryIndex ||= fetch("lib/index.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const index = await libraryIndex;
+  const want = [];
+  const add = (name) => {
+    if (!Object.hasOwn(index, name) || library.has(name) || want.includes(name)) return;
+    want.push(name);
+    index[name].forEach(add);
+  };
+  names.forEach(add);
+  if (want.length === 0) return false;
+  let files;
+  try {
+    files = await Promise.all(want.map(async (name) => {
+      const r = await fetch(`lib/${name}.json`);
+      if (!r.ok) throw new Error(name);
+      return { name, ...(await r.json()) };
+    }));
+  } catch {
+    return false;
+  }
+  for (const f of files) library.set(f.name, f);
+  if (checkerReady) checker.postMessage({ type: "library", files });
+  if (runnerReady) runner.postMessage({ type: "library", files });
+  return true;
 }
 
 // ---- translating
@@ -201,6 +255,10 @@ const characters = { Enter: "\r", Backspace: "\b", Tab: "\t", Escape: "\x1b", De
 function showWindow({ id, width, height, label }) {
   let canvas = windows.get(id);
   if (!canvas) {
+    // A window that the program closed has stayed to be seen, until now:
+    // one that opens windows again and again, as for dialog boxes, has
+    // only the last of them, and those that are open.
+    for (const old of [...frames.children]) if (old.classList.contains("closed")) old.remove();
     const frame = document.createElement("figure");
     const caption = document.createElement("figcaption");
     canvas = document.createElement("canvas");
@@ -209,6 +267,7 @@ function showWindow({ id, width, height, label }) {
     frames.append(frame);
     windows.set(id, canvas);
     listen(id, canvas);
+    canvas.focus();   // a new window has the keys, as on a desk
   }
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;

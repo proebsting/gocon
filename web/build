@@ -3,8 +3,12 @@
 #  web/build -- make what the page needs that is not kept here
 #
 #  It builds gocon for the browser (web/gocon.wasm) and copies the script
-#  of the Go distribution that runs such a file (web/wasm_exec.js).  The
-#  directory web can then be served as it is, by any server of files:
+#  of the Go distribution that runs such a file (web/wasm_exec.js).  If
+#  the Icon distribution is in _ipl (github.com/gtownsend/icon), or in
+#  the directory that $ICON names, it translates the Icon program
+#  library for programs of the page to link (web/lib); otherwise they
+#  have nothing to link.  The directory web can then be served as it is,
+#  by any server of files:
 #
 #	web/build && python3 -m http.server -d web
 #
@@ -16,3 +20,11 @@ cd "$(dirname "$0")/.." || exit 1
 (cd graphics && GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o ../web/gocon.wasm ./cmd/goconweb) || exit 1
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" web/wasm_exec.js || exit 1
 ls -l web/gocon.wasm | awk '{ printf "web/gocon.wasm: %.1f MB\n", $5 / 1e6 }'
+
+I=${ICON:-_ipl}/ipl
+rm -rf web/lib
+if [ -d "$I/procs" ]; then
+	LPATH="$I/gincl $I/incl" go run ./cmd/goconlib -o web/lib "$I/gprocs" "$I/procs" || exit 1
+else
+	echo "web/lib: there is no Icon program library in $I, so none"
+fi

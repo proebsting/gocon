@@ -10,8 +10,12 @@
 //	{type: "check", id, source}
 //	    translate the program, and answer
 //	    {type: "checked", id, ok, problems: [{line, message, warning}],
-//	     u1, u2, ms}
-//	    where u1 and u2 are the program as ucode, if ok
+//	     u1, u2, need: [...], ms}
+//	    where u1 and u2 are the program as ucode, if ok, and need is
+//	    the names of the files it links that are not there
+//
+//	{type: "library", files: [{name, u1, u2}, ...]}
+//	    have these files, translated, for programs to link from now on
 //
 //	{type: "run", u1, u2, args: [...], input, trace}
 //	    run the program, with {type: "out", text} for what it writes as
@@ -30,6 +34,7 @@ import (
 
 	"gocon/ext"
 	"gocon/internal/sandbox"
+	"gocon/internal/ucode"
 )
 
 // Post sends a message to the page.
@@ -62,7 +67,7 @@ func Serve(extensions func() []*ext.Package, other func(request js.Value)) {
 	requests := make(chan js.Value, 1024)
 	js.Global().Set("goconRequest", js.FuncOf(func(this js.Value, args []js.Value) any {
 		switch args[0].Get("type").String() {
-		case "check", "run":
+		case "check", "run", "library":
 			requests <- args[0]
 		default:
 			if other != nil {
@@ -72,19 +77,31 @@ func Serve(extensions func() []*ext.Package, other func(request js.Value)) {
 		return nil
 	}))
 	Post(map[string]any{"type": "ready"})
+	library := sandbox.Library{}
 	for r := range requests {
 		start := time.Now()
 		ms := func() float64 { return float64(time.Since(start).Microseconds()) / 1000 }
 		switch r.Get("type").String() {
+		case "library":
+			files := r.Get("files")
+			for i := range files.Length() {
+				f := files.Index(i)
+				name := f.Get("name").String()
+				library[name] = ucode.File{Name: name + ".icn", U1: []byte(f.Get("u1").String()), U2: []byte(f.Get("u2").String())}
+			}
 		case "check":
-			c := sandbox.Check(r.Get("source").String(), with()...)
+			c := library.Check(r.Get("source").String(), with()...)
+			need := make([]any, len(c.Need))
+			for i, name := range c.Need {
+				need[i] = name
+			}
 			problems := make([]any, len(c.Problems))
 			for i, p := range c.Problems {
 				problems[i] = map[string]any{"line": p.Line, "message": p.Message, "warning": p.Warning}
 			}
 			Post(map[string]any{
 				"type": "checked", "id": r.Get("id"), "ok": c.OK, "problems": problems,
-				"u1": c.U1, "u2": c.U2, "ms": ms(),
+				"u1": c.U1, "u2": c.U2, "need": need, "ms": ms(),
 			})
 		case "run":
 			var args []string
@@ -94,7 +111,7 @@ func Serve(extensions func() []*ext.Package, other func(request js.Value)) {
 			end := sandbox.Run{
 				U1: r.Get("u1").String(), U2: r.Get("u2").String(),
 				Args: args, Input: r.Get("input").String(), Trace: r.Get("trace").Int(),
-				Output: out{}, Errout: out{}, Extensions: with(),
+				Output: out{}, Errout: out{}, Extensions: with(), Library: library,
 			}.Do()
 			Post(map[string]any{
 				"type": "done", "status": end.Status, "error": end.Error,

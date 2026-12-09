@@ -16,11 +16,12 @@ const expect = (what, ok) => { if (!ok) { failed++; console.log("NOT AS EXPECTED
 
 class El {
   constructor(tag) { this.tag = tag; this.children = []; this.handlers = {}; this._text = ""; this.value = ""; this.className = "";
-    this.classList = { add: (c) => { this.className += " " + c; } }; this.scrollTop = 0; this.scrollHeight = 0; this.clientHeight = 0; this.disabled = false; this.checked = false; }
+    this.classList = { add: (c) => { this.className += " " + c; }, contains: (c) => this.className.split(" ").includes(c) }; this.scrollTop = 0; this.scrollHeight = 0; this.clientHeight = 0; this.disabled = false; this.checked = false; }
   addEventListener(t, f) { (this.handlers[t] ||= []).push(f); }
   fire(t, e = {}) { for (const f of this.handlers[t] || []) f({ target: this, preventDefault() {}, ...e }); }
   append(...xs) { for (const x of xs) { this.children.push(x); if (x instanceof El) x.parentNode = this; } }
   replaceChildren(...xs) { this.children = xs; }
+  remove() { this.parentNode.children = this.parentNode.children.filter((c) => c !== this); }
   // a canvas: what is put in it is kept, a pixel at a time
   getContext() { return { putImageData: (img, x, y) => { this.puts = (this.puts || 0) + 1; this.pixels ||= new Map();
     for (let j = 0; j < img.height; j++) for (let i = 0; i < img.width; i++) this.pixels.set(`${x + i},${y + j}`, Array.from(img.data.slice(4 * (j * img.width + i), 4 * (j * img.width + i) + 3)).join(",")); } }; }
@@ -33,6 +34,7 @@ class El {
 const els = {};
 const document = { getElementById: (id) => (els[id] ||= new El(id)), createElement: (t) => new El(t), addEventListener() {} };
 const store = {};
+const fetched = [];   // what the page has fetched
 const sandbox = {
   document, console, setTimeout, Math, parseFloat, Map, Promise, Error, WebAssembly, String,
   ImageData: class { constructor(data, width, height) { Object.assign(this, { data, width, height }); } },
@@ -40,7 +42,12 @@ const sandbox = {
   location: { protocol: "http:" },
   getComputedStyle: () => ({ lineHeight: "20px" }),
   requestAnimationFrame: (f) => setTimeout(f, 16),
-  fetch: async (f) => ({ ok: true, arrayBuffer: async () => fs.readFileSync(path.join(dir, f)) }),
+  fetch: async (f) => {
+    fetched.push(f);
+    const ok = fs.existsSync(path.join(dir, f));
+    return { ok, arrayBuffer: async () => fs.readFileSync(path.join(dir, f)), json: async () => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) };
+  },
+  Object,
   Worker: class {
     constructor(file) { this.t = new Thread(path.join(__dirname, "worker.js"), { workerData: { dir } }); this.t.on("message", (data) => this.onmessage({ data })); this.t.on("error", (e) => console.log("WORKER ERROR", e)); }
     postMessage(m) { this.t.postMessage(m); }
@@ -138,6 +145,40 @@ const show = (label) => console.log(`${label}: status=${JSON.stringify($("status
   key("q");
   await until("sketch ended", () => /ended/.test($("status").textContent));
   expect("the program saw the keys", $("output").textContent === "colour: red\ndone\n");
+
+  // a file that is nowhere to link
+  type("link nosuchfile\nprocedure main()\nend\n");
+  await until("no such file", () => /no such file/.test($("problems").textContent));
+  show("link of nothing");
+
+  // the library: what a program links is fetched, and only that
+  if (fs.existsSync(path.join(dir, "lib/index.json"))) {
+    fetched.length = 0;
+    type("link options\nprocedure main(args)\n   write(image(options([\"-n\", \"3\"], \"n+\")[\"n\"]))\nend\n");
+    $("status").textContent = ""; $("run").click();
+    await until("options", () => /ended/.test($("status").textContent), 60000);
+    console.log("linked options:", JSON.stringify($("output").textContent), "fetched:", fetched.join(" "));
+    expect("a procedure of the library", $("output").textContent === "3\n");
+    expect("only what it links", fetched.join() === "lib/options.json");
+
+    example("Graphics: the library"); $("status").textContent = ""; $("run").click();
+    // a dialog box of the library is a second window, which has the keys
+    const dialog = () => $("windows").children.filter((f) => !f.classList.contains("closed"))[1];
+    await until("dialog", () => dialog() && dialog().children[1].puts > 3, 60000);
+    await sleep(300);
+    console.log("library example fetched", fetched.length - 1, "files; windows:", $("windows").children.length);
+    dialog().children[1].fire("keydown", { key: "Enter" });
+    await until("drawn", () => /drew dark green, which is 0,/.test($("output").textContent), 20000);
+    const before = fetched.length;
+    await until("dialog again", () => dialog() && dialog().children[1].puts > 3, 20000);
+    await sleep(300);
+    dialog().children[1].fire("keydown", { key: "Enter" });
+    await until("drawn twice", () => $("output").textContent.split("drew").length === 3, 20000);
+    console.log("windows in the page:", $("windows").children.length, JSON.stringify($("output").textContent));
+    expect("nothing fetched twice", fetched.length === before && new Set(fetched).size === fetched.length);
+    expect("old dialogs are gone", $("windows").children.length <= 3);
+    $("stop").click();
+  } else console.log("(there is no library in web/lib: not tried)");
   console.log("kept:", Object.keys(store));
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.log("FAILED:", e.message); process.exit(1); });

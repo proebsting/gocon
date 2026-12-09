@@ -247,7 +247,7 @@ func withValue(err error, v ext.Value) error {
 
 // show has the display show the canvas, or not, as its state says.
 func (g *graphics) show(c *Canvas) {
-	visible := c.state != "hidden" && c.bindings > 0
+	visible := c.state != "hidden" && c.bindings > 0 && !c.closed
 	switch {
 	case visible && !c.shown:
 		c.shown = true
@@ -259,8 +259,9 @@ func (g *graphics) show(c *Canvas) {
 	}
 }
 
-// Close is close(w): the window can no longer be used, and the canvas
-// is no longer shown when no window has it.
+// Close is close(w): the window can no longer be used, and its canvas
+// is no longer shown, though other windows have it (those that Clone
+// made): they can still draw on it, and read it, as in Icon.
 func (w *window) Close() error {
 	if w.closed {
 		return nil
@@ -269,14 +270,13 @@ func (w *window) Close() error {
 	c := w.c
 	c.flush()
 	c.bindings--
-	if c.bindings == 0 {
-		g := c.g
-		g.show(c)
-		for i, o := range g.open {
-			if o == c {
-				g.open = append(g.open[:i], g.open[i+1:]...)
-				break
-			}
+	c.closed = true
+	g := c.g
+	g.show(c)
+	for i, o := range g.open {
+		if o == c {
+			g.open = append(g.open[:i], g.open[i+1:]...)
+			break
 		}
 	}
 	return nil

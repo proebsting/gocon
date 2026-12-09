@@ -24,6 +24,7 @@ type Canvas struct {
 	label  string
 	state  string // the attribute canvas: "normal", "hidden", ...
 	shown  bool   // the display has it
+	closed bool   // a window of it was closed: it is shown no more
 
 	x, y               int // where text is written next: the left end of the baseline
 	echo, cursor, ceol bool

@@ -37,6 +37,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
+      - name: Fetch Icon, for its program library
+        uses: actions/checkout@v4
+        with:
+          repository: gtownsend/icon
+          path: _ipl
       - name: Build gocon for the browser
         run: web/build
       - name: Try the page's script

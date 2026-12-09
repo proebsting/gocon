@@ -20,3 +20,4 @@ _*/
 # What web/build makes
 /web/gocon.wasm
 /web/wasm_exec.js
+/web/lib/
