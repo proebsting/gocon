@@ -1,0 +1,42 @@
+#  co-expressions that are dropped before their last result: the program
+#  goes on as if they were still there
+
+procedure main()
+   local i, c, sum, kept
+   sum := 0
+   kept := create gen("kept")
+   @kept
+   "subject" ? {
+      tab(4)
+      every i := 1 to 1500 do {
+         c := create gen("abc" || i)
+         sum +:= *@c + *@c
+         if i % 500 = 0 then
+            write(i, " ", &subject, " ", &pos, " ", &level, " ", @kept)
+      }
+   }
+   write(sum)
+   every i := 1 to 3 do
+      write(@create |(i to 100))      # dropped at once
+   write(nested())
+   collect()
+   write(@kept, " ", *kept)
+end
+
+#  gen calls itself and scans, so that there is something to leave
+procedure gen(s)
+   local t
+   s ? while t := move(1) do
+      suspend t | deeper(t)
+end
+
+procedure deeper(t)
+   suspend t || &level
+end
+
+#  a co-expression that waits for another when it is dropped
+procedure nested()
+   local a
+   a := create (@create |"inner") || " and outer"
+   return @a
+end

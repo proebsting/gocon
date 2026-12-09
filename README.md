@@ -161,15 +161,14 @@ Different:
 - `&allocated`, `&collections`, `&regions` and `&storage` report Go's
   heap, as the block region; the static and string regions are empty.
 - `&subject` and `&pos` are shared by all co-expressions.
-- Co-expressions leak.  A co-expression is a goroutine from the time it
-  is first activated, and the goroutine ends only when the expression
-  has no more results.  One that the program stops using before then
-  waits for ever to be activated again: Go does not collect a goroutine
-  that waits, so its stack, and all that its variables refer to, stay
-  until the program ends, where Icon 9 would collect them.  A program
-  that makes co-expressions without end and takes only some of the
-  results of each grows without limit.  One that was never activated
-  has no goroutine and is collected.
+- A co-expression is a goroutine from the time it is first activated.
+  One that the program drops before its last result is ended when Go's
+  collector finds that nothing refers to it, which is some time after;
+  the expression is then left as `break` leaves a loop.  Two kinds are
+  not ended, and stay until the program ends: co-expressions whose
+  variables refer to one another in a circle, and one that is dropped
+  while it waits for a co-expression that it activated and that never
+  gives it a result.
 - `system` returns the exit status of the command (Icon 9 on some
   systems returns the wait status, which is 256 times that).
 - `&version` and `&features` are gocon's.  The preprocessor's

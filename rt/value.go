@@ -34,7 +34,7 @@ const (
 	kSet    // *Set
 	kRecord // *Record
 	kProc   // *Proc
-	kCoexp  // *Coexp
+	kCoexp  // *coHandle
 	kFile   // *File
 	kVar    // *Var: a variable (var.go)
 )
@@ -60,7 +60,7 @@ func (v V) table() *Table { return (*Table)(v.p) }
 func (v V) set() *Set     { return (*Set)(v.p) }
 func (v V) rec() *Record  { return (*Record)(v.p) }
 func (v V) proc() *Proc   { return (*Proc)(v.p) }
-func (v V) coexp() *Coexp { return (*Coexp)(v.p) }
+func (v V) coexp() *Coexp { return (*coHandle)(v.p).c }
 func (v V) file() *File   { return (*File)(v.p) }
 func (v V) variable() Var { return *(*Var)(v.p) }
 
@@ -71,7 +71,7 @@ func tableV(t *Table) V { return V{p: unsafe.Pointer(t), k: kTable} }
 func setV(s *Set) V     { return V{p: unsafe.Pointer(s), k: kSet} }
 func recV(r *Record) V  { return V{p: unsafe.Pointer(r), k: kRecord} }
 func procV(p *Proc) V   { return V{p: unsafe.Pointer(p), k: kProc} }
-func coexpV(c *Coexp) V { return V{p: unsafe.Pointer(c), k: kCoexp} }
+func coexpV(c *Coexp) V { return V{p: unsafe.Pointer(c.handleOf()), k: kCoexp} }
 func fileV(f *File) V   { return V{p: unsafe.Pointer(f), k: kFile} }
 func varV(x Var) V      { return V{p: unsafe.Pointer(&x), k: kVar} }
 
