@@ -75,3 +75,10 @@ about the same time on the seventh (`deal`).  The README has the table.
 - An Icon value is `rt.V`, a struct; Go's `==` on two of them does not
   compile, and `rt.Same` is Icon's `===`.
 - Package `unsafe` is used in `rt/value.go` and `rt/cat.go`.
+
+### Credits
+
+Icon is the work of Ralph Griswold and many others at the University of
+Arizona.  Jcon is by Gregg Townsend and Todd Proebsting; its translator
+is gocon's front end.  Denise Todd contributed to that translator, and
+Bob Alexander wrote its preprocessor.
