@@ -458,15 +458,23 @@ It is slower than Icon 9's interpreter, which is written in C, and much
 slower than the Go that gocon writes.  CPU seconds for the benchmarks
 of the table under Speed, as made larger there, but one run of each:
 
-| Program | icont | goconx | goconx / icont |
-|---------|------:|-------:|---------------:|
-| concord | 0.32 | 1.48 | 4.6 |
-| deal | 1.14 | 2.68 | 2.4 |
-| ipxref | 5.02 | 4.05 | 0.8 |
-| queens | 0.95 | 1.85 | 1.9 |
-| rsg | 0.97 | 2.37 | 2.4 |
-| tgrlink | 0.13 | 0.22 | 1.7 |
-| geddump | 0.11 | 0.27 | 2.5 |
+| Program | icont | goconx | gocon | goconx / icont | goconx / gocon |
+|---------|------:|-------:|------:|---------------:|---------------:|
+| concord | 0.32 | 1.48 | 0.12 | 4.6 | 12 |
+| deal | 1.14 | 2.68 | 1.18 | 2.4 | 2.3 |
+| ipxref | 5.02 | 4.05 | 0.33 | 0.8 | 12 |
+| queens | 0.95 | 1.85 | 0.45 | 1.9 | 4.1 |
+| rsg | 0.97 | 2.37 | 0.52 | 2.4 | 4.6 |
+| tgrlink | 0.13 | 0.22 | 0.05 | 1.7 | 4 |
+| geddump | 0.11 | 0.27 | 0.06 | 2.5 | 5 |
+
+The times of icont and goconx are each of a single run, so their second
+digit is not to be relied on.  That of goconx has in it the writing of
+the ucode, which it does each time it runs a program: about 0.01
+seconds for these.  The times of gocon are of the program as
+translated, without the translating and the compiling; those of
+tgrlink and geddump are a tenth of the ten runs that the table under
+Speed has.
 
 Jcon's translator takes 3.9 seconds on its own source under goconx, and
 0.7 as gocon translates it.
