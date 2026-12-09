@@ -4,9 +4,9 @@ An extension gives Icon programs functions, keywords and values of new
 types that are written in Go.  It is written against one small package,
 `gocon/ext`, and nothing else of gocon.
 
-This is the mechanism only.  Icon's graphics is to be the first
-extension of substance, in a module of its own; the one that is here,
-`ext/extest`, does nothing of use, and is what the tests run.
+Icon's graphics is one, in a module of its own: see
+[GRAPHICS.md](GRAPHICS.md).  The one that is here, `ext/extest`, does
+nothing of use, and is what the tests run.
 
 ## Three uses
 
@@ -16,13 +16,18 @@ extension of substance, in a module of its own; the one that is here,
 | An Icon system that has more than Icon (graphics) | `name.ext` is in the directory `ext` beside the commands, or in a directory of `$GOCONEXT`.  Every program then has its names as it has `write`, with no `link`. |
 | A Go program that wants some Icon | The Go program has the Icon system in it (`internal/sandbox` is one such) and hands it the package: no file, no process. |
 
-The first two differ only in where the manifest is.
+The first two differ only in where the manifest is.  A file of Icon
+that can be linked by a name is linked in preference to an extension
+of that name.
 
 ## What a program sees
 
 - **Functions**, called as Icon's are.  One may fail, or generate.
   A procedure of the program with the same name takes its place, as it
   would a function of Icon.
+- **`open` with a mode of its own**: an extension that has a function
+  called `open(g)` is given `open(name, "g", ...)`, all its arguments.
+  (No program can call a function of that name.)
 - **Keywords**, of those that Icon has names for (`&window`, `&x`, ...):
   the translator knows no others.  One may be assignable.
 - **Objects**: values of a type of the extension's own.  `type(x)` and

@@ -12,6 +12,7 @@
 #  it must be.)
 
 cd "$(dirname "$0")/.." || exit 1
-GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o web/gocon.wasm ./cmd/goconweb || exit 1
+# (with graphics, which is a module of its own)
+(cd graphics && GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o ../web/gocon.wasm ./cmd/goconweb) || exit 1
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" web/wasm_exec.js || exit 1
 ls -l web/gocon.wasm | awk '{ printf "web/gocon.wasm: %.1f MB\n", $5 / 1e6 }'

@@ -19,8 +19,12 @@ class El {
     this.classList = { add: (c) => { this.className += " " + c; } }; this.scrollTop = 0; this.scrollHeight = 0; this.clientHeight = 0; this.disabled = false; this.checked = false; }
   addEventListener(t, f) { (this.handlers[t] ||= []).push(f); }
   fire(t, e = {}) { for (const f of this.handlers[t] || []) f({ target: this, preventDefault() {}, ...e }); }
-  append(...xs) { for (const x of xs) this.children.push(x); }
+  append(...xs) { for (const x of xs) { this.children.push(x); if (x instanceof El) x.parentNode = this; } }
   replaceChildren(...xs) { this.children = xs; }
+  // a canvas: what is put in it is kept, a pixel at a time
+  getContext() { return { putImageData: (img, x, y) => { this.puts = (this.puts || 0) + 1; this.pixels ||= new Map();
+    for (let j = 0; j < img.height; j++) for (let i = 0; i < img.width; i++) this.pixels.set(`${x + i},${y + j}`, Array.from(img.data.slice(4 * (j * img.width + i), 4 * (j * img.width + i) + 3)).join(",")); } }; }
+  getBoundingClientRect() { return { left: 0, top: 0, width: this.width, height: this.height }; }
   get textContent() { return this._text + this.children.map((c) => (typeof c === "string" ? c : c.textContent)).join(""); }
   set textContent(t) { this._text = String(t); this.children = []; }
   focus() {} setSelectionRange(a, b) { this.selection = [a, b]; } setRangeText() {}
@@ -30,7 +34,8 @@ const els = {};
 const document = { getElementById: (id) => (els[id] ||= new El(id)), createElement: (t) => new El(t), addEventListener() {} };
 const store = {};
 const sandbox = {
-  document, console, setTimeout, Math, parseFloat, Map, Promise, Error, WebAssembly,
+  document, console, setTimeout, Math, parseFloat, Map, Promise, Error, WebAssembly, String,
+  ImageData: class { constructor(data, width, height) { Object.assign(this, { data, width, height }); } },
   localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
   location: { protocol: "http:" },
   getComputedStyle: () => ({ lineHeight: "20px" }),
@@ -107,6 +112,32 @@ const show = (label) => console.log(`${label}: status=${JSON.stringify($("status
   await sleep(50);
   console.log("big output shown:", $("output").textContent.length, "chars; tail:", JSON.stringify($("output").textContent.slice(-50)), $("status").textContent);
   expect("output cut off", $("output").textContent.endsWith("[the rest of what it writes is not shown]\n"));
+
+  // graphics: a picture, which is drawn in a canvas of the page
+  example("Graphics: a picture"); $("status").textContent = ""; $("run").click();
+  await until("picture", () => /ended/.test($("status").textContent), 60000);
+  let canvas = $("windows").children[0].children[1];
+  console.log("picture:", $("windows").children[0].children[0].textContent, canvas.width, canvas.height, "puts:", canvas.puts,
+    "corner:", canvas.pixels.get("399,399"), "text:", canvas.pixels.get("11,13"), JSON.stringify($("output").textContent));
+  expect("a picture", canvas.width === 400 && canvas.pixels.get("399,399") === "0,0,0" && canvas.pixels.size === 160000 &&
+    $("output").textContent === "drawn: 400,400 pixels\n");
+  expect("something drawn", new Set(canvas.pixels.values()).size > 10);
+
+  // graphics: the mouse and the keys go to the program
+  example("Graphics: the mouse"); $("status").textContent = ""; $("run").click();
+  await until("sketch window", () => $("windows").children.length === 1 && $("windows").children[0].children[0].textContent === "sketch" && $("windows").children[0].children[1].puts > 1);
+  canvas = $("windows").children[0].children[1];
+  const mouse = (t, x, y, more = {}) => canvas.fire(t, { clientX: x, clientY: y, button: 0, buttons: 1, ...more });
+  const key = (k, more = {}) => canvas.fire("keydown", { key: k, ...more });
+  key("2");
+  await until("colour", () => /colour: red/.test($("output").textContent));
+  mouse("mousedown", 100, 100); mouse("mousemove", 200, 100); mouse("mouseup", 200, 100);
+  await until("line drawn", () => canvas.pixels.get("150,100") === "255,0,0");
+  console.log("sketch: on the line:", canvas.pixels.get("150,100"), "off it:", canvas.pixels.get("150,120"));
+  expect("a line where the mouse went", canvas.pixels.get("150,120") === "255,255,255");
+  key("q");
+  await until("sketch ended", () => /ended/.test($("status").textContent));
+  expect("the program saw the keys", $("output").textContent === "colour: red\ndone\n");
   console.log("kept:", Object.keys(store));
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.log("FAILED:", e.message); process.exit(1); });

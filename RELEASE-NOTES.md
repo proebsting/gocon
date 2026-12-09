@@ -20,7 +20,7 @@ random sequence.
 
 ### What it lacks
 
-- graphics
+- graphics, unless the extension for it is there (see Graphics, below)
 - tracing (`&trace` can be assigned, and nothing is traced)
 - the traceback, file and line of a run-time error that ends a program
 - the dump at the end of a program (`&dump` can be assigned)
@@ -113,8 +113,19 @@ new types (`ext`, and `doc/EXTENSIONS.md`).  A program has one by
 runs as a helper process for the interpreter and for translated
 programs alike, and in the process where there can be no other, as in
 a browser.  Values are copied between the two, and an extension does
-not call the program.  There is no extension of use yet: graphics is
-to be the first.
+not call the program.
+
+### Graphics
+
+Icon's graphics is an extension, in a module of its own (`graphics`,
+and `doc/GRAPHICS.md`): `open(name, "g")`, Icon's 48 functions for
+windows that are not only for Microsoft Windows, its keywords and
+attributes.  It draws for itself, in the font that X calls "fixed", so
+a window is the same wherever it is shown, and can be drawn and written
+as a file with nothing to show it.  The page in the browser shows
+windows as canvases, with the mouse and the keys.  There is no display
+yet that opens a window on a desktop, and nothing could be compared
+with Icon 9, which was built here without graphics.
 
 ### Speed
 

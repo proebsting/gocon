@@ -117,6 +117,51 @@ end
 `,
   },
   {
+    name: "Graphics: a picture",
+    source: `# A window is opened as a file is, with the mode "g".  The picture
+# appears above the output.
+
+procedure main()
+   local i, n, x, y
+   &window := open("a rose", "g", "size=400,400", "bg=black") | stop("no window")
+   n := 7
+   every i := 0 to 3600 do {
+      Fg(PaletteColor("c1", "ABCDEFGHIJKLMNOPQRSTUVWX"[i / 150 + 1]))
+      x := 200 + 180 * cos(n * i * &pi / 1800) * cos(i * &pi / 1800)
+      y := 200 + 180 * cos(n * i * &pi / 1800) * sin(i * &pi / 1800)
+      FillCircle(x, y, 2)
+      }
+   Fg("white")
+   Font("sans,26")
+   DrawString(10, 30, "r = cos 7t")
+   write("drawn: ", WAttrib("size"), " pixels")
+end
+`,
+  },
+  {
+    name: "Graphics: the mouse",
+    source: `# Press and drag in the window to draw.  Click in it and type: the
+# digits change the colour, "c" clears, and "q" ends the program.
+
+procedure main()
+   local e, x, y, colours
+   &window := open("sketch", "g", "size=480,300") | stop("no window")
+   colours := ["black", "red", "dark green", "blue", "orange", "purple"]
+   WAttrib("linewidth=3")
+   GotoRC(1, 1)
+   writes(&window, " drag to draw; 1-6 colour, c clear, q quit")
+   repeat case e := Event() of {
+      &lpress:  { x := &x; y := &y; FillCircle(x, y, 1) }
+      &ldrag:   { DrawLine(x, y, &x, &y); x := &x; y := &y }
+      !"123456": { Fg(colours[e]); write("colour: ", Fg()) }
+      "c":      EraseArea()
+      "q":      break
+      }
+   write("done")
+end
+`,
+  },
+  {
     name: "A run-time error",
     source: `# The message says where the program was, and how it got there.
 

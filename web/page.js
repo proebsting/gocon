@@ -59,6 +59,15 @@ function startRunner() {
       write(data.text);
     } else if (data.type === "done") {
       ended(data);
+    } else if (data.type === "window") {
+      showWindow(data);
+    } else if (data.type === "pixels") {
+      const w = windows.get(data.id);
+      if (w) w.getContext("2d").putImageData(new ImageData(data.data, data.width, data.height), data.x, data.y);
+    } else if (data.type === "unwindow") {
+      const w = windows.get(data.id);
+      if (w) w.parentNode.classList.add("closed");
+      windows.delete(data.id);
     }
   };
   runner.postMessage({ type: "init", module });
@@ -133,6 +142,7 @@ function run() {
   failedAt = 0;
   showGutter();
   clearOutput();
+  clearWindows();
   runButton.disabled = true;
   stopButton.disabled = false;
   say("running…");
@@ -168,6 +178,88 @@ function stop() {
   note("stopped", true);
   say("stopped");
   startRunner();
+}
+
+// ---- the windows of a program that has graphics
+//
+// A window of Icon is a canvas here.  The worker sends its pixels, and
+// is sent what the user does to it: the keys, as Icon has them, and the
+// mouse (cmd/goconweb of the module graphics says how).
+
+const windows = new Map();   // the canvases, by the number of the window
+const frames = $("windows");
+
+// Icon's numbers for the keys that have no character, which are X's.
+const keys = {
+  Home: 65360, ArrowLeft: 65361, ArrowUp: 65362, ArrowRight: 65363, ArrowDown: 65364,
+  PageUp: 65365, PageDown: 65366, End: 65367, Insert: 65379,
+  F1: 65470, F2: 65471, F3: 65472, F4: 65473, F5: 65474, F6: 65475,
+  F7: 65476, F8: 65477, F9: 65478, F10: 65479, F11: 65480, F12: 65481,
+};
+const characters = { Enter: "\r", Backspace: "\b", Tab: "\t", Escape: "\x1b", Delete: "\x7f" };
+
+function showWindow({ id, width, height, label }) {
+  let canvas = windows.get(id);
+  if (!canvas) {
+    const frame = document.createElement("figure");
+    const caption = document.createElement("figcaption");
+    canvas = document.createElement("canvas");
+    canvas.tabIndex = 0;
+    frame.append(caption, canvas);
+    frames.append(frame);
+    windows.set(id, canvas);
+    listen(id, canvas);
+  }
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
+  canvas.parentNode.children[0].textContent = label;
+}
+
+function listen(id, canvas) {
+  let x = 0, y = 0, held = -1;
+  const send = (what, e) => {
+    if (!running || !windows.has(id)) return;
+    runner.postMessage({ type: "event", id, what, x, y,
+      control: !!e.ctrlKey, meta: !!(e.metaKey || e.altKey), shift: !!e.shiftKey });
+  };
+  const at = (e) => {
+    // (the canvas may be shown smaller than it is)
+    const box = canvas.getBoundingClientRect();
+    x = Math.floor((e.clientX - box.left) * canvas.width / box.width);
+    y = Math.floor((e.clientY - box.top) * canvas.height / box.height);
+  };
+  canvas.addEventListener("mousedown", (e) => {
+    if (e.button > 2) return;
+    at(e); held = e.button; canvas.focus(); send(-1 - e.button, e); e.preventDefault();
+  });
+  canvas.addEventListener("mouseup", (e) => {
+    if (e.button > 2) return;
+    at(e); held = -1; send(-4 - e.button, e);
+  });
+  canvas.addEventListener("mousemove", (e) => {
+    at(e);
+    if (held >= 0 && e.buttons) send(-7 - held, e);
+  });
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("keydown", (e) => {
+    let what;
+    if (e.key.length === 1) {
+      what = e.key;
+      // a letter with Control is a control character
+      if (e.ctrlKey && /[a-z@\[\\\]^_]/i.test(what)) what = String.fromCharCode(what.toUpperCase().charCodeAt(0) & 31);
+    } else if (e.key in characters) what = characters[e.key];
+    else if (e.key in keys) what = keys[e.key];
+    else return;
+    send(what, e);
+    e.preventDefault();
+  });
+}
+
+function clearWindows() {
+  windows.clear();
+  frames.replaceChildren();
 }
 
 // ---- what the program writes

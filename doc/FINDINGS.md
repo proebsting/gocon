@@ -163,7 +163,8 @@ mentions it.  The code that counted is not in the repository.
 ### As WebAssembly (December 2026)
 
 The translator and the interpreter build for `js/wasm` as they are
-(`cmd/goconweb`): 8.1 MB, 2.0 MB compressed.  Under Node 26, on the
+(`cmd/goconweb`): 8.1 MB, 2.0 MB compressed (with graphics, which
+came later, 9.2 MB and 2.3 MB).  Under Node 26, on the
 machine of the other timings:
 
 | What | Time |

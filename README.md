@@ -219,7 +219,8 @@ All of Icon 9 but what the next section lists:
 
 Not there:
 
-- graphics
+- graphics, unless the extension for it is there: see
+  [doc/GRAPHICS.md](doc/GRAPHICS.md)
 - tracing: `&trace` can be assigned, but nothing is traced (the
   interpreter traces: see below)
 - the traceback, and the file and line, in the message of a run-time
@@ -230,9 +231,10 @@ Not there:
   nothing is dumped
 - `name`, called by way of a procedure value (`f := name; f(x)`), has no
   variable to name
-- the graphics keywords: the events (`&lpress` and the like) have their
-  values, and those that need a window (`&x`, `&interval`, ...) fail,
-  as in an Icon built without graphics; `&window` is not there
+- the graphics keywords, without the extension for graphics: the
+  events (`&lpress` and the like) have their values, and those that
+  need a window (`&x`, `&interval`, ...) fail, as in an Icon built
+  without graphics; `&window` is not there
 
 Different:
 
@@ -402,8 +404,12 @@ in a browser, has its extensions in the process.
 
 [doc/EXTENSIONS.md](doc/EXTENSIONS.md) says how one is written, what
 the rules are (values are copied; an extension does not call the
-program), and what is not there yet.  Icon's graphics is to be the
-first extension of substance.
+program), and what is not there yet.
+
+Icon's graphics is such an extension, in the module `graphics`:
+[doc/GRAPHICS.md](doc/GRAPHICS.md).  It draws for itself, so a program
+can draw and write an image with nothing to show a window, and the page
+in the browser shows windows as canvases.
 
 ## The interpreter, goconx
 
@@ -515,7 +521,7 @@ to take its pages from GitHub Actions.
 `cmd/goconweb` is the command that is built for it, and
 `internal/sandbox` what it rests on: Icon programs translated and run
 from text in memory, any number of them in one process.  `web/gocon.wasm`
-is 8 MB, and 2 MB as a server compresses it.
+is 9 MB with graphics, and 2.3 MB as a server compresses it.
 
 `node web/test/page.js` tries the page's script with the page imitated
 and real workers.  That is how it has been tried: not yet in a browser.
@@ -535,10 +541,11 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `internal/ast` | reads the tree |
 | `internal/gen` | the translator |
 | `rt` | the run-time system, of the translated programs and of the interpreter |
+| `graphics` | Icon's graphics, an extension, which is a module of its own |
 | `ext` | what an extension is written with, and how an Icon system reaches one; `ext/extest` is one for the tests |
 | `test` | Icon programs and the output Icon 9 gives for them |
 | `bench` | the benchmarks |
-| `doc` | findings: what was measured, and what was left alone; and extensions |
+| `doc` | findings: what was measured, and what was left alone; extensions; graphics |
 | `expt` | experiments that the design rests on |
 
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the

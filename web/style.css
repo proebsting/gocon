@@ -178,6 +178,16 @@ details textarea { resize: vertical; }
 details label.check { color: var(--ink); }
 code { font-family: var(--mono); font-size: 0.95em; }
 
+/* ---- the windows of a program that has graphics */
+
+#windows { display: flex; flex-wrap: wrap; gap: 12px; padding: 0 12px; max-height: 70%; overflow: auto; }
+#windows:not(:empty) { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+#windows figure { margin: 0; }
+#windows figcaption { font-family: var(--sans); font-size: 12px; color: var(--dim); margin-bottom: 3px; }
+#windows canvas { display: block; max-width: 100%; border: 1px solid var(--line); image-rendering: pixelated; cursor: crosshair; }
+#windows canvas:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+#windows figure.closed canvas { opacity: 0.6; }
+
 /* ---- what the program wrote */
 
 #output {

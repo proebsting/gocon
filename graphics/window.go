@@ -142,6 +142,10 @@ type Display interface {
 	Interactive() bool
 	// Size is the size of the screen.
 	Size() (width, height int)
+	// Poll is called when the program asks whether there are events,
+	// without waiting for one: a display that must be given a moment
+	// to receive them takes it.
+	Poll()
 }
 
 // Headless is a Display that shows nothing: the program draws, and can
@@ -153,3 +157,4 @@ func (Headless) Closed(*Canvas)    {}
 func (Headless) Changed(*Canvas)   {}
 func (Headless) Interactive() bool { return false }
 func (Headless) Size() (int, int)  { return 1920, 1080 }
+func (Headless) Poll()             {}

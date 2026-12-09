@@ -650,6 +650,7 @@ func gotoXY(w *window, args []ext.Value) ([]ext.Value, error) {
 // change it does not change the events.)
 func (g *graphics) pending(w *window, args []ext.Value) ([]ext.Value, error) {
 	w.c.flush()
+	g.display.Poll()
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if w.c.gone {
