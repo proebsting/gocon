@@ -102,8 +102,28 @@ func Tree(path string) (*ast.File, []byte, error) {
 			add(lf.Declarations, filepath.Dir(file))
 		}
 	}
+	if err := redeclared(f); err != nil {
+		return nil, nil, err
+	}
 	resolve(f)
 	return f, src, nil
+}
+
+// redeclared reports a procedure or record that the program declares
+// twice, as two files that are linked may: Icon's linker refuses that.
+func redeclared(f *ast.File) error {
+	first := map[string]*ast.Node{}
+	for _, d := range f.Declarations {
+		if d.Type != "ProcDecl" && d.Type != "Record" {
+			continue
+		}
+		name := d.Ident.Name
+		if was := first[name]; was != nil {
+			return fmt.Errorf("%s: %q: inconsistent redeclaration (it is also declared at %s)", d.Coord, name, was.Coord)
+		}
+		first[name] = d
+	}
+	return nil
 }
 
 // findLinked returns the path of the file that "link name" names.

@@ -89,7 +89,9 @@ name begins with `_` is ignored by Go's `./...` and by git here.)  With
 what that links.  The file is looked for in the directory of the file
 that links it, the directory of the main file, the current directory,
 and the directories of `$IPATH` and `$LPATH` (separated by spaces or
-colons).
+colons).  A procedure or record that two of the files declare is an
+error, as it is to Icon's linker: a file that has a `main` of its own
+cannot be linked.
 
 What cannot be translated stops the translation, with a message that
 says what and where:
