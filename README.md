@@ -520,6 +520,13 @@ a value (`rt.Ref`) is no longer allocated.
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the
 sources in `../jcon/tran`.
 
+## Findings
+
+`FINDINGS.md` has what was measured while gocon was made, and what was
+tried or considered and left alone, for those who study implementations
+of Icon: where the interpreter's time goes, what its scan for unneeded
+variables changes, and whether its expression frames could be fewer.
+
 ## Release notes
 
 `RELEASE-NOTES.md` says what each version has and lacks.

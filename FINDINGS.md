@@ -1,0 +1,148 @@
+# Findings
+
+What was measured or learned while gocon and its interpreter were made,
+for those who study implementations of Icon.  The README says what
+gocon is and how to use it; this says what was tried, what it showed,
+and what was left alone and why.  Each finding has its date, and says
+how it was measured, so that it can be measured again.
+
+The programs are Jcon's benchmarks (`../jcon/bmark`) and Jcon's
+translator, 13,000 lines of Icon, run on its own source.  Times are CPU
+seconds, user and system, on one machine; `icont` is Icon 9.5.25a.
+
+## The interpreter (goconx)
+
+### Where its time goes (December 2026)
+
+Profiles of `concord`, `queens` and `deal` under the first version
+(`GOCON_CPUPROFILE=file goconx prog.icn`, then `go tool pprof`):
+
+| What | Share of the time | Where |
+|------|------------------:|-------|
+| a slice made for the arguments a call of a function lacks | 12% | concord |
+| `iter.Pull`: a coroutine made for a generator, and a switch for each result | 14 to 15% | concord (`upto`), deal (`!x`) |
+| whether a function generates, looked up by name at each call | 3 to 4% | concord, deal |
+| the variable made for `x[i]` | 23% | queens |
+| the loop that carries out instructions, itself | 10 to 24% | all |
+| `mark` and `unmark` | 4 to 6% | all |
+
+The first three were removed without a change to how the machine
+reads, with the two allocations of a call made one:
+
+| Program | icont | before | after | after / icont |
+|---------|------:|-------:|------:|--------------:|
+| concord | 0.31 | 1.48 | 0.84 | 2.7 |
+| deal | 1.14 | 2.68 | 2.11 | 1.9 |
+| ipxref | 5.01 | 4.05 | 2.40 | 0.5 |
+| queens | 0.95 | 1.85 | 1.83 | 1.9 |
+| rsg | 0.97 | 2.37 | 2.20 | 2.3 |
+
+`iter.Pull` is the simple way to resume a sequence of Go, and it is
+what every generator of the run-time system but three still has.  It
+costs enough that the three most used (`!x`, `find`, `upto`) were
+worth a second form, a function that gives the next result.
+
+### Variables whose value is all that is used (December 2026)
+
+Ucode makes a variable of `x`, `x[i]` and `r.f` wherever they are.  A
+scan of the linked code (`internal/interp/shortcut.go`) follows the
+code from each such operation to the one that takes its result, and
+changes the first to give a value if the second uses only that.
+
+What it changed in Jcon's translator, of the operations that it
+followed to the one that takes the result:
+
+| Operation | Changed | Variable wanted | Gave up |
+|-----------|--------:|----------------:|--------:|
+| `x[i]` | 200 | 928 | 124 |
+| `r.f` | 1,323 | 1,578 | 572 |
+| a local | 3,238 | 4,096 | 1,973 |
+| a global | 4,839 | 819 | 2,067 |
+| a static | 0 | 688 | 57 |
+
+"Variable wanted" is mostly arguments of calls.  The scan does not take
+a call to want only values, since `name(v)` wants the variable and what
+is called is known only when the program runs.  If it did, most of that
+column would move to the first.
+
+It gives up where something between the two operations could assign or
+be resumed.  That is needed: Icon finds the value of an operand when
+the operation is done, so `x + (x := 5)` is 10, and
+
+    every write(a[2] + (1 to 2) + (a[2] +:= 100))
+
+writes 105 and 306.  The test written for the scan showed that gocon's
+translator had the second of these wrong (it wrote 206), which it had
+had since it was written; it had the rule for a later operand that
+assigns, and not for one that is resumed.
+
+`queens`, which subscripts lists in its inner loop, went from 1.83
+seconds to 1.46.  No other benchmark changed.
+
+### Expression frames that are not needed (December 2026)
+
+Could a scan find `mark ... unmark` pairs that bound nothing?  A pair
+can be replaced by `pop` if what is between cannot fail, cannot leave a
+generator and has no control in it.  Each `mark` was classed by what is
+between it and its `unmark`:
+
+- droppable: only what can neither fail nor generate
+- fail-only: something that can fail (a comparison, a subscript, `\x`),
+  but no call and no generator; the frame is there to catch the failure
+- other: a call, a generator or control
+
+Of the frames made as the programs ran:
+
+| Program | Frames made | Droppable | Fail-only | Other |
+|---------|------------:|----------:|----------:|------:|
+| queens | 194,467 | 0.0% | 36.5% | 63.4% |
+| concord | 393,874 | 1.4% | 1.3% | 97.2% |
+| rsg | 1,010,897 | 0.0% | 17.3% | 82.7% |
+| deal | 128,126 | 1.6% | 0.0% | 98.4% |
+| ipxref | 370,004 | 7.9% | 16.6% | 75.5% |
+| Jcon's translator | 41,829,466 | 4.5% | 3.0% | 92.5% |
+
+In the text of Jcon's translator, 411 of 8,338 pairs are droppable and
+1,104 are fail-only.
+
+So it was not done.  Frames are 4 to 6% of the time, and at most 8% of
+them could go.  Nearly every statement has a call in it.  The fail-only
+frames are the conditions of `if` and `while`; one operation that
+compares and branches could stand for such a frame and what is in it,
+but that too is a few percent at most, and it is the kind of combined
+instruction that makes a machine hard to read.
+
+How it was counted: the benchmarks had the inputs that Jcon gives them,
+not the larger ones of the timings.  A pair was counted droppable
+without regard to `&error`, which makes a failure of an error and so
+needs the frame; the scan would have to see that the program never
+mentions it.  The code that counted is not in the repository.
+
+### A machine without recursion (December 2026)
+
+Icon's interpreter resumes a function written in C by calling itself
+and unwinding its C stack.  The machine here does neither.  A
+procedure that suspends stays where it is, under a generator frame; a
+function that generates is a function that gives its next result (by
+way of `iter.Pull`, or written so); and what must be undone when the
+program backs up (`&pos` after `tab`, a reversible assignment, the
+subject of a scan) is a generator frame that undoes it and fails.  The
+copying of part of the stack above each generator frame is as in Icon.
+Scanning kept Icon's rule, which the tests needed: a scan is left when
+its frames are removed and when its procedure returns, fails or
+suspends, and entered again when the procedure is resumed
+(`internal/interp/scan.go`).
+
+## The run-time system
+
+### Collecting a co-expression needs more than a cleanup (December 2026)
+
+A co-expression that is dropped before its last result is a goroutine
+that waits, which Go does not collect.  A cleanup on a handle
+(`runtime.AddCleanup`) finds that it was dropped, and the program then
+ends it.  That alone did not bound memory: Go collects when the heap
+has grown, and 300,000 waiting goroutines are little heap and much
+stack, so no collection came.  The run-time system asks for one when
+the goroutines of co-expressions have doubled.  A program that makes
+900,000 co-expressions and takes two results of each then used 71 MB,
+where it had used 3 GB.
