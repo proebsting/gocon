@@ -250,16 +250,21 @@ var builtins = map[string]builtin{
 	"entab":    {"rt.Entab", kOne, -1, ""},
 	"detab":    {"rt.Detab", kOne, -1, ""},
 
-	"open":   {"rt.Open", kMaybe, 2, ""},
-	"close":  {"rt.Close", kOne, 1, ""},
-	"flush":  {"rt.Flush", kOne, 1, ""},
-	"reads":  {"rt.Reads", kMaybe, 2, ""},
-	"seek":   {"rt.Seek", kMaybe, 2, ""},
-	"where":  {"rt.Where", kMaybe, 1, ""},
-	"remove": {"rt.Remove", kMaybe, 1, ""},
-	"rename": {"rt.Rename", kMaybe, 2, ""},
-	"getenv": {"rt.Getenv", kMaybe, 1, ""},
-	"exit":   {"rt.Exit", kOne, 1, ""},
+	"open":     {"rt.Open", kMaybe, 2, ""},
+	"close":    {"rt.Close", kOne, 1, ""},
+	"flush":    {"rt.Flush", kOne, 1, ""},
+	"reads":    {"rt.Reads", kMaybe, 2, ""},
+	"seek":     {"rt.Seek", kMaybe, 2, ""},
+	"where":    {"rt.Where", kMaybe, 1, ""},
+	"remove":   {"rt.Remove", kMaybe, 1, ""},
+	"rename":   {"rt.Rename", kMaybe, 2, ""},
+	"getenv":   {"rt.Getenv", kMaybe, 1, ""},
+	"chdir":    {"rt.Chdir", kMaybe, 1, ""},
+	"loadfunc": {"rt.Loadfunc", kOne, 2, ""},
+	"getch":    {"rt.Getch", kMaybe, 0, ""},
+	"getche":   {"rt.Getche", kMaybe, 0, ""},
+	"kbhit":    {"rt.Kbhit", kMaybe, 0, ""},
+	"exit":     {"rt.Exit", kOne, 1, ""},
 
 	"system":     {"rt.System", kOne, 1, ""},
 	"name":       {"rt.Name", kOne, 1, ""},
@@ -1143,7 +1148,7 @@ func (g *gen) comment(n *ast.Node) {
 		return
 	}
 	g.commented[ln] = true
-	g.lines = append(g.lines, "// "+strings.TrimSpace(src[ln-1]))
+	g.lines = append(g.lines, "// "+strings.ToValidUTF8(strings.TrimSpace(src[ln-1]), "?"))
 }
 
 // ---- procedures
@@ -1298,14 +1303,15 @@ func (g *gen) procedure(p *proc) string {
 	if g.usesFrames {
 		fmt.Fprintf(&b, "frame_ := rt.Enter(%s)\ndefer frame_.Leave()\n", g.frameArgs)
 	}
-	for _, l := range g.lines {
+	lines, ends := tidy(g.lines)
+	for _, l := range lines {
 		b.WriteString(l)
 		b.WriteString("\n")
 	}
 	if p.generator {
 		b.WriteString("}\n}\n")
 	} else {
-		if !g.term {
+		if !ends {
 			b.WriteString("return nil, false\n")
 		}
 		b.WriteString("}\n")
@@ -1434,7 +1440,7 @@ func (g *gen) kind1(n *ast.Node) kind {
 		switch n.Name {
 		case "fail":
 			return kNone
-		case "features", "collections", "regions", "storage", "errornumber", "errortext", "errorvalue":
+		case "features", "collections", "regions", "storage", "allocated", "errornumber", "errortext", "errorvalue":
 			return kMulti
 		}
 	case "RepAlt":
@@ -1805,7 +1811,8 @@ func realLiteral(n *ast.Node) string {
 // nilable returns the Go expression s in a form that can be compared
 // with nil: Go refuses that of a literal.
 func nilable(s string) string {
-	if s == "nil" || strings.ContainsAny(s[:1], `"-0123456789`) {
+	if s == "nil" || strings.ContainsAny(s[:1], `"-0123456789`) ||
+		strings.HasPrefix(s, "rt.") && !strings.Contains(s, "(") { // a keyword, which may have a Go type
 		return "rt.V(" + s + ")"
 	}
 	return s
@@ -1988,7 +1995,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		case "fail":
 		case "features":
 			g.rangeOver(n, "rt.Features()", k)
-		case "collections", "regions", "storage":
+		case "collections", "regions", "storage", "allocated":
 			g.rangeOver(n, "rt."+strings.ToUpper(n.Name[:1])+n.Name[1:]+"()", k)
 		case "errornumber", "errortext", "errorvalue":
 			g.rangeOver(n, "rt.Error"+strings.ToUpper(n.Name[5:6])+n.Name[6:]+"()", k)

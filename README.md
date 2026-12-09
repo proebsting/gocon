@@ -56,9 +56,9 @@ An early slice, to try the design on real output.  It translates:
   `write`, `writes`
 
 Anything else stops the translation with a message that says what is
-not yet supported and where.  What is missing: tracing (`&trace` can be
-assigned, but does nothing), the traceback of a run-time error,
-`loadfunc`, and the keyboard and storage-region functions and keywords.
+not yet supported and where.  What is missing: graphics, tracing
+(`&trace` can be assigned, but does nothing), the traceback of a
+run-time error, and `loadfunc` (a call of it is a run-time error).
 
 Error conversion (`&error`, `&errornumber`, `&errortext`, `&errorvalue`,
 `errorclear`) is there for a program that mentions `&error`.  In such a
@@ -72,6 +72,12 @@ Icon 9's output where Jcon's expected output differs from it
 (`s[3+:-8]`).  Of Jcon's other test programs, the 21 that translate and
 that Icon 9 runs give the output that Icon 9 gives, but for what depends
 on the machine and for `tracing`.
+
+Of the 275 programs of the Icon program library that use no graphics
+(`ipl/progs`), 273 translate, with the library procedures they link, to
+Go that compiles and that `go vet` passes; the other two link a file
+that the build of Icon makes from C.  `test/library` does this.  None
+of them has been run.
 
 Where it differs from Icon 9 on purpose: the elements of a table or set
 come in the order in which they were inserted, so `?x` on a table or

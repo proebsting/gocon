@@ -1,0 +1,33 @@
+#!/bin/sh
+#
+#  test/library dir -- translate the programs of the Icon program library
+#
+#  dir is a copy of the Icon distribution (github.com/gtownsend/icon).
+#  Each program of its ipl/progs is translated, with what it links from
+#  ipl/procs, and the Go is compiled and vetted.  Nothing of the library
+#  is run.  A line is written for each program that fails, and a count.
+
+[ -d "$1/ipl/progs" ] || { echo "usage: test/library icon-distribution" >&2; exit 2; }
+I=$(cd "$1/ipl" && pwd)
+cd "$(dirname "$0")/.." || exit 1
+B=_library
+rm -rf $B
+mkdir -p $B
+go build -o $B/gocon ./cmd/gocon || exit 1
+export IPATH="$I/procs" LPATH="$I/incl"
+
+one() {
+    b=$(basename $1 .icn)
+    d=$B/$b
+    mkdir -p $d
+    m=$($B/gocon -o $d/main.go $1 2>&1 | head -1)
+    [ -z "$m" ] && m=$(go build -o /dev/null ./$d 2>&1 | grep -v '^#' | head -1)
+    [ -z "$m" ] && m=$(go vet ./$d 2>&1 | grep -v '^#' | head -1)
+    if [ -n "$m" ]; then echo "$b: $m"; else echo "$b: ok"; fi
+}
+
+for f in $I/progs/*.icn; do
+    one $f
+done >$B/results
+grep -v ': ok$' $B/results
+echo "$(grep -c ': ok$' $B/results) of $(grep -c . $B/results) programs translate and compile"

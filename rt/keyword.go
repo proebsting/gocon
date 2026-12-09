@@ -171,3 +171,29 @@ func Delay(i V) V {
 	time.Sleep(time.Duration(toInt(i)) * time.Millisecond)
 	return nil
 }
+
+// Allocated is &allocated: the storage allocated since the program
+// began, all of it counted as blocks.
+func Allocated() iter.Seq[V] {
+	return func(yield func(V) bool) {
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		_ = yield(int(m.TotalAlloc)) && yield(0) && yield(0) && yield(int(m.TotalAlloc))
+	}
+}
+
+// Chdir is chdir(s), which fails if the directory cannot be made the
+// current one.
+func Chdir(s V) (V, bool) {
+	if os.Chdir(toStr(s)) != nil {
+		return nil, false
+	}
+	return nil, true
+}
+
+// Loadfunc is loadfunc(library, name).  A function cannot be loaded into
+// a Go program as it runs.
+func Loadfunc(library, name V) V {
+	fail(216, "external function not found", name)
+	return nil
+}

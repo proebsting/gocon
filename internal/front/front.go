@@ -144,7 +144,9 @@ func resolve(f *ast.File) {
 	}
 	var walk func(n *ast.Node)
 	walk = func(n *ast.Node) {
-		if n.Type == "Ident" && n.Sem != nil && n.Sem.Scope == "undeclared" && kinds[n.Name] != "" {
+		if n.Type == "Ident" && n.Sem != nil && kinds[n.Name] != "" &&
+			(n.Sem.Scope == "undeclared" || n.Sem.Scope == "global") {
+			// (a file may declare global what another file makes a procedure)
 			n.Sem.Scope, n.Sem.GlobalKind = "global", kinds[n.Name]
 		}
 		for _, c := range n.Children() {

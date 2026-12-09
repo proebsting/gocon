@@ -1447,8 +1447,6 @@ func do_reserveds(str rt.V) (rt.V, bool) {
 		}
 	}
 	return nil, false
-	// fail
-	return nil, false
 }
 
 // procedure do_ops()
@@ -4291,8 +4289,6 @@ func lex_quoted(delim, getline rt.V) (rt.V, bool) {
 			// runerr(500, lex_lineno)
 			rt.Runerr(500, lex_lineno)
 		}
-		// runerr(500, lex_lineno)
-		rt.Runerr(500, lex_lineno)
 	}
 	// fail
 	return nil, false
@@ -21943,7 +21939,6 @@ func u_emit(i rt.V) (rt.V, bool) {
 		scan2.End()
 		return s, true
 	}
-	return nil, false
 }
 
 // procedure u_reset_coord()
