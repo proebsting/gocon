@@ -117,10 +117,11 @@ func Diff(a, b V) V {
 
 // csets returns the operands of a cset operator as csets.
 func csets(a, b V) (Cset, Cset) {
-	for _, v := range []V{a, b} {
-		if !isStr(v) {
-			fail(120, "two csets or two sets expected", v)
-		}
+	if !isStr(a) {
+		fail(120, "two csets or two sets expected", a)
+	}
+	if !isStr(b) {
+		fail(120, "two csets or two sets expected", b)
 	}
 	return toCset(a), toCset(b)
 }

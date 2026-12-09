@@ -119,8 +119,54 @@ func RevAssign(target, v V) iter.Seq[V] {
 // not undone if the second fails, as in Icon 9.
 func Swap(a, b V) bool {
 	x, y := toVar(a), toVar(b)
+	if swapParts(x, y) {
+		return true
+	}
 	old := x.Get()
 	return x.Set(y.Get()) && y.Set(old)
+}
+
+// swapParts does x :=: y where they are parts of one string variable
+// that do not overlap, as in "s[i] :=: s[j]".  The two assignments would
+// each make a new string, and this makes one.  It also puts the second
+// part where the first assignment leaves it, if the parts differ in
+// length, as Icon 9 does.
+func swapParts(x, y Var) bool {
+	s, ok1 := x.(*substr)
+	t, ok2 := y.(*substr)
+	if !ok1 || !ok2 || s.i < t.j && t.i < s.j {
+		return false
+	}
+	p, ok1 := s.base.(ref)
+	q, ok2 := t.base.(ref)
+	if !ok1 || !ok2 || p.p != q.p || p.p.k != kStr || s.j > p.p.n || t.j > p.p.n {
+		return false
+	}
+	a, b := s, t // in the order in which they are in the string
+	if b.i < a.i {
+		a, b = b, a
+	}
+	str := p.p.str()
+	first, second := str[a.i:a.j], str[b.i:b.j]
+	if len(first) == len(second) {
+		// nothing moves but the two parts
+		out := []byte(str)
+		copy(out[a.i:], second)
+		copy(out[b.i:], first)
+		*p.p = Str(string(out))
+		return true
+	}
+	out := make([]byte, 0, len(str))
+	out = append(out, str[:a.i]...)
+	out = append(out, second...)
+	out = append(out, str[a.j:b.i]...)
+	out = append(out, first...)
+	out = append(out, str[b.j:]...)
+	*p.p = Str(string(out))
+	// each now covers what it was given
+	b.i += len(second) - len(first)
+	a.j, b.j = a.i+len(second), b.i+len(first)
+	return true
 }
 
 // RevSwap is "x <-> y" where it may be resumed.  If it is, both

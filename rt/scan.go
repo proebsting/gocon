@@ -310,17 +310,7 @@ func Map(s1, s2, s3 V) V {
 	if len(from) != len(to) {
 		fail(208, "second and third arguments to map of unequal length", s2)
 	}
-	// The table of the last map is kept: a program tends to repeat one.
-	if from != mapFrom || to != mapTo || !mapMade {
-		for i := range mapTable {
-			mapTable[i] = byte(i)
-		}
-		for i := 0; i < len(from); i++ {
-			mapTable[from[i]] = to[i]
-		}
-		mapFrom, mapTo, mapMade = from, to, true
-	}
-	table := &mapTable
+	table := mapTable(from, to)
 	out := make([]byte, len(str))
 	for i := 0; i < len(str); i++ {
 		out[i] = table[str[i]]
@@ -373,8 +363,34 @@ var chars = func() string {
 	return string(b[:])
 }()
 
+// A mapping is the table of a map: what each character becomes.
+type mapping struct {
+	from, to string
+	made     bool
+	table    [256]byte
+}
+
+// mappings has the tables of the last few maps: a program tends to
+// repeat the ones it does.
 var (
-	mapFrom, mapTo string
-	mapTable       [256]byte
-	mapMade        bool
+	mappings [8]mapping
+	mapNext  int
 )
+
+func mapTable(from, to string) *[256]byte {
+	for i := range mappings {
+		if m := &mappings[i]; m.made && m.from == from && m.to == to {
+			return &m.table
+		}
+	}
+	m := &mappings[mapNext]
+	mapNext = (mapNext + 1) % len(mappings)
+	m.from, m.to, m.made = from, to, true
+	for i := range m.table {
+		m.table[i] = byte(i)
+	}
+	for i := 0; i < len(from); i++ {
+		m.table[from[i]] = to[i]
+	}
+	return &m.table
+}

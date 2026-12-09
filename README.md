@@ -256,7 +256,7 @@ on an Apple M1 Pro, with Go 1.27:
 |         | gocon | icont | jcont |
 |---------|------:|------:|------:|
 | concord |  0.12 |  0.31 |  0.70 |
-| deal    |  1.79 |  1.14 |  1.28 |
+| deal    |  1.19 |  1.15 |  1.29 |
 | ipxref  |  0.33 |  5.01 |  1.64 |
 | queens  |  0.45 |  0.95 |  0.87 |
 | rsg     |  0.53 |  0.97 |  0.91 |
@@ -284,10 +284,14 @@ exceptions:
 Package `unsafe` is needed for the first two, in `rt/value.go` and
 `rt/cat.go` and nowhere else.
 
-What is left: deal, whose shuffle assigns to `s[i]`, which makes a new
-string each time; and the calling convention of generators
+- `s[i] :=: s[j]` makes one new string, where the two assignments it
+  stands for would each make one, and the tables of the last few calls
+  of `map` are kept.  Those two are most of what deal does.
+
+What is left is the calling convention of generators
 (`expt/callshape`), which costs a closure for each call of a procedure
-that suspends.
+that suspends, and what the translator does not know: it takes every
+variable to be of any type.
 
 ## Layout
 
@@ -305,6 +309,10 @@ that suspends.
 
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the
 sources in `../jcon/tran`.
+
+## Release notes
+
+`RELEASE-NOTES.md` says what each version has and lacks.
 
 ## Licence
 

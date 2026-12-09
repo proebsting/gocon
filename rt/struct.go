@@ -299,7 +299,7 @@ func IndexOf(x, i V) (V, bool) {
 			return Null, false
 		}
 		if isVar {
-			return varV(&substr{base, k, k + 1}), true
+			return substrV(base, k, k+1), true
 		}
 		return Str(s[k : k+1]), true
 	}
@@ -365,7 +365,7 @@ func sectionOf(x V, sp spanner) (V, bool) {
 	if !ok {
 		return Null, false
 	}
-	return varV(&substr{base, lo, hi}), true
+	return substrV(base, lo, hi), true
 }
 
 // Section is the value of x[i:j], and SectionLen that of x[i+:k].  The
@@ -497,7 +497,7 @@ func BangOf(x V) iter.Seq[V] {
 			// The string is read again each time: an assignment
 			// to an element may have changed its length.
 			for i := 0; i < len(toStr(base.Get())); i++ {
-				if !yield(varV(&substr{base, i, i + 1})) {
+				if !yield(substrV(base, i, i+1)) {
 					return
 				}
 			}

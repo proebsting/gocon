@@ -75,6 +75,15 @@ func coexpV(c *Coexp) V { return V{p: unsafe.Pointer(c), k: kCoexp} }
 func fileV(f *File) V   { return V{p: unsafe.Pointer(f), k: kFile} }
 func varV(x Var) V      { return V{p: unsafe.Pointer(&x), k: kVar} }
 
+// substrV is the variable that is the bytes [i, j) of the string
+// variable base.  The substr holds the interface that the V points to, so
+// that the two are one allocation.
+func substrV(base Var, i, j int) V {
+	s := &substr{base: base, i: i, j: j}
+	s.self = s
+	return V{p: unsafe.Pointer(&s.self), k: kVar}
+}
+
 // val returns v as the Go value that its kind has: nil, an int, a
 // float64, a string, a Big, a Cset, a pointer to a structure, or a Var.
 // It is for code that tells the kinds apart with a type switch, where

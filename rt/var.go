@@ -89,6 +89,7 @@ func (e field) Set(v V) bool { e.r.f[e.i] = v; return true }
 // A substring of a string variable.  Assigning to it changes the
 // variable, and the substring then covers what was assigned.
 type substr struct {
+	self Var // itself: see substrV
 	base Var
 	i, j int // the bytes [i, j) of the base
 }

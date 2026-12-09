@@ -75,7 +75,7 @@ func RandOf(x V) (V, bool) {
 		}
 		k := pick(len(s))
 		if isVar {
-			return varV(&substr{base, k, k + 1}), true
+			return substrV(base, k, k+1), true
 		}
 		return Str(s[k : k+1]), true
 	}
