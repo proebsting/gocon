@@ -1,8 +1,16 @@
-// Package front gets the decorated syntax tree of an Icon source file
-// from Jcon's translator, jtran.  That is an Icon program, and this
-// module has it as gocon translated it (package jtran): it is run as a
-// process of its own, since an Icon program has global state and ends by
-// leaving.  If $JCONT is set, that jcont is run instead ("jcont -A").
+// Package front gets the decorated syntax tree of an Icon source file,
+// or its ucode, from Jcon's translator, jtran.  That is an Icon program,
+// and this module has it as gocon translated it (package jtran).  It is
+// run inside this process, with the source file and what it writes in
+// memory (rt.Embed).
+//
+// It need not be: if $JTRAN is set, that is a command to run as the
+// translator, and if $JCONT is set, that jcont is run for a tree
+// ("jcont -A").  The translator is then a process of its own, given a
+// copy of the source file in a directory of its own.  That is what makes
+// it possible to have this module with no translator in it, or with
+// one that is wrong, and make the translator again (see
+// internal/jtran/regen).
 package front
 
 import (
@@ -14,6 +22,7 @@ import (
 
 	"gocon/internal/ast"
 	"gocon/internal/jtran"
+	"gocon/rt"
 )
 
 // A process that has runJtran in its environment is jtran.  It is this
@@ -28,33 +37,75 @@ func init() {
 	}
 }
 
-// translate returns the command that writes the tree of the file base of
-// its directory as out.
-func translate(base, out string) (*exec.Cmd, error) {
-	if jcont := os.Getenv("JCONT"); jcont != "" {
-		return exec.Command(jcont, "-s", "-A", base), nil
-	}
-	return jtranCommand("preproc", base, ":", "yylex", ":", "parse", ":", "ast_sem", ":",
-		"ast_json", "-pretty", "-out:"+out)
-}
+// translated has the translator do phases on the source file at path,
+// whose text is src, and returns the files it wrote, by name.  The file
+// is known to the translator by the last part of its path, and that is
+// the first argument of the first phase.
+func translated(path string, src []byte, phases ...string) (map[string][]byte, error) {
+	base := filepath.Base(path)
+	args := append([]string{"preproc", base, ":", "yylex", ":", "parse", ":", "ast_sem", ":"}, phases...)
 
-// jtranCommand returns the command that runs jtran with args: this
-// program again, which init then makes the translator.  If $JTRAN is
-// set, it is the command to run instead, and words after the first are
-// arguments that go before args: "goconx /dir/jtran.u1" has the
-// interpreter run the translator's ucode, which internal/jtran also
-// has.
-func jtranCommand(args ...string) (*exec.Cmd, error) {
-	if words := strings.Fields(os.Getenv("JTRAN")); len(words) > 0 {
-		return exec.Command(words[0], append(words[1:], args...)...), nil
+	// The translator does not see the directory of the source file, so
+	// $include must be told where the files are: the current directory
+	// and that of the source.
+	here, _ := os.Getwd()
+	there, _ := filepath.Abs(filepath.Dir(path))
+	dirs := append([]string{here, there}, strings.FieldsFunc(os.Getenv("LPATH"), func(r rune) bool { return r == ' ' || r == ':' })...)
+	lpath := strings.Join(dirs, ":")
+
+	words := strings.Fields(os.Getenv("JTRAN"))
+	if jcont := os.Getenv("JCONT"); jcont != "" && phases[0] == "ast_json" {
+		words, args = []string{jcont, "-s", "-A"}, []string{base}
 	}
-	self, err := os.Executable()
+	if len(words) == 0 {
+		// inside this process
+		files := map[string][]byte{base: src}
+		defer setenv("LPATH", lpath)()
+		defer setenv("PATHSEP", ":")()
+		status, said := rt.Embed(jtran.Main, args, files)
+		if status != 0 {
+			return nil, fmt.Errorf("%s", strings.TrimSpace(string(said)))
+		}
+		return files, nil
+	}
+
+	// as a process, in a directory of its own
+	dir, err := os.MkdirTemp("", "gocon")
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(self, args...)
-	cmd.Env = append(os.Environ(), runJtran+"=1")
-	return cmd, nil
+	defer os.RemoveAll(dir)
+	if err := os.WriteFile(filepath.Join(dir, base), src, 0o644); err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(words[0], append(words[1:], args...)...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "PATHSEP=:", "LPATH="+lpath)
+	if said, err := cmd.CombinedOutput(); err != nil {
+		return nil, fmt.Errorf("%s", strings.TrimSpace(string(said)))
+	}
+	files := map[string][]byte{}
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if data, err := os.ReadFile(filepath.Join(dir, e.Name())); err == nil {
+			files[e.Name()] = data
+		}
+	}
+	return files, nil
+}
+
+// setenv sets a variable of the environment, and returns what puts it
+// back as it was.
+func setenv(name, value string) (restore func()) {
+	old, was := os.LookupEnv(name)
+	os.Setenv(name, value)
+	return func() {
+		if was {
+			os.Setenv(name, old)
+		} else {
+			os.Unsetenv(name)
+		}
+	}
 }
 
 // Tree returns the tree of the program whose main file is at path, and
@@ -210,38 +261,14 @@ func treeOf(path string) (*ast.File, []byte, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	// The tree is written beside the source file, so the translator is
-	// given a copy in a directory of its own.
-	dir, err := os.MkdirTemp("", "gocon")
+	out := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)) + ".json"
+	files, err := translated(path, src, "ast_json", "-pretty", "-out:"+out)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer os.RemoveAll(dir)
-	base := filepath.Base(path)
-	if err := os.WriteFile(filepath.Join(dir, base), src, 0o644); err != nil {
-		return nil, nil, err
-	}
-	out := strings.TrimSuffix(base, filepath.Ext(base)) + ".json"
-	cmd, err := translate(base, out)
-	if err != nil {
-		return nil, nil, err
-	}
-	cmd.Dir = dir
-	// It runs in a directory of its own, so $include must be told where
-	// the files are: the current directory and that of the source.
-	here, _ := os.Getwd()
-	there, _ := filepath.Abs(filepath.Dir(path))
-	paths := append([]string{here, there}, strings.FieldsFunc(os.Getenv("LPATH"), func(r rune) bool { return r == ' ' || r == ':' })...)
-	if cmd.Env == nil {
-		cmd.Env = os.Environ()
-	}
-	cmd.Env = append(cmd.Env, "PATHSEP=:", "LPATH="+strings.Join(paths, ":"))
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return nil, nil, fmt.Errorf("%s", strings.TrimSpace(string(out)))
-	}
-	data, err := os.ReadFile(filepath.Join(dir, out))
-	if err != nil {
-		return nil, nil, err
+	data, ok := files[out]
+	if !ok {
+		return nil, nil, fmt.Errorf("%s: the translator wrote no tree", path)
 	}
 	f, err := ast.Parse(data)
 	if err != nil {

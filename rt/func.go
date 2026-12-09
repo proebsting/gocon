@@ -216,8 +216,12 @@ func Seq(i, j V) iter.Seq[V] {
 
 // Args returns the list of the program's arguments, for main.
 func Args() V {
-	args := make([]V, 0, len(os.Args))
-	for _, a := range os.Args[1:] {
+	given := os.Args[1:]
+	if embedded != nil {
+		given = embedded.args
+	}
+	args := make([]V, 0, len(given))
+	for _, a := range given {
 		args = append(args, Str(a))
 	}
 	return NewList(args...)

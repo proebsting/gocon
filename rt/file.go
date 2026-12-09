@@ -35,11 +35,11 @@ var (
 	Errout = fileV(errout)
 )
 
-// files has the files that are open for writing, to flush at the end.
-var files = map[*File]bool{output: true}
+// openFiles has the files that are open for writing, to flush at the end.
+var openFiles = map[*File]bool{output: true}
 
 func flushAll() {
-	for f := range files {
+	for f := range openFiles {
 		f.w.Flush()
 	}
 }
@@ -115,6 +115,12 @@ func Open(name, mode V) (V, bool) {
 		}
 		return f, ok
 	}
+	if Memory != nil {
+		if f, ok := openMemory(path, read, write, appending); ok {
+			f.untranslated = untranslated
+			return fileV(f), true
+		}
+	}
 	flag := os.O_RDONLY
 	switch {
 	case read && write:
@@ -146,7 +152,7 @@ func Open(name, mode V) (V, bool) {
 	}
 	if write {
 		f.w = bufio.NewWriter(file)
-		files[f] = true
+		openFiles[f] = true
 	}
 	return fileV(f), true
 }
@@ -157,7 +163,7 @@ func Close(x V) V {
 	if !f.closed {
 		if f.w != nil {
 			f.w.Flush()
-			delete(files, f)
+			delete(openFiles, f)
 		}
 		f.closed = true
 		if f.cmd != nil {
@@ -172,7 +178,9 @@ func Close(x V) V {
 			}
 			return Int(0)
 		}
-		f.f.Close()
+		if f.f != nil {
+			f.f.Close()
+		}
 	}
 	return x
 }
@@ -277,6 +285,9 @@ func Seek(x, i V) (V, bool) {
 	if !i.IsNull() {
 		pos = toInt(i)
 	}
+	if f.f == nil {
+		return Null, false // a file in memory
+	}
 	if f.w != nil {
 		f.w.Flush()
 	}
@@ -303,7 +314,7 @@ func Seek(x, i V) (V, bool) {
 // Where is where(f): the position of f.
 func Where(x V) (V, bool) {
 	f := toFile(x, Null)
-	if f.closed || f.cmd != nil {
+	if f.closed || f.cmd != nil || f.f == nil {
 		return Null, false
 	}
 	if f.w != nil {
@@ -320,7 +331,16 @@ func Where(x V) (V, bool) {
 }
 
 // Remove is remove(s) and Rename is rename(s1, s2).
-func Remove(name V) (V, bool) { return Null, os.Remove(toStr(name)) == nil }
+func Remove(name V) (V, bool) {
+	if _, ok := Memory[toStr(name)]; ok {
+		delete(Memory, toStr(name))
+		return Null, true
+	}
+	if Memory != nil {
+		return Null, false // nothing on disk is changed while files are in memory
+	}
+	return Null, os.Remove(toStr(name)) == nil
+}
 func Rename(from, to V) (V, bool) {
 	return Null, os.Rename(toStr(from), toStr(to)) == nil
 }
@@ -340,6 +360,9 @@ func Exit(status V) V {
 	code := 0
 	if !status.IsNull() {
 		code = toInt(status)
+	}
+	if embedded != nil {
+		leave(code)
 	}
 	os.Exit(code)
 	return Null
@@ -390,6 +413,9 @@ func Stop(args ...V) V {
 	flushAll()
 	put(errout, args, "\n")
 	flushAll()
+	if embedded != nil {
+		leave(1)
+	}
 	os.Exit(1)
 	return Null
 }
@@ -435,7 +461,7 @@ func openPipe(command string, write bool) (V, bool) {
 		return Null, false
 	}
 	if write {
-		files[f] = true
+		openFiles[f] = true
 	}
 	return fileV(f), true
 }

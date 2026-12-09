@@ -61,6 +61,12 @@ It carries only what it uses: the 5,500 lines that parse and analyze a
 program and write it as a tree or as ucode, and not what makes the
 bytecode of the Java virtual machine.
 
+The translator runs inside the process of the command that wants a file
+translated: the source file is handed to it, and the tree or the ucode
+taken from it, in memory, with no file written and no other process.
+(It can still be a process of its own, which is how it is made again:
+see `JTRAN` below.)
+
 There is also an interpreter, `goconx`, which runs an Icon program at
 once, on the same run-time system: see "The interpreter, goconx".
 
@@ -108,7 +114,7 @@ says what and where:
 |----------------------|--------------|
 | `IPATH`, `LPATH` | where `link` looks for files |
 | `JCONT` | a `jcont` command of Jcon to run for the syntax tree, in place of gocon's own copy of the translator |
-| `JTRAN` | a command to run as the translator in place of gocon's own copy, as `/dir/goconx /dir/jtran.u1` (see `internal/jtran/regen`) |
+| `JTRAN` | a command to run as the translator, as a process of its own, in place of the copy inside the command: as `/dir/goconx /dir/jtran.u1` (see `internal/jtran/regen`) |
 | `GOCON_CPUPROFILE` | for a translated program: a file to write a CPU profile to (`go tool pprof`) |
 | `GOGC` | for a translated program: Go's garbage collection target; if it is not set, the run-time system uses 400 |
 

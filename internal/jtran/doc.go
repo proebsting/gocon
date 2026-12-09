@@ -14,6 +14,7 @@
 // ("goconx jtran.u1 ..."), and nothing else here uses them: they are a
 // second way to have the translator when jtran.go is to be made again.
 //
-// Main runs the program with the arguments of the process, as an Icon
-// program is run, so package front runs it as a process of its own.
+// Main runs the program, as the main of an Icon program does.  Package
+// front runs it inside the process that wants a file translated
+// (rt.Embed), or, if it is told to, as a process of its own.
 package jtran

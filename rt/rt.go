@@ -55,8 +55,13 @@ func fail(num int, msg string, v V) {
 	panic(&Error{Num: num, Msg: msg, Val: v, HasVal: true})
 }
 
-// Run runs the main procedure of a program and ends the process.
+// Run runs the main procedure of a program, and what is to be done when
+// a program ends.
 func Run(main func()) {
+	if embedded != nil {
+		main() // inside a process that goes on after it: see Embed
+		return
+	}
 	// An Icon program makes many small strings that it soon drops, and
 	// Go's usual heap goal, twice what is live, has it collect too often.
 	if os.Getenv("GOGC") == "" {

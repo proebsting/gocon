@@ -85,35 +85,13 @@ func ucodeOf(path string) (UFile, error) {
 		u.U2, err = os.ReadFile(base + ".u2")
 		return u, err
 	}
-	// The translator runs in a directory of its own: see treeOf.
-	dir, err := os.MkdirTemp("", "gocon")
+	files, err := translated(path, src, "u_gen_File", "-out:out")
 	if err != nil {
 		return u, err
 	}
-	defer os.RemoveAll(dir)
-	base := filepath.Base(path)
-	if err := os.WriteFile(filepath.Join(dir, base), src, 0o644); err != nil {
-		return u, err
+	u.U1, u.U2 = files["out.u1"], files["out.u2"]
+	if u.U1 == nil || u.U2 == nil {
+		return u, fmt.Errorf("%s: the translator wrote no ucode", path)
 	}
-	cmd, err := jtranCommand("preproc", base, ":", "yylex", ":", "parse", ":", "ast_sem", ":",
-		"u_gen_File", "-out:out")
-	if err != nil {
-		return u, err
-	}
-	cmd.Dir = dir
-	here, _ := os.Getwd()
-	there, _ := filepath.Abs(filepath.Dir(path))
-	paths := append([]string{here, there}, strings.FieldsFunc(os.Getenv("LPATH"), func(r rune) bool { return r == ' ' || r == ':' })...)
-	if cmd.Env == nil {
-		cmd.Env = os.Environ()
-	}
-	cmd.Env = append(cmd.Env, "PATHSEP=:", "LPATH="+strings.Join(paths, ":"))
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return u, fmt.Errorf("%s", strings.TrimSpace(string(out)))
-	}
-	if u.U1, err = os.ReadFile(filepath.Join(dir, "out.u1")); err != nil {
-		return u, err
-	}
-	u.U2, err = os.ReadFile(filepath.Join(dir, "out.u2"))
-	return u, err
+	return u, nil
 }
