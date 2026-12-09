@@ -166,7 +166,11 @@ func (m *machine) exec() (done bool) {
 				m.fail()
 			}
 		case opBang:
-			m.generate(rt.BangOf(m.stack[n-1]), 2)
+			if next := rt.BangStep(m.stack[n-1]); next != nil {
+				m.step(next, 2)
+			} else {
+				m.generate(rt.BangOf(m.stack[n-1]), 2)
+			}
 		case opTabmat: // =s, which puts &pos back if it is resumed
 			pos := rt.Pos
 			if v, ok := rt.TabMatch(rt.Deref(m.stack[n-1])); ok {

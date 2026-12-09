@@ -64,7 +64,8 @@ type machine struct {
 type frame struct {
 	rt.Frame // what display shows of it
 	proc     *procedure
-	vars     []rt.V // the parameters, and then the locals that are not static
+	vars     []rt.V  // the parameters, and then the locals that are not static
+	few      [6]rt.V // where they are, if they are no more than this
 
 	// what the caller goes on with
 	caller   *frame
@@ -108,7 +109,7 @@ type exprFrame struct {
 const (
 	gExpr   = iota // an expression that esusp left: what is inside it is resumed
 	gProc          // a procedure that suspended goes on
-	gPull          // a sequence of rt gives its next result
+	gPull          // a sequence of rt, or a stepper, gives its next result
 	gTo            // i to j by k counts on
 	gPos           // &pos is put back, and what is before is resumed
 	gAssign        // a variable is given back its value
@@ -130,7 +131,7 @@ type genFrame struct {
 	line    int                 //
 	file    string              //
 	next    func() (rt.V, bool) // gPull
-	stop    func()              //
+	stop    func()              // (nil for a stepper)
 	i, j, k int                 // gTo: the last result, the limit and the step; gPos: &pos
 	v, x    rt.V                // gAssign: the value, and the variable
 }
@@ -181,7 +182,9 @@ func (m *machine) cut(n int) {
 	for i := len(m.gfs) - 1; i >= n; i-- {
 		switch g := &m.gfs[i]; g.kind {
 		case gPull:
-			g.stop()
+			if g.stop != nil {
+				g.stop()
+			}
 		case gBscan, gEscan:
 			m.unscan(g)
 		}
@@ -275,6 +278,19 @@ func (m *machine) generate(seq iter.Seq[rt.V], n int) {
 		return
 	}
 	m.suspend(genFrame{kind: gPull, next: next, stop: stop}, n)
+	m.push(v)
+}
+
+// step is generate for an operation whose results come from next, one
+// at a time.  The generator frame is the same, but nothing has to be
+// told to stop.
+func (m *machine) step(next func() (rt.V, bool), n int) {
+	v, ok := next()
+	if !ok {
+		m.fail()
+		return
+	}
+	m.suspend(genFrame{kind: gPull, next: next}, n)
 	m.push(v)
 }
 

@@ -3,6 +3,7 @@ package rt
 import (
 	"fmt"
 	"iter"
+	"strings"
 	"unsafe"
 )
 
@@ -74,16 +75,134 @@ func (p *Proc) Name() string { return p.name }
 // Results calls p.
 func (p *Proc) Results(args []V) iter.Seq[V] { return p.call(p.fit(args)) }
 
+// Arity returns the number of parameters of p, or -n if the n'th takes
+// all the arguments that are left.
+func (p *Proc) Arity() int { return p.arity }
+
 // generators has the functions that can have more than one result.
 var generators = map[string]bool{
 	"find": true, "upto": true, "bal": true, "key": true, "seq": true, "function": true,
 	"tab": true, "move": true,
 }
 
+// steppers has the functions whose results can be had one at a time
+// without a sequence: see Stepper.
+var steppers = map[string]func(args []V) func() (V, bool){"find": findStep, "upto": uptoStep}
+
+// What an interpreter asks of a Proc at each call is found once, and
+// kept in it.
+func (p *Proc) classify() {
+	p.classified = true
+	isFunc := funcs[p.name] == p
+	p.single = p.kind == "record constructor" || isFunc && !generators[p.name]
+	if isFunc {
+		p.stepper = steppers[p.name]
+	}
+}
+
 // Single reports whether p is known to have one result at most.  It is
 // so for a record constructor and for most functions.
 func (p *Proc) Single() bool {
-	return p.kind == "record constructor" || funcs[p.name] == p && !generators[p.name]
+	if !p.classified {
+		p.classify()
+	}
+	return p.single
+}
+
+// Stepper returns a function that gives the results of p(args...) one
+// at a time, and false after the last, or nil if p has none such.  It
+// is the sequence that Results gives, for one who would otherwise use
+// iter.Pull: that makes a coroutine of the sequence, and switches to it
+// for each result.  The functions that generate most often have one.
+// args must be as many as p has parameters.
+func (p *Proc) Stepper(args []V) func() (V, bool) {
+	if !p.classified {
+		p.classify()
+	}
+	if p.stepper == nil {
+		return nil
+	}
+	return p.stepper(args)
+}
+
+// findStep is Find, a result at a time.
+func findStep(a []V) func() (V, bool) {
+	sub := toStr(a[0])
+	s, lo, hi, ok := scanned(a[1:])
+	return func() (V, bool) {
+		if !ok || lo+len(sub) > hi {
+			return Null, false
+		}
+		k := strings.Index(s[lo:hi], sub)
+		if k < 0 {
+			ok = false
+			return Null, false
+		}
+		lo += k + 1
+		return Int(lo), true
+	}
+}
+
+// uptoStep is Upto, a result at a time.
+func uptoStep(a []V) func() (V, bool) {
+	set := toCset(a[0])
+	s, k, hi, ok := scanned(a[1:])
+	return func() (V, bool) {
+		for ; ok && k < hi; k++ {
+			if set.has(s[k]) {
+				k++
+				return Int(k), true
+			}
+		}
+		return Null, false
+	}
+}
+
+// BangStep is BangOf, a result at a time, for a list, a record or a
+// string; for anything else it returns nil.
+func BangStep(x V) func() (V, bool) {
+	var base Var
+	isVar := x.k == kVar
+	if isVar {
+		base = x.variable()
+		x = base.Get()
+	}
+	i := -1
+	switch x.k {
+	case kList:
+		l := x.list()
+		return func() (V, bool) {
+			if i++; i < len(l.e) {
+				return varV(listElem{l, i}), true
+			}
+			return Null, false
+		}
+	case kRecord:
+		r := x.rec()
+		return func() (V, bool) {
+			if i++; i < len(r.f) {
+				return varV(field{r, i}), true
+			}
+			return Null, false
+		}
+	case kStr:
+		if isVar { // (it is read again each time: see BangOf)
+			return func() (V, bool) {
+				if i++; i < len(toStr(base.Get())) {
+					return substrV(base, i, i+1), true
+				}
+				return Null, false
+			}
+		}
+		s := x.str()
+		return func() (V, bool) {
+			if i++; i < len(s) {
+				return Str(s[i : i+1]), true
+			}
+			return Null, false
+		}
+	}
+	return nil
 }
 
 // Function returns the function called name, if there is one.

@@ -20,6 +20,10 @@ type Proc struct {
 	arity int    // the number of parameters; -n if the n'th takes all the rest
 	call  func(args []V) iter.Seq[V]
 	impl  any // what an interpreter has for it: see NewProcOf
+
+	// what Single and Stepper found
+	classified, single bool
+	stepper            func(args []V) func() (V, bool)
 }
 
 // procs has the procedures of the program that proc(s) and a call of a

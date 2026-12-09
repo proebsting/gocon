@@ -38,7 +38,23 @@ func (m *machine) invoke(n int) {
 		return
 	}
 
-	// a function, or a record constructor
+	// A function, or a record constructor.  It is given as many arguments
+	// as it has parameters.  Those that the call lacks are null, and are
+	// put above the top of the stack, in room that the stack has, so
+	// that no slice is made for them: the stack itself stays as it is,
+	// for the traceback if the call is an error.
+	want := p.Arity()
+	if want < 0 {
+		want = max(n, -want-1)
+	}
+	if want > n {
+		for range want - n {
+			m.stack = append(m.stack, rt.Null)
+		}
+		m.stack = m.stack[:base+1+n]
+	}
+	args = m.stack[base+1 : base+1+want : base+1+want]
+
 	switch {
 	case p == m.p.tab || p == m.p.move: // which put &pos back if they are resumed
 		pos, arg := rt.Pos, rt.Null
@@ -56,7 +72,7 @@ func (m *machine) invoke(n int) {
 			m.fail()
 		}
 	case p.Single():
-		v, ok := first(p.Results(args[:n:n]))
+		v, ok := first(p.Results(args))
 		m.stack = m.stack[:base]
 		if ok {
 			m.push(v)
@@ -64,7 +80,13 @@ func (m *machine) invoke(n int) {
 			m.fail()
 		}
 	default:
-		m.generate(p.Results(slices.Clone(args)), n+1)
+		// (a copy of the arguments, since the stack will change under it)
+		args = slices.Clone(args)
+		if next := p.Stepper(args); next != nil {
+			m.step(next, n+1)
+		} else {
+			m.generate(p.Results(args), n+1)
+		}
 	}
 }
 
@@ -92,8 +114,15 @@ func (m *machine) nameOf(v rt.V) (string, bool) {
 // call begins a call of a procedure of the program.  The stack is cut
 // back to where the procedure was; its result will go there.
 func (m *machine) call(p *procedure, base int, args []rt.V) {
-	fr := &frame{proc: p, vars: make([]rt.V, p.nvars), caller: m.fr, ret: m.pc, efp: m.efp, gfp: m.gfp,
+	fr := &frame{proc: p, caller: m.fr, ret: m.pc, efp: m.efp, gfp: m.gfp,
 		line: m.line, file: m.file, base: base, nefs: len(m.efs), ngfs: len(m.gfs)}
+	// The variables are in the frame itself if they are few, so that a
+	// call is one allocation and not two.
+	if p.nvars <= len(fr.few) {
+		fr.vars = fr.few[:p.nvars]
+	} else {
+		fr.vars = make([]rt.V, p.nvars)
+	}
 	if p.varargs {
 		fixed := p.nparams - 1
 		copy(fr.vars[:fixed], args)

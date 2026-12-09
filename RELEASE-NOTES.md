@@ -79,7 +79,7 @@ the line and the traceback, as under Icon 9.
 It passes gocon's 21 tests, the same 59 of Jcon's 60, and 84 of the 89
 of Icon's suite; it reads and links the same 273 programs of the Icon
 program library; and Jcon's translator, run by it on its own source,
-writes the same syntax tree as under Icon 9.  It takes from 0.8 to 4.6
+writes the same syntax tree as under Icon 9.  It takes from 0.5 to 2.7
 times the CPU time of Icon 9's interpreter on Jcon's benchmarks.
 
 ### Speed

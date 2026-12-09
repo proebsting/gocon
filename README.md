@@ -460,13 +460,13 @@ of the table under Speed, as made larger there, but one run of each:
 
 | Program | icont | goconx | gocon | goconx / icont | goconx / gocon |
 |---------|------:|-------:|------:|---------------:|---------------:|
-| concord | 0.32 | 1.48 | 0.12 | 4.6 | 12 |
-| deal | 1.14 | 2.68 | 1.18 | 2.4 | 2.3 |
-| ipxref | 5.02 | 4.05 | 0.33 | 0.8 | 12 |
-| queens | 0.95 | 1.85 | 0.45 | 1.9 | 4.1 |
-| rsg | 0.97 | 2.37 | 0.52 | 2.4 | 4.6 |
-| tgrlink | 0.13 | 0.22 | 0.05 | 1.7 | 4 |
-| geddump | 0.11 | 0.27 | 0.06 | 2.5 | 5 |
+| concord | 0.31 | 0.84 | 0.12 | 2.7 | 7 |
+| deal | 1.14 | 2.11 | 1.18 | 1.9 | 1.8 |
+| ipxref | 5.01 | 2.40 | 0.33 | 0.5 | 7 |
+| queens | 0.95 | 1.83 | 0.45 | 1.9 | 4.1 |
+| rsg | 0.97 | 2.20 | 0.52 | 2.3 | 4.2 |
+| tgrlink | 0.13 | 0.20 | 0.05 | 1.5 | 4 |
+| geddump | 0.11 | 0.21 | 0.06 | 1.9 | 4 |
 
 The times of icont and goconx are each of a single run, so their second
 digit is not to be relied on.  That of goconx has in it the writing of
@@ -476,7 +476,7 @@ translated, without the translating and the compiling; those of
 tgrlink and geddump are a tenth of the ten runs that the table under
 Speed has.
 
-Jcon's translator takes 3.9 seconds on its own source under goconx, and
+Jcon's translator takes 3.5 seconds on its own source under goconx, and
 0.7 as gocon translates it.
 
 The run-time system has a few things for it, in `rt/interp.go`.  The
