@@ -258,12 +258,14 @@ var builtins = map[string]builtin{
 	"getenv": {"rt.Getenv", kMaybe, 1, ""},
 	"exit":   {"rt.Exit", kOne, 1, ""},
 
-	"system":  {"rt.System", kOne, 1, ""},
-	"name":    {"rt.Name", kOne, 1, ""},
-	"runerr":  {"rt.Runerr", kOne, 2, ""},
-	"sortf":   {"rt.Sortf", kOne, 2, ""},
-	"serial":  {"rt.Serial", kMaybe, 1, ""},
-	"collect": {"rt.Collect", kOne, 2, ""},
+	"system":   {"rt.System", kOne, 1, ""},
+	"name":     {"rt.Name", kOne, 1, ""},
+	"variable": {"rt.Variable", kMaybe, 1, ""},
+	"display":  {"rt.Display", kOne, 2, ""},
+	"runerr":   {"rt.Runerr", kOne, 2, ""},
+	"sortf":    {"rt.Sortf", kOne, 2, ""},
+	"serial":   {"rt.Serial", kMaybe, 1, ""},
+	"collect":  {"rt.Collect", kOne, 2, ""},
 
 	"proc":   {"rt.ProcOf", kMaybe, 2, ""},
 	"args":   {"rt.ArgsOf", kOne, 1, ""},
@@ -424,7 +426,15 @@ type gen struct {
 	reassigned map[string]bool
 
 	usesLevel bool // the program uses &level, so the procedures count their calls
-	usesIter  bool // the code names the package iter
+
+	// The program calls display or variable, so each procedure keeps a
+	// frame with its variables; frameArgs has the arguments of rt.Enter
+	// for the procedure that is being written.
+	usesFrames  bool
+	frameArgs   string
+	frameLocals []string        // its parameters and locals
+	usedFuncs   map[string]bool // the functions that the program mentions
+	usesIter    bool            // the code names the package iter
 }
 
 // Generate returns the Go source of the program whose tree is f.  src is
@@ -446,7 +456,7 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			err = u
 		}
 	}()
-	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}, src: map[string][]string{}}
+	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}, src: map[string][]string{}, usedFuncs: map[string]bool{}}
 	if src != nil {
 		g.src[f.SourceFile] = strings.Split(string(src), "\n")
 	}
@@ -496,6 +506,12 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 					switch n.Name {
 					case "proc":
 						g.dynamic = true // the procedures can be asked for by name
+					case "display", "variable":
+						g.dynamic = true
+						g.usesFrames = true
+					}
+					if iconFunctions[n.Name] {
+						g.usedFuncs[n.Name] = true
 					}
 				}
 				for _, c := range n.Children() {
@@ -610,6 +626,15 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 		if g.reassigned[p.name] {
 			inits = append(inits, fmt.Sprintf("rt.Reassigned(%q, &%s)", p.name, g.procValue(p)))
 		}
+	}
+	if g.usesFrames {
+		var names, vars []string
+		for _, name := range slices.Sorted(maps.Keys(declaredVar)) {
+			names = append(names, name)
+			vars = append(vars, ", &"+mangle(name))
+		}
+		inits = append(inits, fmt.Sprintf("rt.Globals(%q%s)", strings.Join(names, " "), strings.Join(vars, "")),
+			fmt.Sprintf("rt.Uses(%q)", strings.Join(slices.Sorted(maps.Keys(g.usedFuncs)), " ")))
 	}
 	if len(values) > 0 {
 		g.usesIter = true
@@ -801,7 +826,7 @@ func (g *gen) canBeVar(n *ast.Node) bool {
 		if p := g.userProc(n.Fn); p != nil {
 			return p.mayVar
 		}
-		return g.isDynamic(n)
+		return g.isDynamic(n) || g.builtin(n.Fn).fn == "rt.Variable"
 	}
 	return false
 }
@@ -1123,7 +1148,7 @@ func (g *gen) procedure(p *proc) string {
 	g.ntmp, g.nflag, g.nlabel, g.nalt = 0, 0, 0, 0
 
 	declared := map[string]bool{}
-	var params, iconParams, locals []string
+	var params, iconParams, locals, statics []string
 	for _, id := range n.ParamList {
 		declared[id.Name] = true
 		params = append(params, mangle(id.Name))
@@ -1137,6 +1162,7 @@ func (g *gen) procedure(p *proc) string {
 			}
 			declared[id.Name] = true
 			if l.Type == "Statics" {
+				statics = append(statics, id.Name)
 				fmt.Fprintf(&b, "var %s_%s rt.V // static %s\n", p.goName, id.Name, id.Name)
 			} else {
 				locals = append(locals, id.Name)
@@ -1192,6 +1218,19 @@ func (g *gen) procedure(p *proc) string {
 	g.setMode(n.Code, mValue)
 	g.late = map[*ast.Node]bool{}
 	g.findLate(n.Code)
+	if g.usesFrames {
+		// the variables in the order display shows them
+		names := slices.Concat(iconParams, locals, statics)
+		g.frameArgs = fmt.Sprintf("%q, %q", p.name, strings.Join(names, " "))
+		g.frameLocals = nil
+		for _, name := range slices.Concat(iconParams, locals) {
+			g.frameArgs += ", &" + mangle(name)
+			g.frameLocals = append(g.frameLocals, mangle(name))
+		}
+		for _, name := range statics {
+			g.frameArgs += fmt.Sprintf(", &%s_%s", p.goName, name)
+		}
+	}
 
 	if init := n.Code.Init; init != nil && init.Expr != nil {
 		// initial is done once it is entered, however it is left
@@ -1226,10 +1265,13 @@ func (g *gen) procedure(p *proc) string {
 		}
 		fmt.Fprintf(&b, "var %s rt.V\n", strings.Join(names, ", "))
 		for _, l := range locals {
-			if reads[l] == 0 {
+			if reads[l] == 0 && !g.usesFrames {
 				fmt.Fprintf(&b, "_ = %s // never read\n", mangle(l))
 			}
 		}
+	}
+	if g.usesFrames {
+		fmt.Fprintf(&b, "frame_ := rt.Enter(%s)\ndefer frame_.Leave()\n", g.frameArgs)
 	}
 	for _, l := range g.lines {
 		b.WriteString(l)
@@ -2790,6 +2832,20 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		})
 		return
 	}
+	if b := g.builtin(n.Fn); b.fn == "rt.Variable" && len(args) == 1 {
+		// the result is a variable, whose value may be what is wanted
+		g.each(args[0], func(v val) {
+			t := g.tmp()
+			g.p("if %s, ok := rt.Variable(%s); ok {", t, v.s)
+			if g.mode(n) == mValue {
+				k(val{s: "rt.Deref(" + t + ")", atom: true})
+			} else {
+				k(val{s: t, atom: true})
+			}
+			g.p("}")
+		})
+		return
+	}
 	if b := g.builtin(n.Fn); b.fn != "" {
 		g.operands(args, func(v []val) {
 			v = g.fit(v, b.arity)
@@ -2903,6 +2959,15 @@ func (g *gen) createOf(n, e *ast.Node, want bool) val {
 		}
 	}
 	find(n.Expr, n)
+	if g.usesFrames {
+		// display shows the co-expression's copy of every local
+		for _, name := range g.frameLocals {
+			if _, seen := reads[name]; !seen {
+				names = append(names, name)
+				reads[name] = 1
+			}
+		}
+	}
 
 	t, def := "_", "="
 	if want {
@@ -2924,6 +2989,9 @@ func (g *gen) createOf(n, e *ast.Node, want bool) val {
 		}
 	}
 	g.p("return func(yield func(rt.V) bool) {")
+	if g.usesFrames {
+		g.p("defer rt.Enter(%s).Leave()", g.frameArgs)
+	}
 	saved := g.loops
 	g.loops = nil
 	g.each(n.Expr, func(v val) {
@@ -3185,14 +3253,23 @@ func (g *gen) every(n *ast.Node) {
 				}
 				g.p("rt.Level-- // while the caller runs")
 			}
+			if g.usesFrames {
+				g.p("frame_.Out() // while the caller runs")
+			}
 			g.p("if !yield(%s) {", v.s)
 			if g.usesLevel {
 				g.p("rt.Level++")
+			}
+			if g.usesFrames {
+				g.p("frame_.In()")
 			}
 			g.returnFail() // the caller wants no more
 			g.p("}")
 			if g.usesLevel {
 				g.p("rt.Level++")
+			}
+			if g.usesFrames {
+				g.p("frame_.In()")
 			}
 			for i := len(scans) - 1; i >= 0; i-- {
 				g.p("%s.Swap()", scans[i])

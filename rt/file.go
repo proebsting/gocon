@@ -290,6 +290,9 @@ func Exit(status V) V {
 // is where the ones after it go; each file's output ends with end.
 func put(to *File, args []V, end string) V {
 	var last V = ""
+	if to == Errout {
+		Output.(*File).w.Flush() // what was written before this comes before it
+	}
 	for i, a := range args {
 		if f, ok := a.(*File); ok {
 			if i > 0 {

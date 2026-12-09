@@ -1,0 +1,183 @@
+package rt
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+// A program that calls display or variable keeps the names and the
+// variables of the procedures under way, each in a Frame; a program that
+// calls neither has none of this.
+
+// A Frame has the parameters, locals and statics of a call of a
+// procedure.
+type Frame struct {
+	proc  string
+	names []string
+	vars  []*V
+}
+
+// frames has the calls under way in the current co-expression, the
+// latest last.
+var frames []*Frame
+
+// Enter begins a call of the procedure proc, whose variables have the
+// given names, which a space separates.
+func Enter(proc, names string, vars ...*V) *Frame {
+	f := &Frame{proc, strings.Fields(names), vars}
+	frames = append(frames, f)
+	return f
+}
+
+// Leave ends the call.  Out is for where the procedure suspends, since
+// the call is then not under way, and In for where it is resumed.
+func (f *Frame) Out() {
+	// It is not the last if a run-time error ends a procedure that is
+	// suspended.
+	if n := len(frames); n > 0 && frames[n-1] == f {
+		frames = frames[:n-1]
+	}
+}
+func (f *Frame) Leave() { f.Out() }
+func (f *Frame) In()    { frames = append(frames, f) }
+
+// globals has the global variables by name, and used the names of the
+// functions that the program mentions.
+var (
+	globals = map[string]*V{}
+	used    []string
+)
+
+// Globals gives the global variables of the program, and Uses the
+// functions it mentions; the names are separated by a space.
+func Globals(names string, vars ...*V) {
+	for i, name := range strings.Fields(names) {
+		globals[name] = vars[i]
+	}
+}
+
+func Uses(names string) { used = append(used, strings.Fields(names)...) }
+
+// a variable that has a name
+type namedVar struct {
+	ref
+	name string
+}
+
+// Variable is variable(s): the variable called s, which is one of the
+// current procedure, a global, or a keyword that can be assigned to.
+// For a procedure, function or record constructor that the program does
+// not assign to, it is the value.
+func Variable(s V) (V, bool) {
+	name := toStr(s)
+	if len(frames) > 0 {
+		f := frames[len(frames)-1]
+		for i, n := range f.names {
+			if n == name {
+				return namedVar{ref{f.vars[i]}, name}, true
+			}
+		}
+	}
+	if p, ok := globals[name]; ok {
+		return namedVar{ref{p}, name}, true
+	}
+	if p, ok := vars[name]; ok {
+		return namedVar{ref{p}, name}, true
+	}
+	if p, ok := current(name); ok {
+		return p, true
+	}
+	if p, ok := funcs[name]; ok {
+		return p, true
+	}
+	switch name {
+	case "&subject":
+		return SubjectVar, true
+	case "&pos":
+		return PosVar, true
+	case "&random":
+		return RandomVar, true
+	case "&trace":
+		return TraceVar, true
+	}
+	return nil, false
+}
+
+// Display is display(i, f): it writes to f the variables of the last i
+// calls under way, which is all of them if i is null, and the globals.
+func Display(i, f V) V {
+	n := len(frames)
+	if i != nil {
+		n = min(max(toInt(i), 0), n)
+	}
+	var b strings.Builder
+	b.WriteString(curCo.image() + "\n\n")
+	for k := len(frames) - 1; k >= len(frames)-n; k-- {
+		fr := frames[k]
+		fmt.Fprintf(&b, "%s local identifiers:\n", fr.proc)
+		for j, name := range fr.names {
+			fmt.Fprintf(&b, "   %s = %s\n", name, report(*fr.vars[j]))
+		}
+	}
+	b.WriteString("\nglobal identifiers:\n")
+	values := map[string]V{}
+	for name, p := range globals {
+		values[name] = *p
+	}
+	for name, p := range procs {
+		values[name] = p
+	}
+	for name, t := range recordTypes {
+		values[name] = Constructor(t)
+	}
+	for _, name := range used {
+		if p, ok := funcs[name]; ok {
+			values[name] = p
+		}
+	}
+	for name, p := range vars {
+		values[name] = *p
+	}
+	names := make([]string, 0, len(values))
+	for name := range values {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		fmt.Fprintf(&b, "   %s = %s\n", name, report(values[name]))
+	}
+	put(toFile(f, Errout), []V{b.String()}, "")
+	return nil
+}
+
+// report returns v as display and the message of a run-time error show
+// it: like image, but with the elements of a list and the fields of a
+// record, and only the start of a long string.
+func report(v V) string {
+	switch v := Deref(v).(type) {
+	case string:
+		if len(v) > 16 {
+			s := Image(v[:16])
+			return s[:len(s)-1] + `..."`
+		}
+	case *List:
+		var parts []string
+		for i, e := range v.e {
+			if len(v.e) > 6 && i == 3 {
+				parts = append(parts, "...")
+			}
+			if len(v.e) <= 6 || i < 3 || i >= len(v.e)-3 {
+				parts = append(parts, Image(e))
+			}
+		}
+		return fmt.Sprintf("list_%d = [%s]", v.serial, strings.Join(parts, ","))
+	case *Record:
+		parts := make([]string, len(v.f))
+		for i, e := range v.f {
+			parts[i] = Image(e)
+		}
+		return fmt.Sprintf("record %s_%d(%s)", v.t.Name, v.serial, strings.Join(parts, ","))
+	}
+	return Image(Deref(v))
+}

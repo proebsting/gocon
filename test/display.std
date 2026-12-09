@@ -1,0 +1,242 @@
+&null no nope changed 2 static! 7
+procedure main function write record constructor pt no mainloc
+subj 1 no lcase 0
+loc g &pos
+&null no nope changed 4 static!! 7
+procedure main function write record constructor pt no mainloc
+subj 1 no lcase 0
+loc g &pos
+co-expression_1(1)
+
+sub local identifiers:
+   a = 4
+   b = list_5 = ["x",3.5]
+   loc = "changed"
+   un = &null
+   st = "static!!"
+
+global identifiers:
+   big = record constructor big
+   display = function display
+   g = 7
+   gen = procedure gen
+   h = 'abc'
+   image = function image
+   list = function list
+   main = procedure main
+   name = function name
+   none = record constructor none
+   pt = record constructor pt
+   real = function real
+   repl = function repl
+   set = function set
+   sub = procedure sub
+   table = function table
+   values = procedure values
+   variable = function variable
+   write = function write
+----
+co-expression_1(1)
+
+sub local identifiers:
+   a = 4
+   b = list_5 = ["x",3.5]
+   loc = "changed"
+   un = &null
+   st = "static!!"
+sub local identifiers:
+   a = 2
+   b = list_3 = []
+   loc = "changed"
+   un = &null
+   st = "static!!"
+main local identifiers:
+   args = list_1 = []
+   mainloc = record pt_1(1,2)
+   c = co-expression_2(1)
+   t = table_1(1)
+   s = set_1(1)
+
+global identifiers:
+   big = record constructor big
+   display = function display
+   g = 7
+   gen = procedure gen
+   h = 'abc'
+   image = function image
+   list = function list
+   main = procedure main
+   name = function name
+   none = record constructor none
+   pt = record constructor pt
+   real = function real
+   repl = function repl
+   set = function set
+   sub = procedure sub
+   table = function table
+   values = procedure values
+   variable = function variable
+   write = function write
+----
+co-expression_1(1)
+
+sub local identifiers:
+   a = 4
+   b = list_5 = ["x",3.5]
+   loc = "changed"
+   un = &null
+   st = "static!!"
+sub local identifiers:
+   a = 2
+   b = list_3 = []
+   loc = "changed"
+   un = &null
+   st = "static!!"
+
+global identifiers:
+   big = record constructor big
+   display = function display
+   g = 7
+   gen = procedure gen
+   h = 'abc'
+   image = function image
+   list = function list
+   main = procedure main
+   name = function name
+   none = record constructor none
+   pt = record constructor pt
+   real = function real
+   repl = function repl
+   set = function set
+   sub = procedure sub
+   table = function table
+   values = procedure values
+   variable = function variable
+   write = function write
+=== in co-expression
+co-expression_3(0)
+
+main local identifiers:
+   args = list_1 = []
+   mainloc = record pt_1(1,2)
+   c = co-expression_2(1)
+   t = table_1(1)
+   s = set_1(1)
+
+global identifiers:
+   big = record constructor big
+   display = function display
+   g = 7
+   gen = procedure gen
+   h = 'abc'
+   image = function image
+   list = function list
+   main = procedure main
+   name = function name
+   none = record constructor none
+   pt = record constructor pt
+   real = function real
+   repl = function repl
+   set = function set
+   sub = procedure sub
+   table = function table
+   values = procedure values
+   variable = function variable
+   write = function write
+co-expression_1(1)
+
+
+global identifiers:
+   big = record constructor big
+   display = function display
+   g = 7
+   gen = procedure gen
+   h = 'abc'
+   image = function image
+   list = function list
+   main = procedure main
+   name = function name
+   none = record constructor none
+   pt = record constructor pt
+   real = function real
+   repl = function repl
+   set = function set
+   sub = procedure sub
+   table = function table
+   values = procedure values
+   variable = function variable
+   write = function write
+=== to errout by default
+co-expression_1(1)
+
+main local identifiers:
+   args = list_1 = []
+   mainloc = record pt_1(1,2)
+   c = co-expression_3(1)
+   t = table_1(1)
+   s = set_1(1)
+
+global identifiers:
+   big = record constructor big
+   display = function display
+   g = 7
+   gen = procedure gen
+   h = 'abc'
+   image = function image
+   list = function list
+   main = procedure main
+   name = function name
+   none = record constructor none
+   pt = record constructor pt
+   real = function real
+   repl = function repl
+   set = function set
+   sub = procedure sub
+   table = function table
+   values = procedure values
+   variable = function variable
+   write = function write
+co-expression_1(1)
+
+values local identifiers:
+   l0 = list_7 = []
+   l1 = list_8 = [1]
+   l6 = list_9 = [1,2,3,4,5,6]
+   l7 = list_10 = [1,2,3,...,5,6,7]
+   l20 = list_11 = ["a","a","a",...,"a","a","a"]
+   nest = list_13 = [list_12(2),record pt_2(2),table_2(0),"s",'c',1.5]
+   r = record pt_4(list_14(1),record pt_3(2))
+   rb = record big_1(1,2,3,4,5,6,7,8,9,10)
+   rn = record none_1()
+   t = table_3(1)
+   s = set_2(2)
+   st = "a\tb\"cxxxxxxxxxxx..."
+   c = co-expression_4(0)
+   f = &output
+   p = procedure main
+   n = 12
+   x = 1.5
+   cs = 'abc'
+   lr = 12.0
+   big1 = integer(~10^30)
+
+global identifiers:
+   big = record constructor big
+   display = function display
+   g = 7
+   gen = procedure gen
+   h = 'abc'
+   image = function image
+   list = function list
+   main = procedure main
+   name = function name
+   none = record constructor none
+   pt = record constructor pt
+   real = function real
+   repl = function repl
+   set = function set
+   sub = procedure sub
+   table = function table
+   values = procedure values
+   variable = function variable
+   write = function write

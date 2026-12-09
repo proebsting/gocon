@@ -1,0 +1,61 @@
+#  display and variable
+
+record pt(x, y)
+global g, h
+procedure sub(a, b[])
+   local loc, un
+   static st
+   initial st := "static"
+   loc := [1, 2]
+   variable("loc") := "changed"
+   variable("a") +:= 1
+   variable("st") ||:= "!"
+   variable("g") := 7
+   write(image(variable("un")), " ", image(variable("nope")) | "no nope", " ", loc, " ", a, " ", st, " ", g)
+   write(image(variable("main")), " ", image(variable("write")) | "no write", " ", image(variable("pt")), " ", image(variable("mainloc")) | "no mainloc")
+   variable("&subject") := "subj"
+   write(&subject, " ", variable("&pos"), " ", image(variable("&lcase")) | "no lcase", " ", image(variable("&trace")))
+   write(name(variable("loc")), " ", name(variable("g")), " ", name(variable("&pos")))
+   if a < 3 then return sub(a + 1, "x", 3.5)
+   display(1)
+   write("----")
+   display()
+   write("----")
+   display(2, &output)
+   return
+end
+procedure gen()
+   local i
+   every i := 1 to 2 do suspend i
+end
+procedure main(args)
+   local mainloc, c, t, s
+   mainloc := pt(1, 2)
+   h := 'abc'
+   t := table(); t[1] := 2
+   s := set([1])
+   c := create gen()
+   @c
+   every gen() do { sub(1); break }
+   write("=== in co-expression")
+   c := create (display(), 1)
+   @c
+   display(0)
+   write("=== to errout by default")
+   display(1)
+   values()
+end
+record big(a, b, c, d, e, f, g, h, i, j)
+record none()
+procedure values()
+   local l0, l1, l6, l7, l20, nest, r, rb, rn, t, s, st, c, f, p, n, x, cs, lr, big1
+   l0 := []; l1 := [1]; l6 := [1,2,3,4,5,6]; l7 := [1,2,3,4,5,6,7]
+   l20 := list(20, "a")
+   nest := [[1, 2], pt(1, 2), table(), "s", 'c', 1.5]
+   r := pt([1], pt(3, 4)); rb := big(1,2,3,4,5,6,7,8,9,10); rn := none()
+   t := table(); t[1] := 2; s := set([1, 2]); st := "a\tb\"c" || repl("x", 300)
+   c := create 1; f := &output; p := main; n := 12; x := 1.5; cs := 'abc'
+   big1 := 2 ^ 100
+   lr := real(n)
+   display(1, &output)
+end

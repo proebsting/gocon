@@ -21,10 +21,11 @@ type Coexp struct {
 	count     int           // the results it has produced
 	wake      chan struct{} // it waits here for control
 	started   bool
-	done      bool   // it has no more results
-	activator *Coexp // the last to activate it: &source
-	in        V      // what it is handed with control,
-	inOK      bool   // or false if an activation of its failed
+	done      bool     // it has no more results
+	activator *Coexp   // the last to activate it: &source
+	frames    []*Frame // its calls under way, while another runs
+	in        V        // what it is handed with control,
+	inOK      bool     // or false if an activation of its failed
 }
 
 // MainCo is &main, the co-expression that is the program.
@@ -60,6 +61,7 @@ func toCoexp(c V) *Coexp {
 // is, as in Icon 9: it counts the calls under way in all co-expressions.
 func (c *Coexp) hand(t *Coexp, v V, ok bool) {
 	t.in, t.inOK = v, ok
+	c.frames, frames = frames, t.frames
 	curCo = t
 	if t.started {
 		t.wake <- struct{}{}

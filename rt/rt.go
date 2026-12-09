@@ -39,7 +39,7 @@ type Error struct {
 func (e *Error) Error() string {
 	s := fmt.Sprintf("Run-time error %d\n%s", e.Num, e.Msg)
 	if e.HasVal {
-		s += "\noffending value: " + Image(e.Val)
+		s += "\noffending value: " + report(e.Val)
 	}
 	return s
 }

@@ -139,6 +139,8 @@ var errorText = map[int]string{
 // name of a variable that the program names; this is for the others.
 func Name(v V) V {
 	switch x := v.(type) {
+	case namedVar:
+		return x.name
 	case field:
 		return x.r.t.Name + "." + x.r.t.Fields[x.i]
 	case listElem:

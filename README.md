@@ -46,20 +46,19 @@ An early slice, to try the design on real output.  It translates:
 - procedures, functions and record constructors as values; calls of a
   value, a string or an integer (`f(x)`, `"p"(x)`, `2(a, b)`), `p ! L`
 - these functions: `abs`, `acos`, `any`, `args`, `asin`, `atan`, `bal`,
-  `center`, `char`, `copy`, `cos`, `cset`, `delete`, `detab`, `dtor`,
+  `center`, `char`, `copy`, `cos`, `cset`, `delete`, `detab`, `display`, `dtor`,
   `entab`, `exp`, `find`, `get`, `iand`, `icom`, `image`, `insert`,
   `integer`, `ior`, `ishift`, `ixor`, `key`, `left`, `list`, `log`,
   `many`, `map`, `match`, `member`, `move`, `numeric`, `ord`, `pop`,
   `name`, `pos`, `proc`, `pull`, `push`, `put`, `read`, `real`, `repl`,
   `reverse`, `right`, `rtod`, `runerr`, `seq`, `serial`, `set`, `sin`, `sort`, `sortf`, `sqrt`,
-  `stop`, `string`, `tab`, `table`, `tan`, `trim`, `type`, `upto`,
+  `stop`, `string`, `tab`, `table`, `tan`, `trim`, `type`, `upto`, `variable`,
   `write`, `writes`
 
 Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest thing missing is error
 conversion (`&error`); others are tracing (`&trace` can be assigned,
-but does nothing), `display`, `variable`,
-and the traceback of a run-time error.
+but does nothing), `loadfunc`, and the traceback of a run-time error.
 
 Of the 60 programs of Jcon's test suite that need no linking or
 graphics, 58 translate.  57 of them give the expected output, and
