@@ -38,10 +38,6 @@ traceback and `name`: see below.
 - `&allocated`, `&collections`, `&regions` and `&storage` report Go's
   heap.
 - `&subject` and `&pos` are shared by all co-expressions.
-- The value of an operand that is `x[i]` or `r.f` is found when the
-  operand is evaluated, and not when the operation is done, which
-  shows only if a generator between the two is resumed after the
-  element has been assigned to.  The interpreter does as Icon 9 does.
 - A co-expression that the program drops before its last result is
   collected, with its goroutine, some time after Go's collector finds
   that nothing refers to it.  Co-expressions that refer to one another

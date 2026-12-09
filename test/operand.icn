@@ -11,6 +11,10 @@ procedure main()
    write(a[1] + (a[1] := 10))
    p := r(4)
    write(p.f + (p.f := 20))
+   #  and so it is found again if a generator between the two is resumed
+   every write(a[2] + (1 to 2) + (a[2] +:= 100))
+   every write(p.f + (1 to 2) + (p.f +:= 100))
+   every write(x + (1 to 2) + (x +:= 100))
    x := "abc"
    write(x[2] || (x := "xyz"))
 

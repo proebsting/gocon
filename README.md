@@ -167,12 +167,6 @@ Different:
 - `&allocated`, `&collections`, `&regions` and `&storage` report Go's
   heap, as the block region; the static and string regions are empty.
 - `&subject` and `&pos` are shared by all co-expressions.
-- The value of an operand that is `x[i]` or `r.f` is found when the
-  operand is evaluated, where Icon 9 finds it when the operation is
-  done.  The two differ only if a generator between the operand and the
-  operation is resumed after the element has been assigned to:
-  `every write(a[2] + (1 to 2) + (a[2] +:= 100))` writes 105 and 206,
-  and under Icon 9, and under the interpreter, 105 and 306.
 - A co-expression is a goroutine from the time it is first activated.
   One that the program drops before its last result is ended when Go's
   collector finds that nothing refers to it, which is some time after;
@@ -465,10 +459,9 @@ two in five.
 It is tested as gocon is:
 
 - `go test ./...` also runs the programs of `test` under goconx; all
-  22 give what Icon 9 gives.  So do those of
-  `internal/interp/testdata`, which are of tracing, of the message of
-  an error, and of the one thing found that the Go that gocon writes
-  does otherwise (see the differences from Icon 9, above).
+  22 give what Icon 9 gives.  So does that of
+  `internal/interp/testdata`, which is of tracing and of the message
+  of an error.
 - Of the 60 programs of Jcon's suite, the same 59 give the expected
   output.
 - Of the 89 programs of Icon's suite, 84 give the expected output

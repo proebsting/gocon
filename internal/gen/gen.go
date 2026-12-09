@@ -956,10 +956,17 @@ func (g *gen) setMode(n *ast.Node, m mode) {
 func (g *gen) mode(n *ast.Node) mode { return g.modes[unparen(n)] }
 
 // findLate finds the expressions with branches (if, case, alternation),
-// and the subscripts, sections and field references, that are an operand of an operation with a later operand that may
-// assign.  Icon fetches the value of a variable when the operation has
-// all its operands, so if such an expression's result is a variable, it
-// is passed on as a reference and its value is fetched where it is used.
+// and the subscripts, sections and field references, that are an
+// operand of an operation with a later operand that may assign.  Icon
+// fetches the value of a variable when the operation has all its
+// operands, so if such an expression's result is a variable, it is
+// passed on as a reference and its value is fetched where it is used.
+//
+// A later operand that is a generator counts as one that may assign:
+// it may be resumed after something that follows the operation has
+// assigned, as in "every write(a[i] + (1 to 2) + (a[i] +:= 100))", and
+// the operation is then done again with the value that a[i] has by
+// then.
 func (g *gen) findLate(n *ast.Node) {
 	var ops []*ast.Node
 	switch n.Type {
@@ -991,7 +998,7 @@ func (g *gen) findLate(n *ast.Node) {
 			continue
 		}
 		for _, later := range ops[i+1:] {
-			if later != nil && mayAssign(later) {
+			if later != nil && (mayAssign(later) || g.kind(later) == kMulti) {
 				g.late[x] = true
 			}
 		}

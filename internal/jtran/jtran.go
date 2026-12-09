@@ -4721,12 +4721,12 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		i = rt.Int(t30)
 		// if names[i] == ("ir" | "node_id") |
 		ok3 := false
-		if t32, ok := rt.Index(names, i); ok {
+		if t32, ok := rt.IndexVar(&names, i); ok {
 			alt6 := func(yield func(rt.V) bool) {
 				_ = yield(rt.Str("ir")) && yield(rt.Str("node_id"))
 			}
 			for t33 := range alt6 {
-				if rt.SEq(t32, t33) {
+				if rt.SEq(rt.Deref(t32), t33) {
 					ok3 = true
 					break
 				}
@@ -6723,12 +6723,12 @@ func sem_yields(p rt.V) (rt.V, bool) {
 		// "a_Unop": {
 		// if p.op == ("/" | "\\") then {
 		ok5 := false
-		t8 := rt.Field(p, "op")
+		t8 := rt.FieldVar(p, "op")
 		alt3 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("/")) && yield(rt.Str("\\"))
 		}
 		for t9 := range alt3 {
-			if rt.SEq(t8, t9) {
+			if rt.SEq(rt.Deref(t8), t9) {
 				ok5 = true
 				break
 			}
@@ -6740,12 +6740,12 @@ func sem_yields(p rt.V) (rt.V, bool) {
 			}
 		} else {
 			ok6 := false
-			t11 := rt.Field(p, "op")
+			t11 := rt.FieldVar(p, "op")
 			alt4 := func(yield func(rt.V) bool) {
 				_ = yield(rt.Str("+")) && yield(rt.Str("-")) && yield(rt.Str("~")) && yield(rt.Str("*")) && yield(rt.Str(".")) && yield(rt.Str("^")) && yield(rt.Str("="))
 			}
 			for t12 := range alt4 {
-				if rt.SEq(t11, t12) {
+				if rt.SEq(rt.Deref(t11), t12) {
 					ok6 = true
 					break
 				}
@@ -7278,7 +7278,7 @@ L1:
 			} else {
 				t9 = rt.Str("bounded")
 			}
-			rt.Assign(t1, rt.NewRecord(sem_Loop, t4, t5, t7, t8, t9, nd))
+			rt.Assign(t1, rt.NewRecord(sem_Loop, rt.Deref(t4), t5, t7, t8, t9, nd))
 			break L1
 		}
 	}
@@ -15328,12 +15328,12 @@ func ir(p, st, inuse, target rt.V) iter.Seq[rt.V] {
 							}
 							// every put(c[1].joinList, own ~=== !(\old)[1])
 							if t15, ok := rt.Index(c, rt.Int(1)); ok {
-								t16 := rt.Field(t15, "joinList")
+								t16 := rt.FieldVar(t15, "joinList")
 								if !old.IsNull() {
 									if t17, ok := rt.Index(old, rt.Int(1)); ok {
 										for t18 := range rt.Bang(t17) {
 											if rt.Differ(own, t18) {
-												rt.Put(t16, t18)
+												rt.Put(rt.Deref(t16), t18)
 											}
 										}
 									}
@@ -15341,11 +15341,11 @@ func ir(p, st, inuse, target rt.V) iter.Seq[rt.V] {
 							}
 							// every put(c[1].siteList, !(\old)[2])
 							if t19, ok := rt.Index(c, rt.Int(1)); ok {
-								t20 := rt.Field(t19, "siteList")
+								t20 := rt.FieldVar(t19, "siteList")
 								if !old.IsNull() {
 									if t21, ok := rt.Index(old, rt.Int(2)); ok {
 										for t22 := range rt.Bang(t21) {
-											rt.Put(t20, t22)
+											rt.Put(rt.Deref(t20), t22)
 										}
 									}
 								}
