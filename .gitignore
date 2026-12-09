@@ -14,6 +14,5 @@ coverage.*
 .vscode/
 *.swp
 
-# Programs that the tests generate and build
-/test/_build/
-/_*/
+# Programs that the tests and benchmarks generate and build, and scratch
+_*/

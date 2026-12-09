@@ -2,116 +2,52 @@
 
 An implementation of the [Icon programming language](https://www2.cs.arizona.edu/icon/) in Go.
 
-Gocon compiles an Icon program to Go source.  It has no parser of its
-own: the program is parsed and analyzed by the front end of
-[Jcon](../jcon), whose decorated syntax tree (`jcont -A`) is what gocon
-translates.  That front end, `jtran`, is an Icon program, and gocon
-carries it as gocon itself translates it to Go (`internal/jtran`), so
-Jcon is not needed to use gocon.  `notes/from-jcon.md` describes what
-the front end offers.
+Gocon compiles an Icon program to Go source that is meant to be read:
+a procedure is a Go function, a generator is a `for ... range` loop, and
+Icon's `break`, `next` and `return` are Go's.  The Go is then built by
+the Go compiler, with gocon's run-time system (`rt`).
 
-## Status
+```icon
+procedure main()
+   every write(fib(1 to 10))
+end
 
-An early slice, to try the design on real output.  It translates:
+procedure fib(n)
+   return if n < 3 then 1 else fib(n - 1) + fib(n - 2)
+end
+```
 
-- integers of any size, reals, strings, csets and the null value
-- lists, tables, sets and records, with subscripting, sections, fields,
-  `!x`, `?x` and `*x`
-- variables: parameters, locals, statics and globals, and the variables
-  that are not names (`l[i]`, `r.f`, `!x`, a procedure's result), which
-  can be assigned to wherever Icon allows it
-- arithmetic, concatenation, comparison, the cset operators, assignment
-  and augmented assignment (including `x <:= y` and `x ?:= e`),
-  reversible assignment and exchange (`<-`, `:=:`, `<->`), list
-  concatenation, the set operators, `&`, `\x`, `/x`, `not`
-- random selection with Icon 9's generator, and `&random`
-- string scanning (`s ? e`, `=s`, `&subject`, `&pos`), including leaving
-  a scanning expression by `break`, `next`, `return`, `fail` or `suspend`
-- procedures, with `initial`, `return`, `fail` and `suspend`, called by
-  name
-- `if`, `case`, `while`, `until`, `repeat`, `every`, `break` with or
-  without an operand, `next`, `|e`, `e \ n`
-- parameter lists that end in `name[]`
-- co-expressions (`create e`, `@c`, `v @ c`, `^c`, `*c`, `p{e1, e2}`,
-  `&current`, `&source`, `&main`), each a goroutine, of which one runs
-  at a time; a co-expression shares `&subject` and `&pos` with the rest
-  of the program
-- files: `open`, `close`, `read`, `reads`, `write` and `writes` to a
-  file, `seek`, `where`, `flush`, `remove`, `rename`, `!f`, `&input`,
-  `&output`, `&errout`, pipes; also `exit`, `getenv`, `system`
-- `&level`, `&features`, `&date`, `&clock`, `&dateline`, `&time`, `&host`,
-  `&version`, `&progname`, `&e`, `&pi`, `&phi`
-- the generators `to`-`by` and alternation
-- assignment to the name of a procedure or function
-- procedures, functions and record constructors as values; calls of a
-  value, a string or an integer (`f(x)`, `"p"(x)`, `2(a, b)`), `p ! L`
-- these functions: `abs`, `acos`, `any`, `args`, `asin`, `atan`, `bal`,
-  `center`, `char`, `copy`, `cos`, `cset`, `delete`, `detab`, `display`, `dtor`,
-  `entab`, `exp`, `find`, `get`, `iand`, `icom`, `image`, `insert`,
-  `integer`, `ior`, `ishift`, `ixor`, `key`, `left`, `list`, `log`,
-  `many`, `map`, `match`, `member`, `move`, `numeric`, `ord`, `pop`,
-  `name`, `pos`, `proc`, `pull`, `push`, `put`, `read`, `real`, `repl`,
-  `reverse`, `right`, `rtod`, `runerr`, `seq`, `serial`, `set`, `sin`, `sort`, `sortf`, `sqrt`,
-  `stop`, `string`, `tab`, `table`, `tan`, `trim`, `type`, `upto`, `variable`,
-  `write`, `writes`
+becomes
 
-Anything else stops the translation with a message that says what is
-not yet supported and where.  What is missing: graphics, tracing
-(`&trace` can be assigned, but does nothing), the traceback of a
-run-time error, and `loadfunc` (a call of it is a run-time error).
+```go
+// procedure main()
+func main_() (rt.V, bool) {
+	// every write(fib(1 to 10))
+	for t1 := range rt.To(1, 10) {
+		if t2, ok := fib(t1); ok {
+			rt.Write(t2)
+		}
+	}
+	return nil, false
+}
+```
 
-Error conversion (`&error`, `&errornumber`, `&errortext`, `&errorvalue`,
-`errorclear`) is there for a program that mentions `&error`.  In such a
-program each operation that can raise a run-time error is written so
-that it can fail instead (`internal/gen/guard.go`); the Go of other
-programs is as it was.
+Gocon has no parser of its own.  The program is parsed and analyzed by
+the front end of [Jcon](http://www.cs.arizona.edu/icon/jcon/), an
+implementation of Icon for the Java virtual machine.  That front end,
+`jtran`, is itself an Icon program, and gocon carries it as gocon
+translates it to Go (`internal/jtran`).  So gocon needs nothing but Go.
 
-All 60 programs of Jcon's test suite that need no linking or graphics
-translate.  59 of them give the expected output, and `substring` gives
-Icon 9's output where Jcon's expected output differs from it
-(`s[3+:-8]`).  Of Jcon's other test programs, the 21 that translate and
-that Icon 9 runs give the output that Icon 9 gives, but for what depends
-on the machine and for `tracing`.
+## Requirements
 
-Of the 275 programs of the Icon program library that use no graphics
-(`ipl/progs`), 273 translate, with the library procedures they link, to
-Go that compiles and that `go vet` passes; the other two link a file
-that the build of Icon makes from C.  `test/library` does this.  None
-of them has been run.
-
-Where it differs from Icon 9 on purpose: the elements of a table or set
-come in the order in which they were inserted, so `?x` on a table or
-set does not choose the element that Icon 9 would.
-
-## The design, in brief
-
-A procedure with no `suspend` is a Go function that returns
-`(rt.V, bool)`; the bool is false if the call fails.  A procedure that
-suspends returns an `iter.Seq[rt.V]`, and its callers range over it.
-Inside a procedure, a generator is a `for ... range` loop around the
-code that uses its results, so backtracking is the nesting of loops and
-Icon's `break`, `next` and `return` are Go's.
-
-A value is an `rt.V`, which is Go's `any`: null is `nil`, an integer an
-`int`, a string a `string`, and a structure a pointer.  An integer that
-does not fit an `int` is an `rt.Big`, a value that `==` compares.  A named variable
-is a Go variable.  Any other variable is an `rt.Var`, made only where an
-expression is used as a variable.
-
-A procedure is called directly, by its name.  Where a program uses one
-as a value it gets an `*rt.Proc`, which wraps the Go function so that it
-takes a slice of arguments and returns a sequence; `rt.Call` calls one.
-
-The package comment of `internal/gen` gives the rules.
-
-The generated Go is meant to be read.  It is not yet meant to be fast:
-`expt/callshape` measures what the calling convention costs and
-`expt/valrep` what the representation of values costs.
+- Go 1.24 or later, to build gocon and the programs it translates.
+- Nothing else to use it.
+- To work on it: Icon 9 (`icont`), which is the reference that the
+  expected output of the tests comes from; and a copy of Jcon beside
+  this directory (`../jcon`), for the benchmarks, for Jcon's test suite
+  and to make `internal/jtran` again.
 
 ## Use
-
-The generated program imports `gocon/rt`, so for now it is built inside
-this module:
 
 ```sh
 go build -o gocon ./cmd/gocon
@@ -120,64 +56,205 @@ mkdir -p _hello
 go run ./_hello
 ```
 
-`link name` adds the declarations of `name.icn`, which is looked for in
-the directory of the file that links it, that of the main file, the
-current directory, and the directories of `$IPATH` and `$LPATH`.
+    gocon [-o file.go] [-package name] file.icn
 
-If `$JCONT` is set, that `jcont` of Jcon is run for the tree in place
-of gocon's own copy of the translator.  `internal/jtran/regen` makes
-the copy again from the sources in `../jcon/tran`.
+Gocon writes the Go source to `file.go`, or to standard output.  The
+source is package `main`, and imports `gocon/rt`: for now it must be
+built inside this module, in a directory of its own.  (A directory whose
+name begins with `_` is ignored by Go's `./...` and by git here.)  With
+`-package name` the source is a package of that name, whose function
+`Main` runs the program.
+
+`link name` in a program adds the declarations of `name.icn`, and of
+what that links.  The file is looked for in the directory of the file
+that links it, the directory of the main file, the current directory,
+and the directories of `$IPATH` and `$LPATH` (separated by spaces or
+colons).
+
+What cannot be translated stops the translation, with a message that
+says what and where:
+
+    prog.icn:12:8: not yet supported: &window
+
+| Environment variable | What it does |
+|----------------------|--------------|
+| `IPATH`, `LPATH` | where `link` looks for files |
+| `JCONT` | a `jcont` command of Jcon to run for the syntax tree, in place of gocon's own copy of the translator |
+| `GOCON_CPUPROFILE` | for a translated program: a file to write a CPU profile to (`go tool pprof`) |
+| `GOGC` | for a translated program: Go's garbage collection target; if it is not set, the run-time system uses 400 |
+
+## What is there
+
+All of Icon 9 but what the next section lists:
+
+- integers of any size, reals, strings, csets and the null value
+- lists, tables, sets and records
+- all the operators, and assignment in all its forms (augmented,
+  reversible, exchange), with Icon's rules for when a variable is
+  dereferenced
+- generators, goal-directed evaluation and all the control structures
+- string scanning
+- procedures, with `initial`, `suspend` and parameter lists that end in
+  `name[]`; procedures, functions and record constructors as values;
+  calls of a value, a string or an integer; `p ! L`; `p{e1, e2}`
+- co-expressions, with transmission, `&current`, `&source` and `&main`
+- files and pipes, `system`, `getenv`, `chdir`
+- `link` and `invocable`
+- error conversion (`&error`, `&errornumber`, `&errortext`,
+  `&errorvalue`, `errorclear`, `runerr`)
+- `display`, `variable`, `name`, `proc`, `args`, `function`
+- random selection with the generator of Icon 9, so that a program gives
+  the results it gives there
+- every function of Icon 9 but `callout` and the graphics functions
+- the keywords `&allocated`, `&ascii`, `&clock`, `&collections`,
+  `&cset`, `&current`, `&date`, `&dateline`, `&digits`, `&e`, `&error`,
+  `&errornumber`, `&errortext`, `&errorvalue`, `&errout`, `&fail`,
+  `&features`, `&file`, `&host`, `&input`, `&lcase`, `&letters`,
+  `&level`, `&line`, `&main`, `&null`, `&output`, `&phi`, `&pi`, `&pos`,
+  `&progname`, `&random`, `&regions`, `&source`, `&storage`, `&subject`,
+  `&time`, `&trace`, `&ucase`, `&version`
+
+## What is not, and what differs from Icon 9
+
+Not there:
+
+- graphics
+- tracing: `&trace` can be assigned, but nothing is traced
+- the traceback, and the file and line, in the message of a run-time
+  error that ends a program
+- `loadfunc` and `callout`: a program that mentions `loadfunc` is
+  translated, and a call of it is run-time error 216
+- `&dump`
+
+Different:
+
+- The elements of a table or set come in the order in which they were
+  inserted, where Icon 9 has them in an order that follows from its
+  hashing.  So `!t`, `key(t)` and `?t` give the same elements in another
+  order; `sort` is not affected.
+- `&allocated`, `&collections`, `&regions` and `&storage` report Go's
+  heap, as the block region; the static and string regions are empty.
+- `&subject` and `&pos` are shared by all co-expressions.
+- A co-expression is a goroutine.  One that is not run to its end stays
+  until the program ends.
+- `system` returns the exit status of the command (Icon 9 on some
+  systems returns the wait status, which is 256 times that).
+- `&version` and `&features` are gocon's.
+- The keyboard functions (`getch`, `getche`, `kbhit`) use the `stty`
+  command to read the terminal a character at a time.
+
+## How well it is tested
+
+- `go test ./...` translates the programs of `test`, builds and vets
+  the Go, runs it, and compares what it writes with what Icon 9 wrote
+  (`name.std`).
+- All 60 programs of Jcon's test suite that need no graphics translate.
+  59 give the expected output; `substring` gives Icon 9's output where
+  Jcon's expected output differs from it (`s[3+:-8]`).  Of Jcon's other
+  test programs, the 21 that translate and that Icon 9 runs give the
+  output Icon 9 gives, but for what depends on the machine and for
+  `tracing`.
+- Jcon's translator is the largest Icon program tried: 13,000 lines,
+  which become 32,000 lines of Go.  As gocon translates it, it writes
+  the same syntax tree of its own source as it does when Icon 9 runs
+  it.
+- Of the 275 programs of the Icon program library that use no graphics
+  (`ipl/progs`), 273 translate, with the library procedures they link,
+  to Go that compiles and that `go vet` passes; the other two link a
+  file that the build of Icon makes from C.  `test/library dir` does
+  this for a copy of the Icon distribution in `dir`.  These programs
+  have not been run.
+
+`test/newstd name` makes `test/name.std` by running `test/name.icn`
+under `icont`.
+
+## The design, in brief
+
+A procedure with no `suspend` is a Go function that returns
+`(rt.V, bool)`; the bool is false if the call fails.  A procedure that
+suspends returns an `iter.Seq[rt.V]`, and its callers range over it.
+Inside a procedure, an expression that may fail is an `if` around the
+code that uses its result, and a generator is a `for ... range` around
+it: so backtracking is the nesting of loops, and failure is never a
+jump.
+
+A value is an `rt.V`, which is Go's `any`: null is `nil`, an integer an
+`int`, a real a `float64`, a string a `string`, and a structure a
+pointer.  An integer that does not fit an `int` is an `rt.Big`, a value
+that `==` compares.  A named variable is a Go variable.  Any other
+variable (`l[i]`, `r.f`, the result of a procedure) is an `rt.Var`, made
+only where an expression is used as a variable.
+
+A procedure is called directly, by its name.  Where a program uses one
+as a value it gets an `*rt.Proc`, which wraps the Go function so that it
+takes a slice of arguments and returns a sequence; `rt.Call` calls one.
+
+A co-expression is a goroutine, and only one of them runs: the one that
+runs hands control to another and waits to be handed it back.
+
+Some things cost a program nothing unless it uses them.  A program that
+mentions `&error` has each operation that can raise a run-time error
+written so that it can fail instead (`internal/gen/guard.go`).  A
+program that calls `display` or `variable` keeps the names and addresses
+of the variables of each call (`rt/display.go`).  A program that uses
+`&level` counts its calls.
+
+The package comment of `internal/gen` gives the rules of the
+translation, and that of `rt` the representation of values.
+
+## Speed
+
+`bench/run` times the benchmark programs of Jcon (`../jcon/bmark`, which
+are those of Icon), made larger, as translated by gocon, as run by the
+interpreter of Icon 9 (`icont`), and as compiled by Jcon.  CPU seconds
+on an Apple M1 Pro, with Go 1.27:
+
+|         | gocon | icont | jcont |
+|---------|------:|------:|------:|
+| concord |  0.23 |  0.31 |  0.68 |
+| deal    |  1.96 |  1.14 |  1.29 |
+| ipxref  |  0.70 |  5.00 |  1.52 |
+| queens  |  0.63 |  0.95 |  0.87 |
+| rsg     |  0.50 |  0.97 |  0.90 |
+| tgrlink |  0.77 |  1.42 |  7.19 |
+| geddump |  0.68 |  1.15 |  7.25 |
+
+Jcon's translator takes 6.9 seconds under `icont` to write the tree of
+its own source, and 0.8 seconds as gocon translates it.
+
+The generated Go favours being read over being fast, and there is room:
+`expt/callshape` measures what the calling convention costs and
+`expt/valrep` what the representation of values costs.  Two things were
+done for speed.  A Go string cannot grow in place, so `s || t` would
+copy `s`, and a loop that appends to a string would take time quadratic
+in its length: like Icon, the run-time system appends in place to a long
+string that is the last thing in its buffer (`rt/cat.go`, the one place
+that needs package `unsafe`).  And Go's garbage collector is told to
+wait longer than it would, since an Icon program makes many small
+strings that it soon drops.  What is left is deal, whose shuffle assigns
+to `s[i]`, which makes a new string each time.
 
 ## Layout
 
 | Directory | What it holds |
 |-----------|---------------|
 | `cmd/gocon` | the command |
-| `internal/front` | gets the tree from the front end |
+| `internal/front` | gets the syntax tree of a program, and of what it links |
 | `internal/jtran` | Jcon's translator, as gocon translates it (generated; Jcon's licence is beside it) |
-| `bench` | the benchmarks |
 | `internal/ast` | reads the tree |
 | `internal/gen` | the translator |
-| `rt` | the run-time system of the generated programs |
-| `test` | Icon programs and the output Icon 9 gives for them; `go test ./test` |
-| `expt` | experiments |
-| `notes` | what was learned from Jcon |
+| `rt` | the run-time system of the translated programs |
+| `test` | Icon programs and the output Icon 9 gives for them |
+| `bench` | the benchmarks |
+| `expt` | experiments that the design rests on |
+| `notes` | what was learned from Jcon, and what its front end offers |
 
-## Tests
+`internal/jtran/regen` makes `internal/jtran/jtran.go` again from the
+sources in `../jcon/tran`.
 
-```sh
-go test ./...
-```
+## Credits
 
-`test/newstd name` makes `name.std` by running `name.icn` under `icont`,
-which is the reference.
-
-## Speed
-
-`bench/run` times the benchmark programs of `../jcon/bmark`, made larger,
-as translated by gocon, as run by Icon 9's interpreter (`icont`), and as
-compiled by Jcon.  CPU seconds on an Apple M1 Pro, with Go 1.27:
-
-|         | gocon | icont | jcont |
-|---------|------:|------:|------:|
-| concord |  0.23 |  0.31 |  0.70 |
-| deal    |  1.94 |  1.15 |  1.27 |
-| ipxref  |  0.70 |  5.00 |  1.60 |
-| queens  |  0.62 |  0.94 |  0.88 |
-| rsg     |  0.50 |  0.96 |  0.90 |
-| tgrlink |  0.75 |  1.42 |  7.22 |
-| geddump |  0.67 |  1.15 |  7.17 |
-
-A Go string cannot grow in place, so `s || t` would copy `s`, and a
-loop that appends to a string would take time quadratic in its length.
-Like Icon, the run-time system appends in place to a long string that
-is the last thing in its buffer (`rt/cat.go`, which needs package
-`unsafe` for it).  What is left is deal, whose shuffle assigns to
-`s[i]`: that makes a new string each time.
-
-Jcon's translator is the largest Icon program tried: 13,000 lines,
-which become 32,000 lines of Go.  To write the tree of its own source
-takes it 6.9 seconds under `icont` and 0.8 seconds as gocon translates
-it, and the two trees are the same.
-
-`GOCON_CPUPROFILE=file` makes a translated program write a CPU profile.
+Icon is the work of Ralph Griswold and many others at the University of
+Arizona.  Jcon is by Todd Proebsting and Gregg Townsend; its translator
+is here in translated form, under its own licence
+(`internal/jtran/COPYRIGHT`).

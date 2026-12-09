@@ -35,21 +35,30 @@
 // labeled where the loop it means is not the innermost.
 //
 // Where an alternation or an if-then-else has a result to pass on, its
-// continuation would have to be written once for each branch.  There
-// are three ways out of that:
+// continuation would have to be written once for each branch.  The ways
+// out of that:
 //
 //   - If the expression is not resumed (see once), each branch leaves
 //     its result in a temporary and the continuation follows.
 //   - "suspend e1 | e2" is written as "suspend e1; suspend e2".
-//   - A break, next, return, fail or suspend inside a local function
-//     sets a variable that says where to go and returns from the
-//     function; the code after the loop over the function goes there.
 //   - A case expression is a Go switch, whose branches are treated as
 //     those of an if-then-else are.
 //   - Otherwise the expression is made a local function (alt1 :=
-//     func(yield ...)) and ranged over.  Nothing may leave such a
-//     function by break, next, return, fail or suspend; that is not yet
-//     translated.
+//     func(yield ...)) and ranged over.  A break, next, return, fail or
+//     suspend inside a local function sets a variable that says where
+//     to go and returns from the function; the code after the loop over
+//     the function goes there (see closure).
+//
+// # Programs that pay for what they use
+//
+// A program that mentions &error has each operation that can raise a
+// run-time error written so that it can fail instead (guard.go).  A
+// program that calls display or variable keeps a frame for each call,
+// and one that uses &level counts its calls.  Other programs have none
+// of this.
+//
+// Last, tidy (tidy.go) takes out of each function the code that is never
+// reached and the temporaries that nothing uses.
 //
 // # Variables
 //
@@ -768,8 +777,8 @@ func (g *gen) variable(n *ast.Node) (name string, ok bool) {
 		if g.reassigned[n.Name] {
 			return "fn_" + n.Name, true
 		}
-		// With one source file, a name that is declared nowhere is a
-		// function or a local.
+		// A name that no file of the program declares (front.Tree has
+		// seen to the others) is a function or a local.
 		if !iconFunctions[n.Name] {
 			return mangle(n.Name), true
 		}
