@@ -1,38 +1,13 @@
 package rt
 
 import (
-	"bufio"
 	"iter"
 	"os"
 	"strconv"
-	"strings"
 )
 
 // The functions of Icon.  One that cannot fail returns its result; one
 // that can returns a bool as well; a generator returns an iter.Seq[V].
-
-var stdin = bufio.NewReader(os.Stdin)
-
-// Read is read(): the next line of standard input.
-func Read() (V, bool) {
-	line, err := stdin.ReadString('\n')
-	if err != nil && line == "" {
-		return nil, false
-	}
-	return strings.TrimSuffix(line, "\n"), true
-}
-
-// Stop is stop(x1, x2, ...).
-func Stop(args ...V) V {
-	stdout.Flush()
-	out := stdout
-	stdout = bufio.NewWriter(os.Stderr)
-	Write(args...)
-	stdout.Flush()
-	stdout = out
-	os.Exit(1)
-	return nil
-}
 
 // ImageOf is image(x).
 func ImageOf(x V) V { return Image(x) }
@@ -60,6 +35,8 @@ func Type(x V) V {
 		return x.t.Name
 	case *Proc:
 		return "procedure"
+	case *File:
+		return "file"
 	case *Coexp:
 		return "co-expression"
 	}

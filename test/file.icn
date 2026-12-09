@@ -1,0 +1,70 @@
+#  files
+
+procedure show(name)
+   local f, n
+   f := open(name) | stop("cannot open ", name)
+   n := 0
+   every writes(image(!f), "; ") do n +:= 1
+   write(n)
+   close(f)
+end
+
+procedure main()
+   local f, g, line, name, l
+   name := "file.tmp"
+   f := open(name, "w") | stop("cannot open")
+   write(image(f), " ", type(f), " ", image(&input), " ", image(&output), " ", image(&errout))
+   write(image(write(f, "line one")), image(writes(f, "two", 3)), image(write(f)))
+   write(image(write(f, "a", &output, "b", f, "c")))
+   write(image(close(f)), " ", image(close(f)))
+   show(name)
+
+   f := open(name)
+   write(image(read(f)), image(reads(f, 3)), image(reads(f)), image(read(f)), where(f))
+   write(image(seek(f, 1)), where(f), image(read(f)), where(f))
+   write(image(seek(f, -2)), where(f), image(read(f)), image(read(f)) | " at the end")
+   seek(f, 10)
+   write(image(reads(f, 100)), image(reads(f, 10)) | " nothing left")
+   close(f)
+
+   f := open(name, "a")
+   write(f, "appended ", 1.5, " ", 'cs')
+   close(f)
+   show(name)
+   f := open(name, "b")
+   seek(f, 6)
+   writes(f, "ONE")
+   seek(f, 1)
+   write(read(f))
+   close(f)
+
+   #  copying a file by lines, and by characters
+   f := open(name)
+   g := open("file2.tmp", "w")
+   while line := read(f) do write(g, map(line, &lcase, &ucase))
+   close(f)
+   close(g)
+   show("file2.tmp")
+   f := open(name)
+   l := []
+   while put(l, reads(f, 7))
+   close(f)
+   write(*l, " ", image(l[1]), " ", image(l[-1]))
+
+   write(image(rename("file2.tmp", "file3.tmp")), " ", image(open("file2.tmp")) | "gone", " ", image(remove("file3.tmp")))
+   write(image(open("/nonexistent/x")) | "open fails", " ", image(remove(name)), " ", image(remove(name)) | "remove fails")
+   write(&output, "to output by name")
+   f := &output
+   write(f, "and by value")
+   l := sort([f, "s", 3, &input])
+   every writes(image(!l), " ")
+   write()
+   while line := read() do writes(*line, " ")
+   write()
+   write(image(read()) | "end of input", " ", image(read(&input)) | "still")
+   write(image(getenv("HOME")) ~== "", image(getenv("NO_SUCH_VARIABLE_HERE")) | "not set")
+   flush(&output)
+   write(&errout, "to errout")
+   stop("stopping with ", 3, " arguments")
+   write("not reached")
+end

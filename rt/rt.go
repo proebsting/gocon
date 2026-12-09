@@ -17,7 +17,6 @@
 package rt
 
 import (
-	"bufio"
 	"fmt"
 	"iter"
 	"os"
@@ -47,12 +46,10 @@ func fail(num int, msg string, v V) {
 	panic(&Error{Num: num, Msg: msg, Val: v, HasVal: true})
 }
 
-var stdout = bufio.NewWriter(os.Stdout)
-
 // Run runs the main procedure of a program and ends the process.
 func Run(main func()) {
 	defer func() {
-		stdout.Flush()
+		flushAll()
 		if r := recover(); r != nil {
 			e, ok := r.(*Error)
 			if !ok {
@@ -85,6 +82,8 @@ func Image(v V) string {
 	case *Proc:
 		return v.kind + " " + v.name
 	case *Coexp:
+		return v.image()
+	case *File:
 		return v.image()
 	case Var:
 		return Image(v.Get())
@@ -213,32 +212,4 @@ func ToBy(i, j, k V) iter.Seq[V] {
 
 // ---- functions
 
-func put(args []V) V {
-	var last V = ""
-	for _, a := range args {
-		if a == nil {
-			a = ""
-		}
-		switch a.(type) {
-		case string, int, float64, Cset:
-			stdout.WriteString(toStr(a))
-		default:
-			fail(109, "file or string expected", a)
-		}
-		last = a
-	}
-	return last
-}
-
-// Write is write(x1, x2, ...) to standard output.
-func Write(args ...V) V {
-	last := put(args)
-	stdout.WriteByte('\n')
-	return last
-}
-
-// Writes is writes(x1, x2, ...) to standard output.
-func Writes(args ...V) V { return put(args) }
-
-// Differ is a ~=== b.
 func Differ(a, b V) bool { return a != b }

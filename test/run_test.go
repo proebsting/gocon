@@ -79,11 +79,12 @@ func TestPrograms(t *testing.T) {
 				defer in.Close()
 				cmd.Stdin = in
 			}
+			// The exit status is not compared: a program may end with stop.
 			got, err := cmd.CombinedOutput()
-			if err != nil {
-				t.Errorf("run: %v", err)
-			}
 			if !bytes.Equal(got, want) {
+				if err != nil {
+					t.Errorf("run: %v", err)
+				}
 				os.WriteFile(filepath.Join(dir, name+".out"), got, 0o644)
 				t.Errorf("output differs from %s.std; see %s\n%s", name, dir, got)
 			}

@@ -398,6 +398,8 @@ func BangOf(x V) iter.Seq[V] {
 					return
 				}
 			}
+		case *File:
+			x.lines()(yield)
 		case Cset:
 			s := x.members()
 			for i := 0; i < len(s); i++ {

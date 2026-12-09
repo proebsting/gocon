@@ -1,0 +1,308 @@
+package rt
+
+import (
+	"bufio"
+	"io"
+	"iter"
+	"os"
+	"strings"
+)
+
+// A File is a file that is open, or was.
+type File struct {
+	name   string // as image shows it
+	f      *os.File
+	r      *bufio.Reader // nil if it is not open for reading
+	w      *bufio.Writer // nil if it is not open for writing
+	closed bool
+	serial int // files sort in the order in which they were opened
+}
+
+// Input, Output and Errout are &input, &output and &errout.
+var (
+	input  = &File{name: "&input", f: os.Stdin, r: bufio.NewReader(os.Stdin), serial: 1}
+	output = &File{name: "&output", f: os.Stdout, w: bufio.NewWriter(os.Stdout), serial: 2}
+	errout = &File{name: "&errout", f: os.Stderr, w: bufio.NewWriterSize(os.Stderr, 0), serial: 3}
+	nfiles = 3
+
+	Input  V = input
+	Output V = output
+	Errout V = errout
+)
+
+// files has the files that are open for writing, to flush at the end.
+var files = map[*File]bool{output: true}
+
+func flushAll() {
+	for f := range files {
+		f.w.Flush()
+	}
+}
+
+func (f *File) image() string {
+	if strings.HasPrefix(f.name, "&") {
+		return f.name
+	}
+	return "file(" + f.name + ")"
+}
+
+func toFile(x, dflt V) *File {
+	if x == nil {
+		x = dflt
+	}
+	f, ok := x.(*File)
+	if !ok {
+		fail(105, "file expected", x)
+	}
+	return f
+}
+
+func (f *File) reader() *bufio.Reader {
+	if f.r == nil || f.closed {
+		fail(212, "attempt to read file not open for reading", f)
+	}
+	if f.w != nil {
+		f.w.Flush()
+	}
+	return f.r
+}
+
+func (f *File) writer() *bufio.Writer {
+	if f.w == nil || f.closed {
+		fail(213, "attempt to write file not open for writing", f)
+	}
+	return f.w
+}
+
+// Open is open(name, mode).
+func Open(name, mode V) (V, bool) {
+	path := toStr(name)
+	m := "r"
+	if mode != nil {
+		m = toStr(mode)
+	}
+	var read, write, appending, create bool
+	for _, c := range m {
+		switch c {
+		case 'r':
+			read = true
+		case 'w':
+			write = true
+		case 'a':
+			write, appending = true, true
+		case 'b':
+			read, write = true, true
+		case 'c':
+			write, create = true, true
+		case 't', 'u':
+		default:
+			fail(209, "invalid second argument to open", mode)
+		}
+	}
+	flag := os.O_RDONLY
+	switch {
+	case read && write:
+		flag = os.O_RDWR | os.O_CREATE
+	case write:
+		flag = os.O_WRONLY | os.O_CREATE
+	}
+	switch {
+	case appending:
+		flag |= os.O_APPEND
+	case write && !read || create:
+		flag |= os.O_TRUNC
+	}
+	file, err := os.OpenFile(path, flag, 0o666)
+	if err != nil {
+		return nil, false
+	}
+	nfiles++
+	f := &File{name: path, f: file, serial: nfiles}
+	if read || !write {
+		f.r = bufio.NewReader(file)
+	}
+	if write {
+		f.w = bufio.NewWriter(file)
+		files[f] = true
+	}
+	return f, true
+}
+
+// Close is close(f).
+func Close(x V) V {
+	f := toFile(x, nil)
+	if !f.closed {
+		if f.w != nil {
+			f.w.Flush()
+			delete(files, f)
+		}
+		f.f.Close()
+		f.closed = true
+	}
+	return f
+}
+
+// Flush is flush(f).
+func Flush(x V) V {
+	f := toFile(x, nil)
+	if f.w != nil && !f.closed {
+		f.w.Flush()
+	}
+	return f
+}
+
+func (f *File) readLine() (V, bool) {
+	line, err := f.reader().ReadString('\n')
+	if err != nil && line == "" {
+		return nil, false
+	}
+	line = strings.TrimSuffix(line, "\n")
+	return line, true
+}
+
+// Read is read(f): the next line of f, which is &input if it is null.
+func Read(x V) (V, bool) { return toFile(x, Input).readLine() }
+
+// Reads is reads(f, i): the next i characters of f, or as many as there
+// are before its end.
+func Reads(x, i V) (V, bool) {
+	f := toFile(x, Input)
+	n := 1
+	if i != nil {
+		n = toInt(i)
+	}
+	if n <= 0 {
+		fail(205, "invalid value", i)
+	}
+	buf := make([]byte, n)
+	got, _ := io.ReadFull(f.reader(), buf)
+	if got == 0 {
+		return nil, false
+	}
+	return string(buf[:got]), true
+}
+
+// lines generates the lines of f that are left, for !f.
+func (f *File) lines() iter.Seq[V] {
+	return func(yield func(V) bool) {
+		for {
+			line, ok := f.readLine()
+			if !ok || !yield(line) {
+				return
+			}
+		}
+	}
+}
+
+// Seek is seek(f, i): the position of f becomes i.
+func Seek(x, i V) (V, bool) {
+	f := toFile(x, nil)
+	if f.closed {
+		return nil, false
+	}
+	pos := 1
+	if i != nil {
+		pos = toInt(i)
+	}
+	if f.w != nil {
+		f.w.Flush()
+	}
+	var err error
+	if pos > 0 {
+		_, err = f.f.Seek(int64(pos-1), io.SeekStart)
+	} else {
+		_, err = f.f.Seek(int64(pos), io.SeekEnd)
+	}
+	if err != nil {
+		return nil, false
+	}
+	if f.r != nil {
+		f.r.Reset(f.f)
+	}
+	return f, true
+}
+
+// Where is where(f): the position of f.
+func Where(x V) (V, bool) {
+	f := toFile(x, nil)
+	if f.closed {
+		return nil, false
+	}
+	if f.w != nil {
+		f.w.Flush()
+	}
+	at, err := f.f.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return nil, false
+	}
+	if f.r != nil {
+		at -= int64(f.r.Buffered())
+	}
+	return int(at) + 1, true
+}
+
+// Remove is remove(s) and Rename is rename(s1, s2).
+func Remove(name V) (V, bool) { return nil, os.Remove(toStr(name)) == nil }
+func Rename(from, to V) (V, bool) {
+	return nil, os.Rename(toStr(from), toStr(to)) == nil
+}
+
+// Getenv is getenv(s).
+func Getenv(name V) (V, bool) { return os.LookupEnv(toStr(name)) }
+
+// Exit is exit(i).
+func Exit(status V) V {
+	flushAll()
+	code := 0
+	if status != nil {
+		code = toInt(status)
+	}
+	os.Exit(code)
+	return nil
+}
+
+// put writes the arguments of write, writes or stop.  A file among them
+// is where the ones after it go; each file's output ends with end.
+func put(to *File, args []V, end string) V {
+	var last V = ""
+	for i, a := range args {
+		if f, ok := a.(*File); ok {
+			if i > 0 {
+				to.writer().WriteString(end)
+			}
+			to = f
+			last = f
+			continue
+		}
+		if a == nil {
+			a = ""
+		}
+		switch a.(type) {
+		case string, int, float64, Cset:
+			to.writer().WriteString(toStr(a))
+			last = a
+		default:
+			fail(109, "string or file expected", a)
+		}
+	}
+	to.writer().WriteString(end)
+	if to == errout {
+		to.w.Flush()
+	}
+	return last
+}
+
+// Write is write(x1, x2, ...).
+func Write(args ...V) V { return put(output, args, "\n") }
+
+// Writes is writes(x1, x2, ...).
+func Writes(args ...V) V { return put(output, args, "") }
+
+// Stop is stop(x1, x2, ...): it writes to &errout and ends the program.
+func Stop(args ...V) V {
+	flushAll()
+	put(errout, args, "\n")
+	flushAll()
+	os.Exit(1)
+	return nil
+}

@@ -1,0 +1,24 @@
+file(file.tmp) file &input &output &errout
+"line one"3file(file.tmp)
+b
+"c"
+file(file.tmp) file(file.tmp)
+"line one"; "two3"; "a"; "c"; 4
+"line one""two""3"""15
+file(file.tmp)1"line one"10
+file(file.tmp)17"c" at the end
+"two3\na\nc\n" nothing left
+"line one"; "two3"; "a"; "c"; "appended 1.5 cs"; 5
+line ONE
+"LINE ONE"; "TWO3"; "A"; "C"; "APPENDED 1.5 CS"; 5
+5 "line ON" ".5 cs\n"
+&null gone &null
+open fails &null remove fails
+to output by name
+and by value
+3 "s" &input &output 
+10 6 0 20 
+end of input still
+not set
+to errout
+stopping with 3 arguments

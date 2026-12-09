@@ -18,6 +18,8 @@ func rank(v V) int {
 		return 3
 	case Cset:
 		return 4
+	case *File:
+		return 5
 	case *Coexp:
 		return 6
 	case *Proc:
@@ -53,6 +55,8 @@ func less(a, b V) bool {
 		return x.name < b.(*Proc).name
 	case *Coexp:
 		return x.serial < b.(*Coexp).serial
+	case *File:
+		return x.serial < b.(*File).serial
 	case *List:
 		return x.serial < b.(*List).serial
 	case *Set:
