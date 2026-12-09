@@ -14,7 +14,7 @@ import (
 type Proc struct {
 	name  string
 	kind  string // "procedure", "function" or "record constructor"
-	arity int    // the number of parameters, or -1 if any number
+	arity int    // the number of parameters; -n if the n'th takes all the rest
 	call  func(args []V) iter.Seq[V]
 }
 
@@ -62,7 +62,10 @@ func Func(name string) V {
 
 // fit makes args the length that p takes.
 func (p *Proc) fit(args []V) []V {
-	if p.arity < 0 || len(args) == p.arity {
+	if p.arity < 0 {
+		return atLeast(args, -p.arity-1)
+	}
+	if len(args) == p.arity {
 		return args
 	}
 	out := make([]V, p.arity)

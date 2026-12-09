@@ -157,6 +157,7 @@ type proc struct {
 	generator bool
 	mayVar    bool        // a result can be a variable
 	asValue   bool        // it is used as a value, and not only called
+	variadic  bool        // the last parameter is a list of the arguments that are left
 	results   []*ast.Node // the expressions of its return and suspend
 }
 
@@ -275,7 +276,9 @@ var keywords = map[string]string{
 	"null": "nil", "subject": "rt.Subject", "pos": "rt.Pos", "random": "rt.Random",
 	"digits": "rt.Digits", "lcase": "rt.Lcase", "ucase": "rt.Ucase",
 	"letters": "rt.Letters", "ascii": "rt.Ascii", "cset": "rt.AllChars",
-	"e": "rt.E", "pi": "rt.Pi", "phi": "rt.Phi",
+	"e": "rt.E", "pi": "rt.Pi", "phi": "rt.Phi", "level": "rt.Level",
+	"progname": "rt.Progname()", "version": "rt.Version", "host": "rt.Host()",
+	"date": "rt.Date()", "clock": "rt.Clock()", "dateline": "rt.Dateline()", "time": "rt.Time()",
 }
 
 var keywordSet = map[string]bool{"subject": true, "pos": true, "random": true}
@@ -370,6 +373,8 @@ type gen struct {
 	// The program calls something that is not a named procedure, or
 	// looks one up by name, so every procedure must be there as a value.
 	dynamic bool
+
+	usesLevel bool // the program uses &level, so the procedures count their calls
 }
 
 // Generate returns the Go source of the program whose tree is f.  src is
@@ -394,6 +399,15 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 		switch d.Type {
 		case "ProcDecl":
 			p := &proc{node: d, name: d.Ident.Name, goName: mangle(d.Ident.Name)}
+			p.variadic = len(d.Accumulate) > 0 && string(d.Accumulate) != "null"
+			var find func(n *ast.Node)
+			find = func(n *ast.Node) {
+				g.usesLevel = g.usesLevel || n.Type == "Key" && n.Name == "level"
+				for _, c := range n.Children() {
+					find(c)
+				}
+			}
+			find(d.Code)
 			if d.Sem != nil {
 				for _, e := range d.Sem.Escapes {
 					if e == "suspend" {
@@ -479,6 +493,11 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 		for i := range args {
 			args[i] = fmt.Sprintf("a[%d]", i)
 		}
+		arity := len(args)
+		if p.variadic {
+			args[arity-1] = fmt.Sprintf("rt.NewList(a[%d:]...)", arity-1)
+			arity = -arity
+		}
 		param := "a []rt.V"
 		if len(args) == 0 {
 			param = "[]rt.V"
@@ -489,7 +508,7 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 		}
 		values = append(values, g.procValue(p))
 		inits = append(inits, fmt.Sprintf("%s = rt.NewProc(%q, %d, func(%s) iter.Seq[rt.V] { return %s })",
-			g.procValue(p), p.name, len(args), param, c))
+			g.procValue(p), p.name, arity, param, c))
 	}
 	if len(values) > 0 {
 		usesIter = true
@@ -884,10 +903,6 @@ func (g *gen) procedure(p *proc) string {
 	g.commented = map[int]bool{}
 	g.ntmp, g.nflag, g.nlabel, g.nalt = 0, 0, 0, 0
 
-	if len(n.Accumulate) > 0 && string(n.Accumulate) != "null" {
-		unsupported(n, "a variable number of parameters")
-	}
-
 	declared := map[string]bool{}
 	var params, iconParams, locals []string
 	for _, id := range n.ParamList {
@@ -977,6 +992,9 @@ func (g *gen) procedure(p *proc) string {
 	} else {
 		fmt.Fprintf(&b, "func %s(%s) (rt.V, bool) {\n", p.goName, sig)
 	}
+	if g.usesLevel {
+		b.WriteString("rt.Level++\ndefer func() { rt.Level-- }()\n")
+	}
 	if len(locals) > 0 {
 		names := make([]string, len(locals))
 		for i, l := range locals {
@@ -1032,6 +1050,8 @@ func (g *gen) mark(n *ast.Node, once bool) {
 			}
 		case "Scan":
 			last[n.Body] = true
+		case "RepAlt", "Limitation":
+			last[n.Expr] = true
 		case "Case":
 			for _, c := range n.ClauseList {
 				last[c] = true
@@ -1117,9 +1137,27 @@ func (g *gen) kind(n *ast.Node) kind {
 func (g *gen) kind1(n *ast.Node) kind {
 	switch n.Type {
 	case "Key":
-		if n.Name == "fail" {
+		switch n.Name {
+		case "fail":
 			return kNone
+		case "features":
+			return kMulti
 		}
+	case "RepAlt":
+		k := g.kind(n.Expr)
+		switch {
+		case k == kMulti && g.once[n]:
+			return kMaybe
+		case k == kNone || g.once[n]:
+			return k
+		}
+		return kMulti
+	case "Limitation":
+		k := g.kind(n.Expr)
+		if k == kOne || k == kMulti && g.once[n] {
+			k = kMaybe // the limit may be 0
+		}
+		return seq(g.kind(n.Limit), k)
 	case "Unop":
 		switch n.Op {
 		case `\`, "/", "?":
@@ -1614,9 +1652,51 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		unsupported(n, "the function %s", n.Name)
 
 	case "Key":
-		if n.Name != "fail" {
+		switch n.Name {
+		case "fail":
+		case "features":
+			g.rangeOver(n, "rt.Features()", k)
+		default:
 			unsupported(n, "&%s", n.Name)
 		}
+
+	case "RepAlt":
+		// |e: e again and again, until it has no result at all
+		if g.once[n] {
+			g.each(n.Expr, k)
+			return
+		}
+		l := g.openLoop("for {")
+		l.forever = false
+		f := g.flag()
+		g.p("%s := false", f)
+		g.each(n.Expr, func(v val) {
+			g.p("%s = true", f)
+			k(v)
+		})
+		g.p("if !%s {", f)
+		g.p("break")
+		g.p("}")
+		g.closeLoop()
+
+	case "Limitation":
+		// e \ n: the limit is evaluated first
+		g.each(n.Limit, func(limit val) {
+			left := g.tmp()
+			g.p("%s := rt.Limit(%s) // the results still allowed", left, limit.s)
+			g.p("if %s > 0 {", left)
+			mark := len(g.loops)
+			g.each(n.Expr, func(v val) {
+				k(v)
+				if len(g.loops) > mark && !g.term {
+					g.p("%s--", left)
+					g.p("if %s == 0 {", left)
+					g.jump("break", g.loops[mark])
+					g.p("}")
+				}
+			})
+			g.p("}")
+		})
 
 	case "Unop":
 		g.each(n.Operand, func(a val) {
@@ -1758,11 +1838,12 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		}
 		var step func(i int)
 		step = func(i int) {
-			if n.ExprList[i] == nil {
-				unsupported(n, "an omitted expression in a mutual evaluation")
-			}
 			if i == len(n.ExprList)-1 {
-				g.each(n.ExprList[i], k)
+				g.each(n.ExprList[i], k) // null, if it is omitted
+				return
+			}
+			if n.ExprList[i] == nil {
+				step(i + 1)
 				return
 			}
 			g.each(n.ExprList[i], func(v val) {
@@ -1795,8 +1876,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 func describe(n *ast.Node) string {
 	names := map[string]string{
-		"Create":     "co-expressions",
-		"Limitation": "limitation (e \\ n)", "RepAlt": "repeated alternation (|e)",
+		"Create":    "co-expressions",
 		"CoexpList": "p{...}",
 	}
 	if s := names[n.Type]; s != "" {
@@ -2379,6 +2459,12 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		return
 	}
 	g.operands(args, func(v []val) {
+		if p.variadic {
+			// the last parameter is a list of the arguments from there on
+			fixed := len(p.node.ParamList) - 1
+			v = g.fit(v, max(len(v), fixed))
+			v = append(v[:fixed:fixed], call("rt.NewList", v[fixed:]...))
+		}
 		c := call(p.goName, g.fit(v, len(p.node.ParamList))...).s
 		// The result may be a variable, and its value may be wanted.
 		// Icon fetches it late, when the operation that uses it has

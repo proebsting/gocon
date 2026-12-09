@@ -27,7 +27,10 @@ An early slice, to try the design on real output.  It translates:
 - procedures, with `initial`, `return`, `fail` and `suspend`, called by
   name
 - `if`, `case`, `while`, `until`, `repeat`, `every`, `break` with or
-  without an operand, `next`
+  without an operand, `next`, `|e`, `e \ n`
+- parameter lists that end in `name[]`
+- `&level`, `&features`, `&date`, `&clock`, `&dateline`, `&time`, `&host`,
+  `&version`, `&progname`, `&e`, `&pi`, `&phi`
 - the generators `to`-`by` and alternation
 - procedures, functions and record constructors as values; calls of a
   value, a string or an integer (`f(x)`, `"p"(x)`, `2(a, b)`), `p ! L`
@@ -46,7 +49,7 @@ not yet supported and where.  The largest things missing are large
 integers, co-expressions and files.
 
 Of the 60 programs of Jcon's test suite that need no linking, graphics
-or error conversion, 45 translate.  43 of them give the expected output,
+or error conversion, 47 translate.  45 of them give the expected output,
 `substring` gives Icon 9's output where Jcon's expected output differs
 from it (`s[3+:-8]`), and `arith` needs large integers.
 
