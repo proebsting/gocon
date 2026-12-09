@@ -1,6 +1,9 @@
 package rt
 
-import "strings"
+import (
+	mbits "math/bits"
+	"strings"
+)
 
 // A Cset is a set of 8-bit characters: one bit for each.  It is a value,
 // so Go's == on two of them is Icon's ===.
@@ -21,13 +24,16 @@ func (c Cset) size() int {
 
 // members returns the characters of c, in order.
 func (c Cset) members() string {
-	var b strings.Builder
-	for i := 0; i < 256; i++ {
-		if c.has(byte(i)) {
-			b.WriteByte(byte(i))
+	var buf [256]byte
+	n := 0
+	for w, word := range c {
+		for word != 0 {
+			buf[n] = byte(w<<6 + mbits.TrailingZeros64(word))
+			n++
+			word &= word - 1
 		}
 	}
-	return b.String()
+	return string(buf[:n])
 }
 
 func csetOf(s string) Cset {

@@ -310,13 +310,17 @@ func Map(s1, s2, s3 V) V {
 	if len(from) != len(to) {
 		fail(208, "second and third arguments to map of unequal length", s2)
 	}
-	var table [256]byte
-	for i := range table {
-		table[i] = byte(i)
+	// The table of the last map is kept: a program tends to repeat one.
+	if from != mapFrom || to != mapTo || !mapMade {
+		for i := range mapTable {
+			mapTable[i] = byte(i)
+		}
+		for i := 0; i < len(from); i++ {
+			mapTable[from[i]] = to[i]
+		}
+		mapFrom, mapTo, mapMade = from, to, true
 	}
-	for i := 0; i < len(from); i++ {
-		table[from[i]] = to[i]
-	}
+	table := &mapTable
 	out := make([]byte, len(str))
 	for i := 0; i < len(str); i++ {
 		out[i] = table[str[i]]
@@ -359,3 +363,9 @@ func Ord(s V) V {
 	}
 	return int(str[0])
 }
+
+var (
+	mapFrom, mapTo string
+	mapTable       [256]byte
+	mapMade        bool
+)

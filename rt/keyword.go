@@ -59,3 +59,30 @@ func Limit(n V) int {
 	}
 	return k
 }
+
+// Collections, Regions and Storage are &collections, &regions and
+// &storage.  Go manages storage as one heap: that is reported as the
+// block region, and the static and string regions as empty.
+func Collections() iter.Seq[V] {
+	return func(yield func(V) bool) {
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		_ = yield(int(m.NumGC)) && yield(0) && yield(0) && yield(int(m.NumGC))
+	}
+}
+
+func Regions() iter.Seq[V] {
+	return func(yield func(V) bool) {
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		_ = yield(0) && yield(0) && yield(int(m.HeapSys))
+	}
+}
+
+func Storage() iter.Seq[V] {
+	return func(yield func(V) bool) {
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		_ = yield(0) && yield(0) && yield(int(m.HeapAlloc))
+	}
+}

@@ -1333,7 +1333,7 @@ func (g *gen) kind1(n *ast.Node) kind {
 		switch n.Name {
 		case "fail":
 			return kNone
-		case "features":
+		case "features", "collections", "regions", "storage":
 			return kMulti
 		}
 	case "RepAlt":
@@ -1881,6 +1881,8 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		case "fail":
 		case "features":
 			g.rangeOver(n, "rt.Features()", k)
+		case "collections", "regions", "storage":
+			g.rangeOver(n, "rt."+strings.ToUpper(n.Name[:1])+n.Name[1:]+"()", k)
 		default:
 			unsupported(n, "&%s", n.Name)
 		}

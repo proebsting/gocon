@@ -20,6 +20,8 @@ import (
 	"fmt"
 	"iter"
 	"os"
+	"runtime/debug"
+	"runtime/pprof"
 	"strconv"
 	"strings"
 )
@@ -48,8 +50,22 @@ func fail(num int, msg string, v V) {
 
 // Run runs the main procedure of a program and ends the process.
 func Run(main func()) {
+	// An Icon program makes many small strings that it soon drops, and
+	// Go's usual heap goal, twice what is live, has it collect too often.
+	if os.Getenv("GOGC") == "" {
+		debug.SetGCPercent(400)
+	}
+	// GOCON_CPUPROFILE names a file to write a CPU profile to.
+	if name := os.Getenv("GOCON_CPUPROFILE"); name != "" {
+		if f, err := os.Create(name); err == nil && pprof.StartCPUProfile(f) == nil {
+			atExit = append(atExit, pprof.StopCPUProfile)
+		}
+	}
 	defer func() {
 		flushAll()
+		for _, f := range atExit {
+			f()
+		}
 		if r := recover(); r != nil {
 			e, ok := r.(*Error)
 			if !ok {
@@ -222,3 +238,6 @@ func ToBy(i, j, k V) iter.Seq[V] {
 // ---- functions
 
 func Differ(a, b V) bool { return a != b }
+
+// atExit has what is done when the program ends.
+var atExit []func()

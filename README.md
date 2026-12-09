@@ -128,3 +128,25 @@ go test ./...
 
 `test/newstd name` makes `name.std` by running `name.icn` under `icont`,
 which is the reference.
+
+## Speed
+
+`bench/run` times the benchmark programs of `../jcon/bmark`, made larger,
+as translated by gocon, as run by Icon 9's interpreter (`icont`), and as
+compiled by Jcon.  CPU seconds on an Apple M1 Pro, with Go 1.25:
+
+|         | gocon | icont | jcont |
+|---------|------:|------:|------:|
+| concord |  0.93 |  0.31 |  0.70 |
+| deal    |  1.94 |  1.15 |  1.27 |
+| ipxref  |  0.99 |  5.00 |  1.60 |
+| queens  |  0.62 |  0.94 |  0.88 |
+| rsg     |  0.50 |  0.96 |  0.90 |
+| tgrlink |  0.75 |  1.42 |  7.22 |
+| geddump |  0.67 |  1.15 |  7.17 |
+
+Where gocon is slower, the cause is strings: a Go string cannot grow in
+place, so `s ||:= x` copies `s` (concord, which is quadratic for that),
+and assigning to `s[i]` makes a new string (the shuffle of deal).
+
+`GOCON_CPUPROFILE=file` makes a translated program write a CPU profile.

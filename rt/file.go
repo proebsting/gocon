@@ -275,6 +275,9 @@ func Getenv(name V) (V, bool) { return os.LookupEnv(toStr(name)) }
 // Exit is exit(i).
 func Exit(status V) V {
 	flushAll()
+	for _, f := range atExit {
+		f()
+	}
 	code := 0
 	if status != nil {
 		code = toInt(status)

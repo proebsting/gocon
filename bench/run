@@ -1,0 +1,110 @@
+#!/bin/sh
+#
+#  bench/run [-n runs] [name ...] -- time Jcon's benchmark programs
+#
+#  Each program of ../jcon/bmark is run as translated by gocon, by icont
+#  (Icon 9's interpreter) and, if java is there, by jcont.  gocon does not
+#  link, so the library files that a program links are added to its
+#  source; all three run that one source.  The outputs are compared, but
+#  for the lines of post.icn that report the implementation, time and
+#  storage.
+#
+#  Jcon's workloads take hundredths of a second on a machine of today, so
+#  they are made larger here: see args.
+#
+#  Two times are reported for each, the least of the runs: CPU seconds
+#  (user + system) and elapsed seconds.  They differ for gocon and jcont,
+#  which collect garbage on other processors.
+
+cd "$(dirname "$0")" || exit 1
+B=$(cd ../../jcon/bmark && pwd) || exit 1
+export JCONT=${JCONT-$(cd ../../jcon/bin && pwd)/jcont}
+RUNS=3
+if [ "$1" = -n ]; then RUNS=$2; shift 2; fi
+[ $# -gt 0 ] || set -- concord deal ipxref queens rsg tgrlink geddump
+
+# copies file n: n copies of file, as _build/data
+copies() {
+    : >_build/data
+    for i in $(seq $2); do cat $1 >>_build/data; done
+}
+
+# args name: makes the input of the program and prints its arguments
+args() {
+    case $1 in
+    concord)	copies $B/concord.dat 4;			echo "<_build/data";;
+    deal)	echo "-h 100000";;
+    ipxref)	copies $B/../tran/bytecode.icn 64;	echo "<_build/data";;
+    queens)	echo "-n12";;
+    rsg)	sed 's/<poem>2500/<poem>100000/' $B/rsg.dat >_build/data
+		echo "<_build/data";;
+    tgrlink)	echo "$B/tgrlink.dat";;
+    geddump)	echo "$B/geddump.dat";;
+    esac
+}
+
+# repeat name: how often the program is run to be timed.  The data of
+# tgrlink and geddump cannot be made larger by repeating it.
+repeat() {
+    case $1 in
+    tgrlink | geddump)	echo 10;;
+    *)			echo 1;;
+    esac
+}
+
+# cpu command n: the least CPU and elapsed seconds of $RUNS runs of the
+# command n times
+cpu() {
+    for i in $(seq $RUNS); do
+	{ /usr/bin/time -p sh -c "for i in $(seq -s ' ' $2); do $1 >/dev/null 2>&1; done" ; } 2>&1 |
+	    awk '/^real/ { r = $2 } /^user/ { u = $2 } /^sys/ { s = $2 } END { print u + s, r }'
+    done | awk 'NR == 1 || $1 < c { c = $1 } NR == 1 || $2 < r { r = $2 } END { printf "%.2f %.2f", c, r }'
+}
+
+filter() {
+    grep -v -e 'elapsed time' -e '^static' -e '^string' -e '^block' -e '^total' \
+	-e '^Icon Version' -e '^Gocon Version' -e "^$(hostname)" |
+    grep -v -x -e 'UNIX' -e 'Macintosh' \
+	-e 'ASCII' -e 'co-expressions' -e 'dynamic loading' -e 'environment variables' \
+	-e 'external values' -e 'keyboard functions' -e 'large integers' -e 'pipes' \
+	-e 'system function'
+}
+
+rm -rf _build
+mkdir -p _build
+go build -o _build/gocon ../cmd/gocon || exit 1
+havej=; command -v java >/dev/null && havej=1
+
+echo "              gocon          icont          jcont      CPU, as a multiple of gocon's"
+echo "            CPU   real     CPU   real     CPU   real      icont    jcont"
+for p; do
+    d=_build/$p
+    mkdir -p $d/go
+    # the program and what it links, as one source file
+    grep -v '^link ' $B/$p.icn >$d/$p.icn
+    for l in $(sed -n 's/^link //p' $B/$p.icn | tr ',' ' '); do
+	cat $B/$l.icn >>$d/$p.icn
+    done
+    a=$(args $p)
+    _build/gocon -o $d/go/main.go $d/$p.icn || continue
+    go build -o $d/$p.gox ./$d/go || continue
+    (cd $d && icont -s -o $p.ixe $p.icn) || continue
+    [ -n "$havej" ] && (cd $d && $JCONT -s -o $p.jxe $p >/dev/null 2>&1) || true
+
+    # the output, with OUTPUT set so that there is some
+    OUTPUT=1 sh -c "$d/$p.ixe $a" 2>&1 | filter >$d/i.out
+    OUTPUT=1 sh -c "$d/$p.gox $a" 2>&1 | filter >$d/g.out
+    note=
+    cmp -s $d/i.out $d/g.out || note="  (output differs from icont's)"
+
+    n=$(repeat $p)
+    [ $n = 1 ] || note="$note  ($n runs)"
+    g=$(cpu "$d/$p.gox $a" $n)
+    i=$(cpu "$d/$p.ixe $a" $n)
+    j="- -"
+    [ -x $d/$p.jxe ] && j=$(cpu "$d/$p.jxe $a" $n)
+    echo "$p $g $i $j" | awk -v note="$note" '{
+	printf "%-9s %5s  %5s   %5s  %5s   %5s  %5s   %8s %8s%s\n", $1, $2, $3, $4, $5, $6, $7,
+	    ($2 > 0) ? sprintf("%.1f", $4 / $2) : "-",
+	    ($6 != "-" && $2 > 0) ? sprintf("%.1f", $6 / $2) : "-", note }'
+done
