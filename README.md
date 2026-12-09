@@ -59,7 +59,7 @@ Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest thing missing is error
 conversion (`&error`); others are tracing (`&trace` can be assigned,
 but does nothing), `display`, `variable`,
-`link`, and the traceback of a run-time error.
+and the traceback of a run-time error.
 
 Of the 60 programs of Jcon's test suite that need no linking or
 graphics, 58 translate.  57 of them give the expected output, and
@@ -108,6 +108,10 @@ mkdir -p _hello
 ./gocon -o _hello/main.go test/hello.icn
 go run ./_hello
 ```
+
+`link name` adds the declarations of `name.icn`, which is looked for in
+the directory of the file that links it, that of the main file, the
+current directory, and the directories of `$IPATH` and `$LPATH`.
 
 If `$JCONT` is set, that `jcont` of Jcon is run for the tree in place
 of gocon's own copy of the translator.  `internal/jtran/regen` makes

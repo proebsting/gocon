@@ -1,0 +1,12 @@
+#  link: the declarations of other files
+
+link "lib/linka", "lib/linkb"
+
+global count
+
+procedure main()
+   count := 0
+   bump(); bump()
+   write(count, " ", twice(21), " ", image(duo(1, 2)), " ", helper())
+   write(image(bump), " ", shared, " ", image(proc("dbl")))
+end

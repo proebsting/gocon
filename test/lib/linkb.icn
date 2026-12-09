@@ -1,0 +1,13 @@
+#  linked by link.icn and by linka.icn
+
+link linka
+
+procedure dbl(x)
+   return 2 * x
+end
+
+procedure helper()
+   local h
+   h := "h"
+   return h || count
+end

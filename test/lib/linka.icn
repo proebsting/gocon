@@ -1,0 +1,17 @@
+#  linked by link.icn, and links linkb.icn, which links this
+
+link linkb
+
+global count, shared
+
+record duo(a, b)
+
+procedure bump()
+   initial shared := "set in linka"
+   count +:= 1
+   return count
+end
+
+procedure twice(x)
+   return dbl(x)
+end

@@ -384,7 +384,7 @@ var compare = map[string]comparison{
 
 type gen struct {
 	file    *ast.File
-	src     []string // the lines of the source file, for comments
+	src     map[string][]string // the lines of the source files, by name
 	procs   map[string]*proc
 	globals map[string]bool
 	records map[string]bool
@@ -446,9 +446,12 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			err = u
 		}
 	}()
-	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}}
+	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}, src: map[string][]string{}}
 	if src != nil {
-		g.src = strings.Split(string(src), "\n")
+		g.src[f.SourceFile] = strings.Split(string(src), "\n")
+	}
+	for name, text := range f.Sources {
+		g.src[name] = strings.Split(string(text), "\n")
 	}
 
 	g.reassigned = map[string]bool{}
@@ -489,6 +492,12 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			var find func(n *ast.Node)
 			find = func(n *ast.Node) {
 				g.usesLevel = g.usesLevel || n.Type == "Key" && n.Name == "level"
+				if n.Type == "Ident" && n.Sem != nil && n.Sem.Scope == "undeclared" {
+					switch n.Name {
+					case "proc":
+						g.dynamic = true // the procedures can be asked for by name
+					}
+				}
 				for _, c := range n.Children() {
 					find(c)
 				}
@@ -511,6 +520,8 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			g.records[d.Ident.Name] = true
 		case "Invocable":
 			g.dynamic = true
+		case "Link":
+			// front.Tree has added the declarations of the files
 		default:
 			unsupported(d, "a %s declaration", strings.ToLower(d.Type))
 		}
@@ -552,10 +563,12 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			fmt.Fprintf(&body, "var %s = rt.NewRecordType(%q%s)\n", mangle(d.Ident.Name), d.Ident.Name, fields)
 		}
 	}
+	declaredVar := map[string]bool{}
 	for _, d := range f.Declarations {
 		if d.Type == "Global" {
 			for _, id := range d.IdList {
-				if g.procs[id.Name] == nil {
+				if g.procs[id.Name] == nil && !declaredVar[id.Name] {
+					declaredVar[id.Name] = true
 					fmt.Fprintf(&body, "var %s rt.V\n", mangle(id.Name))
 				}
 			}
@@ -1073,15 +1086,15 @@ func (g *gen) want(n *ast.Node) bool {
 }
 
 func (g *gen) comment(n *ast.Node) {
-	if n.Coord == nil || n.Coord.File != g.file.SourceFile {
+	if n.Coord == nil {
 		return
 	}
-	ln := n.Coord.Line
-	if ln < 1 || ln > len(g.src) || g.commented[ln] {
+	src, ln := g.src[n.Coord.File], n.Coord.Line
+	if ln < 1 || ln > len(src) || g.commented[ln] {
 		return
 	}
 	g.commented[ln] = true
-	g.lines = append(g.lines, "// "+strings.TrimSpace(g.src[ln-1]))
+	g.lines = append(g.lines, "// "+strings.TrimSpace(src[ln-1]))
 }
 
 // ---- procedures

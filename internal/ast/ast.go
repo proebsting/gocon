@@ -20,6 +20,11 @@ type File struct {
 	Revision     int     `json:"revision"`
 	SourceFile   string  `json:"source_file"`
 	Declarations []*Node `json:"declarations"`
+
+	// Sources has the text of the source files by name, as the
+	// coordinates name them, if it is known.  It is not part of the
+	// document.
+	Sources map[string][]byte `json:"-"`
 }
 
 type Coord struct {
@@ -107,6 +112,8 @@ type Node struct {
 	LocalsList []*Node         `json:"localsList"`
 	IdList     []*Node         `json:"idList"`
 	NexprList  []*Node         `json:"nexprList"`
+
+	LinkFiles []string `json:"linkfileList"` // Link
 
 	ExprList   []*Node `json:"exprList"` // may hold nil: an omitted argument
 	EList      []*Node `json:"eList"`
