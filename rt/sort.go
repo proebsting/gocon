@@ -7,65 +7,38 @@ import (
 )
 
 // rank orders the types as Icon's sort does.
-func rank(v V) int {
-	switch v.(type) {
-	case nil:
-		return 0
-	case int, Big:
-		return 1
-	case float64:
-		return 2
-	case string:
-		return 3
-	case Cset:
-		return 4
-	case *File:
-		return 5
-	case *Coexp:
-		return 6
-	case *Proc:
-		return 7
-	case *List:
-		return 8
-	case *Set:
-		return 9
-	case *Table:
-		return 10
-	case *Record:
-		return 11
-	}
-	return 12
-}
+var rank = [...]int{kNull: 0, kInt: 1, kBig: 1, kReal: 2, kStr: 3, kCset: 4, kFile: 5, kCoexp: 6, kProc: 7,
+	kList: 8, kSet: 9, kTable: 10, kRecord: 11, kVar: 12}
 
 // less orders two values as Icon's sort does: by type, and within a
 // type by value, or for structures by age.
 func less(a, b V) bool {
-	if ra, rb := rank(a), rank(b); ra != rb {
+	if ra, rb := rank[a.k], rank[b.k]; ra != rb {
 		return ra < rb
 	}
-	switch x := a.(type) {
-	case int, Big:
+	switch a.k {
+	case kInt, kBig:
 		return Lt(a, b)
-	case float64:
-		return x < b.(float64)
-	case string:
-		return x < b.(string)
-	case Cset:
-		return x.members() < b.(Cset).members()
-	case *Proc:
-		return x.name < b.(*Proc).name
-	case *Coexp:
-		return x.serial < b.(*Coexp).serial
-	case *File:
-		return x.name < b.(*File).name
-	case *List:
-		return x.serial < b.(*List).serial
-	case *Set:
-		return x.serial < b.(*Set).serial
-	case *Table:
-		return x.serial < b.(*Table).serial
-	case *Record:
-		y := b.(*Record)
+	case kReal:
+		return a.real() < b.real()
+	case kStr:
+		return a.str() < b.str()
+	case kCset:
+		return a.cset().members() < b.cset().members()
+	case kProc:
+		return a.proc().name < b.proc().name
+	case kCoexp:
+		return a.coexp().serial < b.coexp().serial
+	case kFile:
+		return a.file().name < b.file().name
+	case kList:
+		return a.list().serial < b.list().serial
+	case kSet:
+		return a.set().serial < b.set().serial
+	case kTable:
+		return a.table().serial < b.table().serial
+	case kRecord:
+		x, y := a.rec(), b.rec()
 		if x.t != y.t {
 			return x.t.Name < y.t.Name
 		}
@@ -76,7 +49,7 @@ func less(a, b V) bool {
 
 // Sort is sort(X, i).
 func Sort(x, i V) V {
-	switch x := x.(type) {
+	switch x := x.val().(type) {
 	case *List:
 		out := append([]V(nil), x.e...)
 		sort.SliceStable(out, func(i, j int) bool { return less(out[i], out[j]) })
@@ -94,7 +67,7 @@ func Sort(x, i V) V {
 		return NewList(out...)
 	case *Table:
 		how := 1
-		if i != nil {
+		if !i.IsNull() {
 			how = toInt(i)
 		}
 		if how < 1 || how > 4 {
@@ -113,7 +86,8 @@ func Sort(x, i V) V {
 		})
 		// the list of the result is made first, as in Icon: its
 		// serial number is lower than those of the pairs
-		result := NewList().(*List)
+		list := NewList()
+		result := list.list()
 		for _, p := range pairs {
 			if how <= 2 {
 				result.e = append(result.e, NewList(p.key, p.val))
@@ -121,10 +95,10 @@ func Sort(x, i V) V {
 				result.e = append(result.e, p.key, p.val)
 			}
 		}
-		return result
+		return list
 	}
 	fail(115, "structure expected", x)
-	return nil
+	return Null
 }
 
 // ---- reversible assignment and exchange
@@ -167,43 +141,35 @@ func RevSwap(a, b V) iter.Seq[V] {
 // sort orders it, before those that have.
 func Sortf(x, i V) V {
 	k := 1
-	if i != nil {
+	if !i.IsNull() {
 		k = toInt(i)
 	}
 	if k == 0 {
 		fail(205, "invalid value", i)
 	}
 	nlists-- // the list that sort makes is not one of the program's
-	l := toList(Sort(x, nil))
+	l := toList(Sort(x, Null))
 	field := func(v V) (V, bool) {
 		var e []V
-		switch v := v.(type) {
-		case *List:
-			e = v.e
-		case *Record:
-			e = v.f
+		switch v.k {
+		case kList:
+			e = v.list().e
+		case kRecord:
+			e = v.rec().f
 		default:
-			return nil, false
+			return Null, false
 		}
 		n := k
 		if n < 0 {
 			n += len(e) + 1
 		}
 		if n < 1 || n > len(e) {
-			return nil, false
+			return Null, false
 		}
 		return e[n-1], true
 	}
 	sameKind := func(a, b V) bool {
-		switch a.(type) {
-		case *List:
-			_, ok := b.(*List)
-			return ok
-		case *Record:
-			_, ok := b.(*Record)
-			return ok
-		}
-		return false
+		return a.k == b.k && (a.k == kList || a.k == kRecord)
 	}
 	out := append([]V(nil), l.e...)
 	sort.SliceStable(out, func(a, b int) bool {
@@ -225,19 +191,19 @@ func Sortf(x, i V) V {
 
 // Serial is serial(x): the serial number of a structure.
 func Serial(x V) (V, bool) {
-	switch x := x.(type) {
+	switch x := x.val().(type) {
 	case *List:
-		return x.serial, true
+		return Int(x.serial), true
 	case *Table:
-		return x.serial, true
+		return Int(x.serial), true
 	case *Set:
-		return x.serial, true
+		return Int(x.serial), true
 	case *Record:
-		return x.serial, true
+		return Int(x.serial), true
 	case *Coexp:
-		return x.serial, true
+		return Int(x.serial), true
 	}
-	return nil, false
+	return Null, false
 }
 
 // Collect is collect(i, j).  Go collects garbage when it likes.
@@ -245,7 +211,7 @@ func Collect(i, j V) V {
 	runtime.GC()
 	collects++
 	forced++
-	return nil
+	return Null
 }
 
 // collects counts the calls of collect, which &collections has in its

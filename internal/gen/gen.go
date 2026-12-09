@@ -127,7 +127,11 @@ type val struct {
 	icon string // lv: the variable's name in the Icon program
 }
 
-var null = val{s: "nil", atom: true}
+var null = val{s: "rt.Null", atom: true}
+
+// intLit and strLit are the values of an integer and a string of Go.
+func intLit(n string) val { return val{s: "rt.Int(" + n + ")", atom: true} }
+func strLit(s string) val { return val{s: "rt.Str(" + strconv.Quote(s) + ")", atom: true} }
 
 func call(fn string, args ...val) val {
 	ss := make([]string, len(args))
@@ -250,7 +254,7 @@ var builtins = map[string]builtin{
 	"pos":   {"rt.PosIs", kMaybe, 1, ""},
 
 	"sort": {"rt.Sort", kOne, 2, ""},
-	"real": {"rt.Real", kMaybe, 1, ""},
+	"real": {"rt.RealOf", kMaybe, 1, ""},
 	"abs":  {"rt.Abs", kOne, 1, ""},
 
 	"copy":     {"rt.Copy", kOne, 1, ""},
@@ -331,7 +335,7 @@ func init() {
 // be assigned to: rt has SetX for the assignment and XVar for the
 // keyword as a variable.
 var keywords = map[string]string{
-	"null": "nil", "subject": "rt.Subject", "pos": "rt.Pos", "random": "rt.Random",
+	"null": "rt.Null", "subject": "rt.Subject", "pos": "rt.Pos", "random": "rt.Random",
 	"error": "rt.Errors",
 	"trace": "rt.Trace", "current": "rt.Current()", "source": "rt.Source()", "main": "rt.MainCo",
 	"digits": "rt.Digits", "lcase": "rt.Lcase", "ucase": "rt.Ucase",
@@ -340,9 +344,23 @@ var keywords = map[string]string{
 	"input": "rt.Input", "output": "rt.Output", "errout": "rt.Errout",
 	"progname": "rt.Progname", "dump": "rt.Dump",
 	// the events of a window
-	"lpress": "-1", "mpress": "-2", "rpress": "-3", "lrelease": "-4", "mrelease": "-5", "rrelease": "-6",
-	"ldrag": "-7", "mdrag": "-8", "rdrag": "-9", "resize": "-10", "version": "rt.Version", "host": "rt.Host()",
+	"lpress": "rt.Int(-1)", "mpress": "rt.Int(-2)", "rpress": "rt.Int(-3)", "lrelease": "rt.Int(-4)",
+	"mrelease": "rt.Int(-5)", "rrelease": "rt.Int(-6)", "ldrag": "rt.Int(-7)", "mdrag": "rt.Int(-8)",
+	"rdrag": "rt.Int(-9)", "resize": "rt.Int(-10)", "version": "rt.Version", "host": "rt.Host()",
 	"date": "rt.Date()", "clock": "rt.Clock()", "dateline": "rt.Dateline()", "time": "rt.Time()",
+}
+
+// The keywords that rt has as a value of Go, and what makes an Icon value
+// of each.
+var keywordGo = map[string]string{"subject": "rt.Str", "pos": "rt.Int", "random": "rt.Int", "level": "rt.Int"}
+
+// keyword returns the value of the keyword called name, or "".
+func keyword(name string) string {
+	s := keywords[name]
+	if conv := keywordGo[name]; conv != "" {
+		return conv + "(" + s + ")"
+	}
+	return s
 }
 
 var keywordSet = map[string]bool{"subject": true, "pos": true, "random": true, "trace": true, "error": true,
@@ -382,7 +400,7 @@ func cmpAssign(op string) (comparison, bool) {
 // comparison converts it.
 func (c comparison) result(a, b val) val {
 	switch {
-	case c.conv == "" || isLiteral(b.s, c.conv) && (c.conv == "rt.Str" || isLiteral(a.s, c.conv)):
+	case c.conv == "" || isLiteral(b.s, c.conv) && (c.conv == "rt.StrOf" || isLiteral(a.s, c.conv)):
 		return b
 	case c.conv == "rt.Num":
 		// the right operand becomes real if the left one is
@@ -403,8 +421,8 @@ type comparison struct{ fn, conv string }
 var compare = map[string]comparison{
 	"<": {"rt.Lt", "rt.Num"}, "<=": {"rt.Le", "rt.Num"}, ">": {"rt.Gt", "rt.Num"},
 	">=": {"rt.Ge", "rt.Num"}, "=": {"rt.Eq", "rt.Num"}, "~=": {"rt.Ne", "rt.Num"},
-	"<<": {"rt.SLt", "rt.Str"}, "<<=": {"rt.SLe", "rt.Str"}, ">>": {"rt.SGt", "rt.Str"},
-	">>=": {"rt.SGe", "rt.Str"}, "==": {"rt.SEq", "rt.Str"}, "~==": {"rt.SNe", "rt.Str"},
+	"<<": {"rt.SLt", "rt.StrOf"}, "<<=": {"rt.SLe", "rt.StrOf"}, ">>": {"rt.SGt", "rt.StrOf"},
+	">>=": {"rt.SGe", "rt.StrOf"}, "==": {"rt.SEq", "rt.StrOf"}, "~==": {"rt.SNe", "rt.StrOf"},
 	"===": {"rt.Same", ""}, "~===": {"rt.Differ", ""},
 }
 
@@ -1017,7 +1035,7 @@ func (g *gen) lateMode(n *ast.Node) mode {
 // fetched returns the result v of n as it is used: if n passes on a
 // reference (see findLate), its value.
 func (g *gen) fetched(n *ast.Node, v val) val {
-	if g.late[unparen(n)] && g.mode(n) == mValue && v.s != "nil" {
+	if g.late[unparen(n)] && g.mode(n) == mValue && v.s != "rt.Null" {
 		return val{s: "rt.Deref(" + v.s + ")", atom: true}
 	}
 	return v
@@ -1325,7 +1343,7 @@ func (g *gen) procedure(p *proc) string {
 		b.WriteString("}\n}\n")
 	} else {
 		if !ends {
-			b.WriteString("return nil, false\n")
+			b.WriteString("return rt.Null, false\n")
 		}
 		b.WriteString("}\n")
 	}
@@ -1714,11 +1732,11 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 			// a large integer
 			return val{s: fmt.Sprintf("rt.BigInt(%q)", strings.Trim(string(n.Int), `"`)), atom: true}, true
 		}
-		return val{s: string(n.Int), atom: true}, true
+		return intLit(string(n.Int)), true
 	case "Reallit":
-		return val{s: realLiteral(n), atom: true}, true
+		return val{s: "rt.Real(" + realLiteral(n) + ")", atom: true}, true
 	case "Stringlit":
-		return val{s: strconv.Quote(bytesOf(n.Str)), atom: true}, true
+		return strLit(bytesOf(n.Str)), true
 	case "Field":
 		if g.lateMode(n) != mValue {
 			break
@@ -1737,15 +1755,15 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 			// as a variable
 			return val{s: keywords[n.Name] + "Var", atom: true}, true
 		}
-		if s := keywords[n.Name]; s != "" {
+		if s := keyword(n.Name); s != "" {
 			return val{s: s, atom: true}, true
 		}
 		if n.Coord != nil {
 			switch n.Name {
 			case "line":
-				return val{s: strconv.Itoa(n.Coord.Line), atom: true}, true
+				return intLit(strconv.Itoa(n.Coord.Line)), true
 			case "file":
-				return val{s: strconv.Quote(n.Coord.File), atom: true}, true
+				return strLit(n.Coord.File), true
 			}
 		}
 	case "Unop":
@@ -1754,8 +1772,11 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 			break
 		}
 		if a, ok := g.simple(n.Operand); ok {
-			if t := unparen(n.Operand).Type; n.Op == "-" && (t == "Intlit" || t == "Reallit") && !strings.HasPrefix(a.s, "rt.") {
-				return val{s: "-" + a.s, atom: true}, true
+			if t := unparen(n.Operand).Type; n.Op == "-" && (t == "Intlit" || t == "Reallit") {
+				// a negative literal
+				if conv, lit, ok := strings.Cut(a.s, "("); ok && (conv == "rt.Int" || conv == "rt.Real") {
+					return val{s: conv + "(-" + lit, atom: true}, true
+				}
 			}
 			return call(fn, a), true
 		}
@@ -1817,16 +1838,6 @@ func realLiteral(n *ast.Node) string {
 	}
 	if !strings.ContainsAny(s, ".eE") {
 		s += ".0"
-	}
-	return s
-}
-
-// nilable returns the Go expression s in a form that can be compared
-// with nil: Go refuses that of a literal.
-func nilable(s string) string {
-	if s == "nil" || strings.ContainsAny(s[:1], `"-0123456789`) ||
-		strings.HasPrefix(s, "rt.") && !strings.Contains(s, "(") { // a keyword, which may have a Go type
-		return "rt.V(" + s + ")"
 	}
 	return s
 }
@@ -1899,9 +1910,9 @@ func (g *gen) boolExpr(n *ast.Node) (cond, bool) {
 		if n.Op == `\` || n.Op == "/" {
 			if a, ok := g.simple(n.Operand); ok && a.atom {
 				if n.Op == "/" {
-					return cond{nilable(a.s) + " == nil", 2}, true
+					return cond{a.s + ".IsNull()", 3}, true
 				}
-				return cond{nilable(a.s) + " != nil", 2}, true
+				return cond{"!" + a.s + ".IsNull()", 3}, true
 			}
 		}
 	}
@@ -2093,14 +2104,14 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 			case `\`, "/":
 				// The result is the operand: a variable, if it is one.
 				a = g.atomize(a)
-				test := nilable(a.s)
+				test := a.s
 				if !a.lv && g.mode(n) != mValue {
 					test = "rt.Deref(" + a.s + ")"
 				}
 				if n.Op == "/" {
-					g.p("if %s == nil {", test)
+					g.p("if %s.IsNull() {", test)
 				} else {
-					g.p("if %s != nil {", test)
+					g.p("if !%s.IsNull() {", test)
 				}
 				k(a)
 				g.p("}")
@@ -2133,6 +2144,9 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 	case "ToBy":
 		g.operands([]*ast.Node{n.FromExpr, n.ToExpr, n.ByExpr}, func(v []val) {
+			if g.countLoop(n, v, k) {
+				return
+			}
 			if n.ByExpr == nil {
 				g.rangeOver(n, call("rt.To", v[0], v[1]).s, k)
 			} else {
@@ -2277,6 +2291,70 @@ func (g *gen) rangeOver(n *ast.Node, seq string, k func(val)) {
 	g.closeLoop()
 }
 
+// goInt returns the value v as an int of Go, if it is known to be one
+// that is not near the largest: an integer literal, or the size of
+// something.  lit is its value if it is a literal.
+func (g *gen) goInt(v val) (s string, lit int, isLit, ok bool) {
+	if digits, found := strings.CutPrefix(v.s, "rt.Int("); found {
+		n, err := strconv.Atoi(strings.TrimSuffix(digits, ")"))
+		if err == nil && n > -1<<40 && n < 1<<40 {
+			return strconv.Itoa(n), n, true, true
+		}
+	}
+	if x, found := strings.CutPrefix(v.s, "rt.Size("); found && !g.errConv {
+		return "rt.Len(" + x, 0, false, true
+	}
+	return "", 0, false, false
+}
+
+// countLoop writes "i to j by k", whose operands are v, as a counting
+// loop of Go, if it can: the bounds are known to be integers, and the
+// increment is a literal.  Otherwise the loop is over rt.To, which finds
+// out what its operands are as the program runs.
+func (g *gen) countLoop(n *ast.Node, v []val, k func(val)) bool {
+	lo, _, _, ok1 := g.goInt(v[0])
+	hi, _, hiLit, ok2 := g.goInt(v[1])
+	by := 1
+	if n.ByExpr != nil {
+		_, n, isLit, ok := g.goInt(v[2])
+		if !ok || !isLit || n == 0 {
+			return false
+		}
+		by = n
+	}
+	if !ok1 || !ok2 {
+		return false
+	}
+	i := g.tmp()
+	init, limit := fmt.Sprintf("%s := %s", i, lo), hi
+	if !hiLit {
+		// the limit is found once
+		limit = g.tmp()
+		init = fmt.Sprintf("%s, %s := %s, %s", i, limit, lo, hi)
+	}
+	var cond, step string
+	switch {
+	case by == 1:
+		cond, step = "<=", i+"++"
+	case by == -1:
+		cond, step = ">=", i+"--"
+	case by > 0:
+		cond, step = "<=", fmt.Sprintf("%s += %d", i, by)
+	default:
+		cond, step = ">=", fmt.Sprintf("%s -= %d", i, -by)
+	}
+	g.openLoop(fmt.Sprintf("for %s; %s %s %s; %s {", init, i, cond, limit, step))
+	if name, ok := g.targets[n]; ok {
+		// x := i to j: the loop assigns to x
+		g.p("%s = rt.Int(%s)", name, i)
+		k(val{s: name, atom: true, lv: true})
+	} else {
+		k(val{s: "rt.Int(" + i + ")", atom: true})
+	}
+	g.closeLoop()
+	return true
+}
+
 // local makes the expression n a local iterator function, whose body is
 // written by body, and ranges over it.  body is given the continuation
 // that yields a result.
@@ -2350,7 +2428,7 @@ func (g *gen) returnFail() {
 	case g.cur.generator:
 		g.p("return")
 	default:
-		g.p("return nil, false")
+		g.p("return rt.Null, false")
 	}
 }
 
@@ -2435,7 +2513,8 @@ func (g *gen) assign(n *ast.Node, k func(val)) {
 	fn := arith[strings.TrimSuffix(n.Op, ":=")] // "" for := and for <-
 	cmp, isCmp := cmpAssign(n.Op)
 	if left := unparen(n.Left); left.Type == "Key" {
-		cur := val{s: keywords[left.Name], atom: true}
+		cur := val{s: keyword(left.Name), atom: true}
+		set := "rt.Set" + strings.TrimPrefix(keywords[left.Name], "rt.")
 		if !keywordSet[left.Name] || isCmp {
 			unsupported(n, "assignment to &%s with %s", left.Name, n.Op)
 		}
@@ -2444,7 +2523,7 @@ func (g *gen) assign(n *ast.Node, k func(val)) {
 				v = call(fn, cur, v)
 			}
 			if left.Name != "pos" {
-				g.p("rt.Set%s(%s)", strings.TrimPrefix(cur.s, "rt."), v.s)
+				g.p("%s(%s)", set, v.s)
 				k(cur)
 				return
 			}
@@ -2704,28 +2783,28 @@ func (g *gen) caseValues(n *ast.Node) ([]string, bool) {
 // caseCore writes the selection of a clause of the case expression n;
 // the body of each clause is written by branch.
 //
-// Go's switch on an rt.V compares with ==, which is Icon's ===, and
-// tries the cases in order, so the case expression is that switch if
-// the values to select by are simple.  If not, the number of the clause
-// is found first, and the switch is on that.
+// Go's switch tries the cases in order, so the case expression is a
+// switch whose cases compare with rt.Same, which is Icon's ===, if the
+// values to select by are simple.  If not, the number of the clause is
+// found first, and the switch is on that.
 func (g *gen) caseCore(n *ast.Node, branch func(*ast.Node)) {
 	g.bounded(n.Expr, func(x val) {
 		var cases [][]string
-		seen := map[string]bool{}
 		plain := true
 		for _, c := range n.ClauseList {
 			vs, ok := g.caseValues(c.Expr)
-			for _, v := range vs {
-				ok = ok && !seen[v] // Go allows a constant in one case only
-				seen[v] = true
-			}
 			plain = plain && ok
 			cases = append(cases, vs)
 		}
+		x = g.atomize(x)
 		if plain {
-			g.openSwitch("switch " + nilable(x.s) + " {")
+			for _, vs := range cases {
+				for i, v := range vs {
+					vs[i] = fmt.Sprintf("rt.Same(%s, %s)", x.s, v)
+				}
+			}
+			g.openSwitch("switch {")
 		} else {
-			x = g.atomize(x)
 			sel := g.tmp()
 			g.p("%s := 0 // the clause selected", sel)
 			for i, c := range n.ClauseList {
@@ -2734,7 +2813,7 @@ func (g *gen) caseCore(n *ast.Node, branch func(*ast.Node)) {
 				}
 				mark := len(g.loops)
 				g.each(c.Expr, func(v val) {
-					g.p("if %s == %s {", x.s, v.s)
+					g.p("if rt.Same(%s, %s) {", x.s, v.s)
 					g.p("%s = %d", sel, i+1)
 					if len(g.loops) > mark {
 						g.jump("break", g.loops[mark])
@@ -2849,11 +2928,12 @@ func (g *gen) section(n *ast.Node, k func(val)) {
 // isLiteral reports whether the Go expression s is a literal of the type
 // that conv converts to, so that the conversion is not needed.
 func isLiteral(s, conv string) bool {
-	if conv == "rt.Str" {
-		return strings.HasPrefix(s, `"`)
+	if conv == "rt.StrOf" {
+		return strings.HasPrefix(s, `rt.Str("`)
 	}
-	_, err := strconv.Atoi(s)
-	return err == nil
+	lit, ok := strings.CutPrefix(s, "rt.Int(")
+	_, err := strconv.Atoi(strings.TrimSuffix(lit, ")"))
+	return ok && err == nil
 }
 
 func (g *gen) call(n *ast.Node, k func(val)) {
@@ -2995,7 +3075,7 @@ func (g *gen) nameOf(n *ast.Node) (val, bool) {
 	if a == nil || a.Type != "Ident" {
 		return val{}, false
 	}
-	return val{s: strconv.Quote(a.Name), atom: true}, true
+	return strLit(a.Name), true
 }
 
 // createOf writes the co-expression of the expression e, which is the

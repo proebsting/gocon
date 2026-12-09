@@ -15,49 +15,49 @@ var Level int
 var started = time.Now()
 
 // Version is &version.
-const Version = "Gocon Version 0.1"
+var Version = Str("Gocon Version 0.1")
 
 // Progname is &progname.
-var Progname V = os.Args[0]
+var Progname = Str(os.Args[0])
 
 type prognameVar struct{}
 
-var PrognameVar V = prognameVar{}
+var PrognameVar = varV(prognameVar{})
 
 func (prognameVar) Get() V       { return Progname }
 func (prognameVar) Set(v V) bool { SetProgname(v); return true }
 
-func SetProgname(v V) { Progname = strOr(v, 103, "string expected") }
+func SetProgname(v V) { Progname = Str(strOr(v, 103, "string expected")) }
 
 // Dump is &dump.  It is kept, but nothing is dumped when the program
 // ends.
-var Dump V = 0
+var Dump = Int(0)
 
 type dumpVar struct{}
 
-var DumpVar V = dumpVar{}
+var DumpVar = varV(dumpVar{})
 
 func (dumpVar) Get() V       { return Dump }
 func (dumpVar) Set(v V) bool { SetDump(v); return true }
 
-func SetDump(v V) { Dump = toInt(v) }
+func SetDump(v V) { Dump = Int(toInt(v)) }
 
 // Host is &host.
 func Host() V {
 	name, err := os.Hostname()
 	if err != nil {
-		return "localhost"
+		return Str("localhost")
 	}
-	return name
+	return Str(name)
 }
 
 // Date is &date, Clock is &clock and Dateline is &dateline.
-func Date() V     { return time.Now().Format("2006/01/02") }
-func Clock() V    { return time.Now().Format("15:04:05") }
-func Dateline() V { return time.Now().Format("Monday, January 2, 2006  3:04 pm") }
+func Date() V     { return Str(time.Now().Format("2006/01/02")) }
+func Clock() V    { return Str(time.Now().Format("15:04:05")) }
+func Dateline() V { return Str(time.Now().Format("Monday, January 2, 2006  3:04 pm")) }
 
 // Time is &time: the milliseconds since the program started.
-func Time() V { return int(time.Since(started).Milliseconds()) }
+func Time() V { return Int(int(time.Since(started).Milliseconds())) }
 
 // Features is &features.
 func Features() iter.Seq[V] {
@@ -72,7 +72,7 @@ func Features() iter.Seq[V] {
 		}
 		for _, f := range append(fs, "ASCII", "co-expressions", "environment variables", "keyboard functions",
 			"large integers", "pipes", "system function") {
-			if !yield(f) {
+			if !yield(Str(f)) {
 				return
 			}
 		}
@@ -95,7 +95,7 @@ func Collections() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		_ = yield(collects+int(m.NumGC)-forced) && yield(0) && yield(0) && yield(int(m.NumGC)-forced)
+		_ = yield(Int(collects+int(m.NumGC)-forced)) && yield(Int(0)) && yield(Int(0)) && yield(Int(int(m.NumGC)-forced))
 	}
 }
 
@@ -103,7 +103,7 @@ func Regions() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		_ = yield(0) && yield(0) && yield(int(m.HeapSys))
+		_ = yield(Int(0)) && yield(Int(0)) && yield(Int(int(m.HeapSys)))
 	}
 }
 
@@ -111,21 +111,21 @@ func Storage() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		_ = yield(0) && yield(0) && yield(int(m.HeapAlloc))
+		_ = yield(Int(0)) && yield(Int(0)) && yield(Int(int(m.HeapAlloc)))
 	}
 }
 
 // Trace is &trace.  It is kept, but nothing is traced.
-var Trace V = 0
+var Trace = Int(0)
 
 type traceVar struct{}
 
-var TraceVar V = traceVar{}
+var TraceVar = varV(traceVar{})
 
 func (traceVar) Get() V       { return Trace }
 func (traceVar) Set(v V) bool { SetTrace(v); return true }
 
-func SetTrace(v V) { Trace = toInt(v) }
+func SetTrace(v V) { Trace = Int(toInt(v)) }
 
 // Runerr is runerr(i, x): it ends the program with run-time error i.
 func Runerr(i, x V) V {
@@ -134,7 +134,7 @@ func Runerr(i, x V) V {
 	if msg == "" {
 		msg = "program-defined error"
 	}
-	panic(&Error{Num: n, Msg: msg, Val: x, HasVal: x != nil})
+	panic(&Error{Num: n, Msg: msg, Val: x, HasVal: !x.IsNull()})
 }
 
 var errorText = map[int]string{
@@ -165,38 +165,38 @@ var errorText = map[int]string{
 // Name is name(v): the name of the variable v.  The translator gives the
 // name of a variable that the program names; this is for the others.
 func Name(v V) V {
-	switch x := v.(type) {
+	switch x := v.val().(type) {
 	case namedVar:
-		return x.name
+		return Str(x.name)
 	case *Proc:
-		return x.name
+		return Str(x.name)
 	case errorsVar:
-		return "&error"
+		return Str("&error")
 	case field:
-		return x.r.t.Name + "." + x.r.t.Fields[x.i]
+		return Str(x.r.t.Name + "." + x.r.t.Fields[x.i])
 	case listElem:
-		return "L[" + strconv.Itoa(x.i+1) + "]"
+		return Str("L[" + strconv.Itoa(x.i+1) + "]")
 	case tableElem:
-		return "T[" + Image(x.key) + "]"
+		return Str("T[" + Image(x.key) + "]")
 	case *substr:
-		return Image(x.Get())
+		return Str(Image(x.Get()))
 	case posVar:
-		return "&pos"
+		return Str("&pos")
 	case subjectVar:
-		return "&subject"
+		return Str("&subject")
 	case randomVar:
-		return "&random"
+		return Str("&random")
 	case traceVar:
-		return "&trace"
+		return Str("&trace")
 	}
 	fail(111, "variable expected", v)
-	return nil
+	return Null
 }
 
 // Delay is delay(i): it waits i milliseconds.
 func Delay(i V) V {
 	time.Sleep(time.Duration(toInt(i)) * time.Millisecond)
-	return nil
+	return Null
 }
 
 // Allocated is &allocated: the storage allocated since the program
@@ -205,7 +205,7 @@ func Allocated() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		_ = yield(int(m.TotalAlloc)) && yield(0) && yield(0) && yield(int(m.TotalAlloc))
+		_ = yield(Int(int(m.TotalAlloc))) && yield(Int(0)) && yield(Int(0)) && yield(Int(int(m.TotalAlloc)))
 	}
 }
 
@@ -213,14 +213,14 @@ func Allocated() iter.Seq[V] {
 // current one.
 func Chdir(s V) (V, bool) {
 	if os.Chdir(toStr(s)) != nil {
-		return nil, false
+		return Null, false
 	}
-	return nil, true
+	return Null, true
 }
 
 // Loadfunc is loadfunc(library, name).  A function cannot be loaded into
 // a Go program as it runs.
 func Loadfunc(library, name V) V {
 	fail(216, "external function not found", name)
-	return nil
+	return Null
 }

@@ -30,7 +30,7 @@ var procs = map[string]*Proc{}
 func NewProc(name string, arity int, call func(args []V) iter.Seq[V]) V {
 	p := &Proc{name, "procedure", arity, call}
 	procs[name] = p
-	return p
+	return procV(p)
 }
 
 // vars has the variables of the procedures that the program assigns to:
@@ -44,14 +44,13 @@ func Reassigned(name string, p *V) { vars[name] = p }
 // current returns the procedure that name means now.
 func current(name string) (*Proc, bool) {
 	if v, ok := vars[name]; ok {
-		p, ok := (*v).(*Proc)
-		return p, ok
+		return v.proc(), v.k == kProc
 	}
 	if p, ok := procs[name]; ok {
 		return p, true
 	}
 	if t, ok := recordTypes[name]; ok {
-		return Constructor(t).(*Proc), true
+		return Constructor(t).proc(), true
 	}
 	return nil, false
 }
@@ -75,13 +74,13 @@ func Constructor(t *RecordType) V {
 			return one(NewRecord(t, a...))
 		}}
 	}
-	return t.proc
+	return procV(t.proc)
 }
 
 // Func is the function called name as a value.
 func Func(name string) V {
 	if f, ok := funcs[name]; ok {
-		return f
+		return procV(f)
 	}
 	panic("gocon: no function " + name)
 }
@@ -102,18 +101,16 @@ func (p *Proc) fit(args []V) []V {
 // callable returns what a call of f with n arguments calls: a Proc, or
 // an integer for mutual evaluation.
 func callable(f V, n int) (*Proc, int) {
-	switch f := f.(type) {
-	case *Proc:
-		return f, 0
-	case int:
-		return nil, f
-	case string:
-		if i, ok := number(f); ok {
-			if k, ok := i.(int); ok {
-				return nil, k
-			}
+	switch f.k {
+	case kProc:
+		return f.proc(), 0
+	case kInt:
+		return nil, f.n
+	case kStr:
+		if i, ok := number(f); ok && i.k == kInt {
+			return nil, i.n
 		}
-		if p, ok := named(f, n); ok {
+		if p, ok := named(f.str(), n); ok {
 			return p, 0
 		}
 	}
@@ -158,11 +155,11 @@ func Call(f V, args ...V) iter.Seq[V] {
 // Apply is "f ! l": f called with the elements of the list l, or the
 // fields of the record l.
 func Apply(f, l V) iter.Seq[V] {
-	switch x := l.(type) {
-	case *List:
-		return Call(f, append([]V(nil), x.e...)...)
-	case *Record:
-		return Call(f, append([]V(nil), x.f...)...)
+	switch l.k {
+	case kList:
+		return Call(f, append([]V(nil), l.list().e...)...)
+	case kRecord:
+		return Call(f, append([]V(nil), l.rec().f...)...)
 	}
 	fail(108, "list expected", l)
 	return nil
@@ -170,36 +167,35 @@ func Apply(f, l V) iter.Seq[V] {
 
 // ProcOf is proc(x, i).
 func ProcOf(x, i V) (V, bool) {
-	if p, ok := x.(*Proc); ok {
-		return p, true
+	if x.k == kProc {
+		return x, true
 	}
-	s, ok := x.(string)
-	if !ok {
-		return nil, false
+	if x.k != kStr {
+		return Null, false
 	}
+	s := x.str()
 	n := 1
-	if i != nil {
+	if !i.IsNull() {
 		n = toInt(i)
 	}
 	if p, ok := current(s); ok && n != 0 {
-		return p, true // proc(s, 0) is the function, whatever the program declares
+		return procV(p), true // proc(s, 0) is the function, whatever the program declares
 	}
 	if p, ok := operators[opKey{s, n}]; ok {
-		return p, true
+		return procV(p), true
 	}
 	if p, ok := funcs[s]; ok {
-		return p, true
+		return procV(p), true
 	}
-	return nil, false
+	return Null, false
 }
 
 // ArgsOf is args(p).
 func ArgsOf(p V) V {
-	f, ok := p.(*Proc)
-	if !ok {
+	if p.k != kProc {
 		fail(106, "procedure or integer expected", p)
 	}
-	return f.arity
+	return Int(p.proc().arity)
 }
 
 // ---- the functions and operators as values
@@ -220,7 +216,7 @@ func function(name string, arity int, call func(a []V) iter.Seq[V]) {
 // atLeast makes a at least n long.
 func atLeast(a []V, n int) []V {
 	for len(a) < n {
-		a = append(a, nil)
+		a = append(a, Null)
 	}
 	return a
 }
@@ -285,7 +281,7 @@ func init() {
 	function("integer", 1, m1(Integer))
 	function("numeric", 1, m1(Numeric))
 	function("string", 1, m1(String))
-	function("real", 1, m1(Real))
+	function("real", 1, m1(RealOf))
 	function("cset", 1, m1(CsetOf))
 	function("list", 2, v2(ListOf))
 	function("put", -2, v1n(Put))
@@ -334,7 +330,7 @@ func init() {
 	function("errorclear", 0, func(a []V) iter.Seq[V] { return one(ErrorClear()) })
 	function("variable", 1, m1(Variable))
 	function("name", 1, v1(Name))
-	function("runerr", -2, func(a []V) iter.Seq[V] { a = append(a, nil, nil); return one(Runerr(a[0], a[1])) })
+	function("runerr", -2, func(a []V) iter.Seq[V] { a = append(a, Null, Null); return one(Runerr(a[0], a[1])) })
 	function("args", 1, v1(ArgsOf))
 	function("iand", 2, v2(Iand))
 	function("ior", 2, v2(Ior))
@@ -373,7 +369,7 @@ func init() {
 	op(">=", 2, test(Ge, Coerced))
 	op("=", 2, test(Eq, Coerced))
 	op("~=", 2, test(Ne, Coerced))
-	str := func(a, b V) V { return Str(b) }
+	str := func(a, b V) V { return StrOf(b) }
 	op("<<", 2, test(SLt, str))
 	op("<<=", 2, test(SLe, str))
 	op(">>", 2, test(SGt, str))
@@ -385,7 +381,7 @@ func init() {
 	op("~===", 2, test(Differ, same))
 	op("[]", 2, m2(Index))
 	op("...", 3, func(a []V) iter.Seq[V] {
-		if a[2] == nil {
+		if a[2].IsNull() {
 			return To(a[0], a[1])
 		}
 		return ToBy(a[0], a[1], a[2])
@@ -405,8 +401,8 @@ func init() {
 	op("!", 1, g1(Bang))
 	op("?", 1, m1(Rand))
 	op("=", 1, g1(TabMatchGen))
-	op("/", 1, func(a []V) iter.Seq[V] { return Result(a[0], a[0] == nil) })
-	op(`\`, 1, func(a []V) iter.Seq[V] { return Result(a[0], a[0] != nil) })
+	op("/", 1, func(a []V) iter.Seq[V] { return Result(a[0], a[0].IsNull()) })
+	op(`\`, 1, func(a []V) iter.Seq[V] { return Result(a[0], !a[0].IsNull()) })
 }
 
 // ---- the functions on bits, and of mathematics
@@ -468,30 +464,30 @@ func Log(a, b V) V {
 	if x <= 0 {
 		fail(205, "invalid value", a)
 	}
-	if b == nil {
-		return math.Log(x)
+	if b.IsNull() {
+		return Real(math.Log(x))
 	}
 	base := toReal(toNum(b))
 	if base <= 1 {
 		fail(205, "invalid value", b)
 	}
-	return math.Log(x) / math.Log(base)
+	return Real(math.Log(x) / math.Log(base))
 }
 
 // Atan is atan(r1, r2): the arc tangent of r1 / r2, and r2 is 1 if it is
 // not given.
 func Atan(a, b V) V {
-	if b == nil {
-		return math.Atan(toReal(toNum(a)))
+	if b.IsNull() {
+		return Real(math.Atan(toReal(toNum(a))))
 	}
-	return math.Atan2(toReal(toNum(a)), toReal(toNum(b)))
+	return Real(math.Atan2(toReal(toNum(a)), toReal(toNum(b))))
 }
 
 // Functions is function(): the names of the functions, in order.
 func Functions() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		for _, name := range slices.Sorted(maps.Keys(funcs)) {
-			if !yield(name) {
+			if !yield(Str(name)) {
 				return
 			}
 		}

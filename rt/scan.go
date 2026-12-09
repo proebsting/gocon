@@ -70,16 +70,16 @@ func tabTo(k int) V {
 	old := Pos - 1
 	Pos = k + 1
 	if k < old {
-		return Subject[k:old]
+		return Str(Subject[k:old])
 	}
-	return Subject[old:k]
+	return Str(Subject[old:k])
 }
 
 // Tab is tab(i) where it is not resumed.
 func Tab(i V) (V, bool) {
 	k, ok := position(i, len(Subject))
 	if !ok {
-		return nil, false
+		return Null, false
 	}
 	return tabTo(k), true
 }
@@ -88,7 +88,7 @@ func Tab(i V) (V, bool) {
 func Move(i V) (V, bool) {
 	k := Pos - 1 + toInt(i)
 	if k < 0 || k > len(Subject) {
-		return nil, false
+		return Null, false
 	}
 	return tabTo(k), true
 }
@@ -98,7 +98,7 @@ func TabMatch(s V) (V, bool) {
 	if p, ok := Match(s); ok {
 		return Tab(p)
 	}
-	return nil, false
+	return Null, false
 }
 
 // undo makes a matching function a generator: it has one result, and if
@@ -124,9 +124,9 @@ func TabMatchGen(s V) iter.Seq[V] { return undo(func() (V, bool) { return TabMat
 // PosIs is pos(i).
 func PosIs(i V) (V, bool) {
 	if k, ok := position(i, len(Subject)); ok && k+1 == Pos {
-		return Pos, true
+		return Int(Pos), true
 	}
-	return nil, false
+	return Null, false
 }
 
 // ---- analysis functions
@@ -139,17 +139,17 @@ func scanned(opt []V) (s string, lo, hi int, ok bool) {
 	var arg [3]V
 	copy(arg[:], opt)
 	lo = 0
-	if arg[0] == nil {
+	if arg[0].IsNull() {
 		s, lo = Subject, Pos-1
 	} else {
 		s = toStr(arg[0])
 	}
 	hi = len(s)
 	ok = true
-	if arg[1] != nil {
+	if !arg[1].IsNull() {
 		lo, ok = position(arg[1], len(s))
 	}
-	if arg[2] != nil && ok {
+	if !arg[2].IsNull() && ok {
 		hi, ok = position(arg[2], len(s))
 	}
 	if lo > hi {
@@ -165,7 +165,7 @@ func Find(s1 V, opt ...V) iter.Seq[V] {
 		s, lo, hi, ok := scanned(opt)
 		for ok && lo+len(sub) <= hi {
 			k := strings.Index(s[lo:hi], sub)
-			if k < 0 || !yield(lo+k+1) {
+			if k < 0 || !yield(Int(lo+k+1)) {
 				return
 			}
 			lo += k + 1
@@ -179,7 +179,7 @@ func Upto(c V, opt ...V) iter.Seq[V] {
 		set := toCset(c)
 		s, lo, hi, ok := scanned(opt)
 		for k := lo; ok && k < hi; k++ {
-			if set.has(s[k]) && !yield(k+1) {
+			if set.has(s[k]) && !yield(Int(k+1)) {
 				return
 			}
 		}
@@ -194,7 +194,7 @@ func Many(c V, opt ...V) (V, bool) {
 	for ok && k < hi && set.has(s[k]) {
 		k++
 	}
-	return k + 1, ok && k > lo
+	return Int(k + 1), ok && k > lo
 }
 
 // Any is any(c, s, i, j).
@@ -202,9 +202,9 @@ func Any(c V, opt ...V) (V, bool) {
 	set := toCset(c)
 	s, lo, hi, ok := scanned(opt)
 	if ok && lo < hi && set.has(s[lo]) {
-		return lo + 2, true
+		return Int(lo + 2), true
 	}
-	return nil, false
+	return Null, false
 }
 
 // Match is match(s1, s2, i, j).
@@ -212,23 +212,23 @@ func Match(s1 V, opt ...V) (V, bool) {
 	sub := toStr(s1)
 	s, lo, hi, ok := scanned(opt)
 	if ok && strings.HasPrefix(s[lo:hi], sub) {
-		return lo + len(sub) + 1, true
+		return Int(lo + len(sub) + 1), true
 	}
-	return nil, false
+	return Null, false
 }
 
 // ---- string functions
 
 func padding(n V, pad V) (int, string) {
 	width := 1
-	if n != nil {
+	if !n.IsNull() {
 		width = toInt(n)
 	}
 	if width < 0 {
 		fail(205, "invalid value", n)
 	}
 	p := " "
-	if pad != nil {
+	if !pad.IsNull() {
 		p = toStr(pad)
 	}
 	if p == "" {
@@ -256,9 +256,9 @@ func Left(s, n, pad V) V {
 	str := toStr(s)
 	width, p := padding(n, pad)
 	if len(str) >= width {
-		return str[:width]
+		return Str(str[:width])
 	}
-	return str + fill(width-len(str), p, true)
+	return Str(str + fill(width-len(str), p, true))
 }
 
 // Right is right(s1, i, s2).
@@ -266,9 +266,9 @@ func Right(s, n, pad V) V {
 	str := toStr(s)
 	width, p := padding(n, pad)
 	if len(str) >= width {
-		return str[len(str)-width:]
+		return Str(str[len(str)-width:])
 	}
-	return fill(width-len(str), p, false) + str
+	return Str(fill(width-len(str), p, false) + str)
 }
 
 // Center is center(s1, i, s2).
@@ -277,34 +277,34 @@ func Center(s, n, pad V) V {
 	width, p := padding(n, pad)
 	if len(str) >= width {
 		start := (len(str) - width + 1) / 2
-		return str[start : start+width]
+		return Str(str[start : start+width])
 	}
 	left := (width - len(str)) / 2
-	return fill(left, p, false) + str + fill(width-len(str)-left, p, true)
+	return Str(fill(left, p, false) + str + fill(width-len(str)-left, p, true))
 }
 
 // Trim is trim(s, c).
 func Trim(s, c V) V {
 	str := toStr(s)
 	set := csetOf(" ")
-	if c != nil {
+	if !c.IsNull() {
 		set = toCset(c)
 	}
 	n := len(str)
 	for n > 0 && set.has(str[n-1]) {
 		n--
 	}
-	return str[:n]
+	return Str(str[:n])
 }
 
 // Map is map(s1, s2, s3).
 func Map(s1, s2, s3 V) V {
 	str := toStr(s1)
 	from, to := toStr(Ucase), toStr(Lcase)
-	if s2 != nil {
+	if !s2.IsNull() {
 		from = toStr(s2)
 	}
-	if s3 != nil {
+	if !s3.IsNull() {
 		to = toStr(s3)
 	}
 	if len(from) != len(to) {
@@ -325,7 +325,7 @@ func Map(s1, s2, s3 V) V {
 	for i := 0; i < len(str); i++ {
 		out[i] = table[str[i]]
 	}
-	return string(out)
+	return Str(string(out))
 }
 
 // Repl is repl(s, i).
@@ -334,7 +334,7 @@ func Repl(s, n V) V {
 	if count < 0 {
 		fail(205, "invalid value", n)
 	}
-	return strings.Repeat(toStr(s), count)
+	return Str(strings.Repeat(toStr(s), count))
 }
 
 // Reverse is reverse(s).
@@ -343,7 +343,7 @@ func Reverse(s V) V {
 	for i, j := 0, len(b)-1; i < j; i, j = i+1, j-1 {
 		b[i], b[j] = b[j], b[i]
 	}
-	return string(b)
+	return Str(string(b))
 }
 
 // Char is char(i).
@@ -352,7 +352,7 @@ func Char(i V) V {
 	if n < 0 || n > 255 {
 		fail(205, "invalid value", i)
 	}
-	return string([]byte{byte(n)})
+	return Str(chars[n : n+1])
 }
 
 // Ord is ord(s).
@@ -361,8 +361,17 @@ func Ord(s V) V {
 	if len(str) != 1 {
 		fail(205, "invalid value", s)
 	}
-	return int(str[0])
+	return Int(int(str[0]))
 }
+
+// chars has every character, so that a string of one is a part of it.
+var chars = func() string {
+	var b [256]byte
+	for i := range b {
+		b[i] = byte(i)
+	}
+	return string(b[:])
+}()
 
 var (
 	mapFrom, mapTo string

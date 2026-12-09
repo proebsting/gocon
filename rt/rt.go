@@ -1,11 +1,12 @@
 // Package rt is the run-time system of Icon programs compiled by gocon.
 //
-// An Icon value is a V.  The null value is nil, an integer is an int and
-// a string is a string, so that Go's own literals are Icon values.  An
-// Icon string is a sequence of 8-bit characters: the bytes of the Go
-// string, whatever they would mean as UTF-8.  A list, table, set or
-// record is a pointer (*List, *Table, *Set, *Record), so that Go's == on
-// two values is Icon's ===.
+// An Icon value is a V (value.go): a small struct that says what kind of
+// value it is and holds an integer or a real itself, a string as the
+// address and length of its characters, and anything else as a pointer.
+// Int, Real and Str make one of a Go value, and Null is the null value.
+// An Icon string is a sequence of 8-bit characters: the bytes of the Go
+// string, whatever they would mean as UTF-8.  Go's == on two values is
+// not Icon's ===, which is Same.
 //
 // A V can also hold a variable, a Var (var.go).  Only the result of an
 // expression can be one: the Go variable of an Icon variable and the
@@ -27,8 +28,6 @@ import (
 	"strconv"
 	"strings"
 )
-
-type V = any
 
 // Error is an Icon run-time error.
 type Error struct {
@@ -91,7 +90,7 @@ func die(r any) {
 
 // Image returns what Icon's image(v) does.
 func Image(v V) string {
-	switch v := v.(type) {
+	switch v := v.val().(type) {
 	case nil:
 		return "&null"
 	case int:
@@ -171,17 +170,17 @@ func imageChar(b *strings.Builder, c, quote byte) {
 // ---- conversions
 
 func toStr(v V) string {
-	switch v := v.(type) {
-	case string:
-		return v
-	case int:
-		return strconv.Itoa(v)
-	case float64:
-		return formatReal(v)
-	case Big:
-		return v.String()
-	case Cset:
-		return v.members()
+	switch v.k {
+	case kStr:
+		return v.str()
+	case kInt:
+		return strconv.Itoa(v.n)
+	case kReal:
+		return formatReal(v.real())
+	case kBig:
+		return v.big().String()
+	case kCset:
+		return v.cset().members()
 	}
 	fail(103, "string expected", v)
 	return ""
@@ -189,8 +188,8 @@ func toStr(v V) string {
 
 // isStr reports whether v is a string or can be made one.
 func isStr(v V) bool {
-	switch v.(type) {
-	case string, int, float64, Big, Cset:
+	switch v.k {
+	case kStr, kInt, kReal, kBig, kCset:
 		return true
 	}
 	return false
@@ -204,29 +203,41 @@ func strOr(v V, num int, msg string) string {
 	return toStr(v)
 }
 
-// Str returns v as a string.
-func Str(v V) V { return toStr(v) }
+// StrOf returns v as a string.
+func StrOf(v V) V {
+	if v.k == kStr {
+		return v
+	}
+	return Str(toStr(v))
+}
 
 // ---- strings
 
 // Cat is s1 || s2.
-func Cat(a, b V) V { return cat(toStr(a), toStr(b)) }
+func Cat(a, b V) V { return Str(cat(toStr(a), toStr(b))) }
 
 // Size is *x.
 func Size(a V) V {
-	switch a := a.(type) {
-	case *List:
-		return len(a.e)
-	case *Table:
-		return a.m.live
-	case *Set:
-		return a.m.live
-	case *Record:
-		return len(a.f)
-	case Cset:
-		return a.size()
-	case *Coexp:
-		return a.count
+	return Int(Len(a))
+}
+
+// Len is *x as an int of Go.
+func Len(a V) int {
+	switch a.k {
+	case kStr:
+		return a.n
+	case kList:
+		return len(a.list().e)
+	case kTable:
+		return a.table().m.live
+	case kSet:
+		return a.set().m.live
+	case kRecord:
+		return len(a.rec().f)
+	case kCset:
+		return a.cset().size()
+	case kCoexp:
+		return a.coexp().count
 	}
 	return len(strOr(a, 112, "invalid type to size operation"))
 }
@@ -238,13 +249,10 @@ func SGe(a, b V) bool { return toStr(a) >= toStr(b) }
 func SEq(a, b V) bool { return toStr(a) == toStr(b) }
 func SNe(a, b V) bool { return toStr(a) != toStr(b) }
 
-// Same is a === b: the same type and the same value.
-func Same(a, b V) bool { return a == b }
-
 // ---- generators
 
 // To is i to j.
-func To(i, j V) iter.Seq[V] { return ToBy(i, j, 1) }
+func To(i, j V) iter.Seq[V] { return ToBy(i, j, Int(1)) }
 
 // ToBy is i to j by k.
 func ToBy(i, j, k V) iter.Seq[V] {
@@ -254,7 +262,7 @@ func ToBy(i, j, k V) iter.Seq[V] {
 	}
 	return func(yield func(V) bool) {
 		for n := from; (by > 0 && n <= to) || (by < 0 && n >= to); {
-			if !yield(n) {
+			if !yield(Int(n)) {
 				return
 			}
 			next := n + by
@@ -267,8 +275,6 @@ func ToBy(i, j, k V) iter.Seq[V] {
 }
 
 // ---- functions
-
-func Differ(a, b V) bool { return a != b }
 
 // atExit has what is done when the program ends.
 var atExit []func()

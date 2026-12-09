@@ -13,39 +13,81 @@ type entry struct {
 	live     bool
 }
 
+// An omap finds an entry by its key in one of three maps of Go, so that
+// the usual keys, strings and integers, are hashed as what they are.
 type omap struct {
-	idx     map[V]int
+	strs    map[string]int
+	ints    map[int]int
+	rest    map[mapKey]int
 	entries []entry
 	live    int
 	walks   int // the number of generations of its members under way
 }
 
+// find returns the index of the entry with the given key.
+func (m *omap) find(k V) (i int, ok bool) {
+	switch k.k {
+	case kStr:
+		i, ok = m.strs[k.str()]
+	case kInt:
+		i, ok = m.ints[k.n]
+	default:
+		i, ok = m.rest[k.mapKey()]
+	}
+	return i, ok
+}
+
+// index records that the entry with the given key is at i.
+func (m *omap) index(k V, i int) {
+	switch k.k {
+	case kStr:
+		if m.strs == nil {
+			m.strs = map[string]int{}
+		}
+		m.strs[k.str()] = i
+	case kInt:
+		if m.ints == nil {
+			m.ints = map[int]int{}
+		}
+		m.ints[k.n] = i
+	default:
+		if m.rest == nil {
+			m.rest = map[mapKey]int{}
+		}
+		m.rest[k.mapKey()] = i
+	}
+}
+
 func (m *omap) get(key V) (V, bool) {
-	if i, ok := m.idx[key]; ok {
+	if i, ok := m.find(key); ok {
 		return m.entries[i].val, true
 	}
-	return nil, false
+	return Null, false
 }
 
 func (m *omap) put(key, val V) {
-	if i, ok := m.idx[key]; ok {
+	if i, ok := m.find(key); ok {
 		m.entries[i].val = val
 		return
 	}
-	if m.idx == nil {
-		m.idx = map[V]int{}
-	}
-	m.idx[key] = len(m.entries)
+	m.index(key, len(m.entries))
 	m.entries = append(m.entries, entry{key, val, true})
 	m.live++
 }
 
-func (m *omap) remove(key V) {
-	i, ok := m.idx[key]
+func (m *omap) remove(k V) {
+	i, ok := m.find(k)
 	if !ok {
 		return
 	}
-	delete(m.idx, key)
+	switch k.k {
+	case kStr:
+		delete(m.strs, k.str())
+	case kInt:
+		delete(m.ints, k.n)
+	default:
+		delete(m.rest, k.mapKey())
+	}
 	m.entries[i] = entry{}
 	m.live--
 	// The space of removed entries is reclaimed, but not while members
@@ -54,7 +96,7 @@ func (m *omap) remove(key V) {
 		kept := m.entries[:0]
 		for _, e := range m.entries {
 			if e.live {
-				m.idx[e.key] = len(kept)
+				m.index(e.key, len(kept))
 				kept = append(kept, e)
 			}
 		}
@@ -124,7 +166,7 @@ var nlists, ntables, nsets int
 // NewList is [x1, x2, ...].
 func NewList(elems ...V) V {
 	nlists++
-	return &List{e: elems, serial: nlists}
+	return listV(&List{e: elems, serial: nlists})
 }
 
 // NewRecordType is the declaration "record name(field, ...)".
@@ -142,7 +184,7 @@ func NewRecord(t *RecordType, args ...V) V {
 	t.count++
 	r := &Record{t: t, f: make([]V, len(t.Fields)), serial: t.count}
 	copy(r.f, args)
-	return r
+	return recV(r)
 }
 
 func (t *RecordType) index(name string) (int, bool) {
@@ -177,11 +219,11 @@ func position(i V, n int) (int, bool) {
 }
 
 func recordIndex(r *Record, i V) (int, bool) {
-	if name, ok := i.(string); ok {
-		if k, ok := r.t.index(name); ok {
+	if i.k == kStr {
+		if k, ok := r.t.index(i.str()); ok {
 			return k, true
 		}
-		if _, ok := number(name); !ok {
+		if _, ok := number(i); !ok {
 			return 0, false // not a field and not a number
 		}
 	}
@@ -190,35 +232,37 @@ func recordIndex(r *Record, i V) (int, bool) {
 
 // Index is the value of x[i].
 func Index(x, i V) (V, bool) {
-	switch x := x.(type) {
-	case *List:
-		if k, ok := element(i, len(x.e)); ok {
-			return x.e[k], true
+	switch x.k {
+	case kList:
+		l := x.list()
+		if k, ok := element(i, len(l.e)); ok {
+			return l.e[k], true
 		}
-		return nil, false
-	case *Table:
-		return tableElem{x, i}.Get(), true
-	case *Record:
-		if k, ok := recordIndex(x, i); ok {
-			return x.f[k], true
+		return Null, false
+	case kTable:
+		return tableElem{x.table(), i}.Get(), true
+	case kRecord:
+		r := x.rec()
+		if k, ok := recordIndex(r, i); ok {
+			return r.f[k], true
 		}
-		return nil, false
-	case string, int, float64, Big, Cset:
+		return Null, false
+	case kStr, kInt, kReal, kBig, kCset:
 		s := toStr(x)
 		if k, ok := element(i, len(s)); ok {
-			return s[k : k+1], true
+			return Str(s[k : k+1]), true
 		}
-		return nil, false
+		return Null, false
 	}
 	fail(114, "invalid type to subscript operation", x)
-	return nil, false
+	return Null, false
 }
 
 // IndexVar is x[i] as a variable, where x is the named variable *p.
 func IndexVar(p *V, i V) (V, bool) {
-	switch (*p).(type) {
-	case string, int, float64, Big:
-		return IndexOf(ref{p}, i)
+	switch p.k {
+	case kStr, kInt, kReal, kBig:
+		return IndexOf(varV(ref{p}), i)
 	}
 	return IndexOf(*p, i)
 }
@@ -227,36 +271,40 @@ func IndexVar(p *V, i V) (V, bool) {
 // that holds a string, the result is a substring of that variable; if x
 // is just a string, the result is a string.
 func IndexOf(x, i V) (V, bool) {
-	base, isVar := x.(Var)
+	var base Var
+	isVar := x.k == kVar
 	if isVar {
+		base = x.variable()
 		x = base.Get()
 	}
-	switch x := x.(type) {
-	case *List:
-		if k, ok := element(i, len(x.e)); ok {
-			return listElem{x, k}, true
+	switch x.k {
+	case kList:
+		l := x.list()
+		if k, ok := element(i, len(l.e)); ok {
+			return varV(listElem{l, k}), true
 		}
-		return nil, false
-	case *Table:
-		return tableElem{x, i}, true
-	case *Record:
-		if k, ok := recordIndex(x, i); ok {
-			return field{x, k}, true
+		return Null, false
+	case kTable:
+		return varV(tableElem{x.table(), i}), true
+	case kRecord:
+		r := x.rec()
+		if k, ok := recordIndex(r, i); ok {
+			return varV(field{r, k}), true
 		}
-		return nil, false
-	case string, int, float64, Big:
+		return Null, false
+	case kStr, kInt, kReal, kBig:
 		s := toStr(x)
 		k, ok := element(i, len(s))
 		if !ok {
-			return nil, false
+			return Null, false
 		}
 		if isVar {
-			return &substr{base, k, k + 1}, true
+			return varV(&substr{base, k, k + 1}), true
 		}
-		return s[k : k+1], true
+		return Str(s[k : k+1]), true
 	}
 	fail(114, "invalid type to subscript operation", x)
-	return nil, false
+	return Null, false
 }
 
 // A spanner finds the part of a sequence of n elements that a section
@@ -278,45 +326,46 @@ func between(i, j V) spanner {
 // from is the section [i+:k]; k may be negative.  As in Icon 9, i+k is
 // then taken as a position in its own right, so a nonpositive sum counts
 // from the right end.
-func from(i, k V) spanner { return between(i, toInt(i)+toInt(k)) }
+func from(i, k V) spanner { return between(i, Int(toInt(i)+toInt(k))) }
 
 func section(x V, sp spanner) (V, bool) {
-	if l, ok := x.(*List); ok {
+	if x.k == kList {
+		l := x.list()
 		lo, hi, ok := sp(len(l.e))
 		if !ok {
-			return nil, false
+			return Null, false
 		}
 		return NewList(append([]V(nil), l.e[lo:hi]...)...), true
 	}
 	s := strOr(x, 110, "string or list expected")
 	lo, hi, ok := sp(len(s))
 	if !ok {
-		return nil, false
+		return Null, false
 	}
-	return s[lo:hi], true
+	return Str(s[lo:hi]), true
 }
 
 func sectionVar(p *V, sp spanner) (V, bool) {
-	if _, ok := (*p).(*List); ok {
+	if p.k == kList {
 		return section(*p, sp)
 	}
-	return sectionOf(ref{p}, sp)
+	return sectionOf(varV(ref{p}), sp)
 }
 
 func sectionOf(x V, sp spanner) (V, bool) {
-	base, isVar := x.(Var)
-	if !isVar {
+	if x.k != kVar {
 		return section(x, sp)
 	}
-	if _, ok := base.Get().(*List); ok {
+	base := x.variable()
+	if base.Get().k == kList {
 		return section(base.Get(), sp)
 	}
 	s := strOr(base.Get(), 110, "string or list expected")
 	lo, hi, ok := sp(len(s))
 	if !ok {
-		return nil, false
+		return Null, false
 	}
-	return &substr{base, lo, hi}, true
+	return varV(&substr{base, lo, hi}), true
 }
 
 // Section is the value of x[i:j], and SectionLen that of x[i+:k].  The
@@ -332,10 +381,10 @@ func SectionLenOf(x, i, k V) (V, bool)     { return sectionOf(x, from(i, k)) }
 // ---- fields
 
 func fieldOf(r V, name string) field {
-	rec, ok := r.(*Record)
-	if !ok {
+	if r.k != kRecord {
 		fail(107, "record expected", r)
 	}
+	rec := r.rec()
 	i, ok := rec.t.index(name)
 	if !ok {
 		fail(207, "invalid field name", r)
@@ -347,12 +396,33 @@ func fieldOf(r V, name string) field {
 func Field(r V, name string) V { return fieldOf(r, name).Get() }
 
 // FieldVar is r.name as a variable.
-func FieldVar(r V, name string) V { return fieldOf(r, name) }
+func FieldVar(r V, name string) V { return varV(fieldOf(r, name)) }
 
 // ---- element generation
 
 // Bang generates the values of !x.
 func Bang(x V) iter.Seq[V] {
+	x = Deref(x)
+	switch x.k {
+	case kList:
+		l := x.list()
+		return func(yield func(V) bool) {
+			for i := 0; i < len(l.e); i++ {
+				if !yield(l.e[i]) {
+					return
+				}
+			}
+		}
+	case kStr:
+		s := x.str()
+		return func(yield func(V) bool) {
+			for i := 0; i < len(s); i++ {
+				if !yield(Str(s[i : i+1])) {
+					return
+				}
+			}
+		}
+	}
 	return func(yield func(V) bool) {
 		for v := range BangOf(x) {
 			if !yield(Deref(v)) {
@@ -364,30 +434,32 @@ func Bang(x V) iter.Seq[V] {
 
 // BangVar generates !x as variables, where x is the named variable *p.
 func BangVar(p *V) iter.Seq[V] {
-	switch (*p).(type) {
-	case string, int, float64, Big:
-		return BangOf(ref{p})
+	switch p.k {
+	case kStr, kInt, kReal, kBig:
+		return BangOf(varV(ref{p}))
 	}
 	return BangOf(*p)
 }
 
 // BangOf generates !x as variables where they can be; see IndexOf.
 func BangOf(x V) iter.Seq[V] {
-	base, isVar := x.(Var)
+	var base Var
+	isVar := x.k == kVar
 	if isVar {
+		base = x.variable()
 		x = base.Get()
 	}
 	return func(yield func(V) bool) {
-		switch x := x.(type) {
+		switch x := x.val().(type) {
 		case *List:
 			for i := 0; i < len(x.e); i++ {
-				if !yield(listElem{x, i}) {
+				if !yield(varV(listElem{x, i})) {
 					return
 				}
 			}
 		case *Table:
 			for i := range x.m.all {
-				if !yield(tableElem{x, x.m.entries[i].key}) {
+				if !yield(varV(tableElem{x, x.m.entries[i].key})) {
 					return
 				}
 			}
@@ -399,7 +471,7 @@ func BangOf(x V) iter.Seq[V] {
 			}
 		case *Record:
 			for i := range x.f {
-				if !yield(field{x, i}) {
+				if !yield(varV(field{x, i})) {
 					return
 				}
 			}
@@ -408,15 +480,15 @@ func BangOf(x V) iter.Seq[V] {
 		case Cset:
 			s := x.members()
 			for i := 0; i < len(s); i++ {
-				if !yield(s[i : i+1]) {
+				if !yield(Str(s[i : i+1])) {
 					return
 				}
 			}
 		case string, int, float64, Big:
 			if !isVar {
-				s := toStr(x)
+				s := toStr(of(x))
 				for i := 0; i < len(s); i++ {
-					if !yield(s[i : i+1]) {
+					if !yield(Str(s[i : i+1])) {
 						return
 					}
 				}
@@ -425,12 +497,12 @@ func BangOf(x V) iter.Seq[V] {
 			// The string is read again each time: an assignment
 			// to an element may have changed its length.
 			for i := 0; i < len(toStr(base.Get())); i++ {
-				if !yield(&substr{base, i, i + 1}) {
+				if !yield(varV(&substr{base, i, i + 1})) {
 					return
 				}
 			}
 		default:
-			fail(116, "invalid type to element generator", x)
+			fail(116, "invalid type to element generator", of(x))
 		}
 	}
 }

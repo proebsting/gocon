@@ -23,12 +23,32 @@ becomes
 // procedure main()
 func main_() (rt.V, bool) {
 	// every write(fib(1 to 10))
-	for t1 := range rt.To(1, 10) {
-		if t2, ok := fib(t1); ok {
+	for t1 := 1; t1 <= 10; t1++ {
+		if t2, ok := fib(rt.Int(t1)); ok {
 			rt.Write(t2)
 		}
 	}
-	return nil, false
+	return rt.Null, false
+}
+
+// procedure fib(n)
+func fib(n rt.V) (rt.V, bool) {
+	// return if n < 3 then 1 else fib(n - 1) + fib(n - 2)
+	var t1 rt.V
+	ok1 := false
+	if rt.Lt(n, rt.Int(3)) {
+		t1 = rt.Int(1)
+		ok1 = true
+	} else if t2, ok := fib(rt.Sub(n, rt.Int(1))); ok {
+		if t3, ok := fib(rt.Sub(n, rt.Int(2))); ok {
+			t1 = rt.Add(t2, t3)
+			ok1 = true
+		}
+	}
+	if ok1 {
+		return t1, true
+	}
+	return rt.Null, false
 }
 ```
 
@@ -195,12 +215,19 @@ code that uses its result, and a generator is a `for ... range` around
 it: so backtracking is the nesting of loops, and failure is never a
 jump.
 
-A value is an `rt.V`, which is Go's `any`: null is `nil`, an integer an
-`int`, a real a `float64`, a string a `string`, and a structure a
-pointer.  An integer that does not fit an `int` is an `rt.Big`, a value
-that `==` compares.  A named variable is a Go variable.  Any other
-variable (`l[i]`, `r.f`, the result of a procedure) is an `rt.Var`, made
-only where an expression is used as a variable.
+A value is an `rt.V`: a small struct that says what kind of value it
+is, and holds an integer or a real itself, a string as the address and
+length of its characters, and anything else as a pointer.  So arithmetic
+allocates nothing.  `rt.Int(1)`, `rt.Real(1.5)` and `rt.Str("x")` are
+the values of Go's, and `rt.Null` is the null value.  An integer that
+does not fit an `int` is an `rt.Big`.  A named variable is a Go variable
+of type `rt.V`.  Any other variable (`l[i]`, `r.f`, the result of a
+procedure) is an `rt.Var`, made only where an expression is used as a
+variable.
+
+`i to j` is a counting loop of Go where the translator can see that the
+bounds are integers (literals, and sizes as in `1 to *x`); otherwise it
+is a loop over `rt.To`, which finds out as the program runs.
 
 A procedure is called directly, by its name.  Where a program uses one
 as a value it gets an `*rt.Proc`, which wraps the Go function so that it
@@ -228,28 +255,39 @@ on an Apple M1 Pro, with Go 1.27:
 
 |         | gocon | icont | jcont |
 |---------|------:|------:|------:|
-| concord |  0.23 |  0.31 |  0.68 |
-| deal    |  1.96 |  1.14 |  1.29 |
-| ipxref  |  0.70 |  5.00 |  1.52 |
-| queens  |  0.63 |  0.95 |  0.87 |
-| rsg     |  0.50 |  0.97 |  0.90 |
-| tgrlink |  0.77 |  1.42 |  7.19 |
-| geddump |  0.68 |  1.15 |  7.25 |
+| concord |  0.12 |  0.31 |  0.70 |
+| deal    |  1.79 |  1.14 |  1.28 |
+| ipxref  |  0.33 |  5.01 |  1.64 |
+| queens  |  0.45 |  0.95 |  0.87 |
+| rsg     |  0.53 |  0.97 |  0.91 |
+| tgrlink |  0.54 |  1.41 |  7.18 |
+| geddump |  0.56 |  1.15 |  7.23 |
 
 Jcon's translator takes 6.9 seconds under `icont` to write the tree of
 its own source, and 0.8 seconds as gocon translates it.
 
-The generated Go favours being read over being fast, and there is room:
-`expt/callshape` measures what the calling convention costs and
-`expt/valrep` what the representation of values costs.  Two things were
-done for speed.  A Go string cannot grow in place, so `s || t` would
-copy `s`, and a loop that appends to a string would take time quadratic
-in its length: like Icon, the run-time system appends in place to a long
-string that is the last thing in its buffer (`rt/cat.go`, the one place
-that needs package `unsafe`).  And Go's garbage collector is told to
-wait longer than it would, since an Icon program makes many small
-strings that it soon drops.  What is left is deal, whose shuffle assigns
-to `s[i]`, which makes a new string each time.
+The generated Go favours being read over being fast, with these
+exceptions:
+
+- A value is a struct and not Go's `any`, in which every integer and
+  real that an operation made would be allocated.  The price is that
+  the Go says `rt.Int(1)` where it could have said `1`.  `expt/valrep`
+  is the measurement that decided it; with `any`, concord and ipxref
+  took twice as long as they do.
+- A Go string cannot grow in place, so `s || t` would copy `s`, and a
+  loop that appends to a string would take time quadratic in its
+  length.  Like Icon, the run-time system appends in place to a long
+  string that is the last thing in its buffer (`rt/cat.go`).
+- Go's garbage collector is told to wait longer than it would, since an
+  Icon program makes many small strings that it soon drops.
+
+Package `unsafe` is needed for the first two, in `rt/value.go` and
+`rt/cat.go` and nowhere else.
+
+What is left: deal, whose shuffle assigns to `s[i]`, which makes a new
+string each time; and the calling convention of generators
+(`expt/callshape`), which costs a closure for each call of a procedure
+that suspends.
 
 ## Layout
 

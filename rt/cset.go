@@ -5,8 +5,7 @@ import (
 	"strings"
 )
 
-// A Cset is a set of 8-bit characters: one bit for each.  It is a value,
-// so Go's == on two of them is Icon's ===.
+// A Cset is a set of 8-bit characters: one bit for each.
 type Cset [4]uint64
 
 func (c *Cset) add(b byte)     { c[b>>6] |= 1 << (b & 63) }
@@ -53,25 +52,25 @@ func csetRange(lo, hi byte) Cset {
 }
 
 // NewCset is a cset literal: the cset of the characters of s.
-func NewCset(s string) V { return csetOf(s) }
+func NewCset(s string) V { return csetV(csetOf(s)) }
 
 // The cset keywords.
 var (
-	Digits   V = csetRange('0', '9')
-	Lcase    V = csetRange('a', 'z')
-	Ucase    V = csetRange('A', 'Z')
-	Letters  V = Union(Lcase, Ucase)
-	Ascii    V = csetRange(0, 127)
-	AllChars V = csetRange(0, 255) // &cset
+	Digits   = csetV(csetRange('0', '9'))
+	Lcase    = csetV(csetRange('a', 'z'))
+	Ucase    = csetV(csetRange('A', 'Z'))
+	Letters  = Union(Lcase, Ucase)
+	Ascii    = csetV(csetRange(0, 127))
+	AllChars = csetV(csetRange(0, 255)) // &cset
 )
 
 func toCset(v V) Cset {
-	switch v := v.(type) {
-	case Cset:
-		return v
-	case string:
-		return csetOf(v)
-	case int, float64, Big:
+	switch v.k {
+	case kCset:
+		return v.cset()
+	case kStr:
+		return csetOf(v.str())
+	case kInt, kReal, kBig:
 		return csetOf(toStr(v))
 	}
 	fail(104, "cset expected", v)
@@ -80,38 +79,40 @@ func toCset(v V) Cset {
 
 // CsetOf is cset(x).
 func CsetOf(x V) (V, bool) {
-	switch x.(type) {
-	case Cset, string, int, float64:
-		return toCset(x), true
+	switch x.k {
+	case kCset:
+		return x, true
+	case kStr, kInt, kReal:
+		return csetV(toCset(x)), true
 	}
-	return nil, false
+	return Null, false
 }
 
 // Union is c1 ++ c2.
 func Union(a, b V) V {
-	if x, ok := a.(*Set); ok {
-		return setOp(x, b, 0)
+	if a.k == kSet {
+		return setOp(a.set(), b, 0)
 	}
 	x, y := csets(a, b)
-	return Cset{x[0] | y[0], x[1] | y[1], x[2] | y[2], x[3] | y[3]}
+	return csetV(Cset{x[0] | y[0], x[1] | y[1], x[2] | y[2], x[3] | y[3]})
 }
 
 // Inter is c1 ** c2.
 func Inter(a, b V) V {
-	if x, ok := a.(*Set); ok {
-		return setOp(x, b, 1)
+	if a.k == kSet {
+		return setOp(a.set(), b, 1)
 	}
 	x, y := csets(a, b)
-	return Cset{x[0] & y[0], x[1] & y[1], x[2] & y[2], x[3] & y[3]}
+	return csetV(Cset{x[0] & y[0], x[1] & y[1], x[2] & y[2], x[3] & y[3]})
 }
 
 // Diff is c1 -- c2.
 func Diff(a, b V) V {
-	if x, ok := a.(*Set); ok {
-		return setOp(x, b, 2)
+	if a.k == kSet {
+		return setOp(a.set(), b, 2)
 	}
 	x, y := csets(a, b)
-	return Cset{x[0] &^ y[0], x[1] &^ y[1], x[2] &^ y[2], x[3] &^ y[3]}
+	return csetV(Cset{x[0] &^ y[0], x[1] &^ y[1], x[2] &^ y[2], x[3] &^ y[3]})
 }
 
 // csets returns the operands of a cset operator as csets.
@@ -127,22 +128,22 @@ func csets(a, b V) (Cset, Cset) {
 // Compl is ~c.
 func Compl(a V) V {
 	x := toCset(a)
-	return Cset{^x[0], ^x[1], ^x[2], ^x[3]}
+	return csetV(Cset{^x[0], ^x[1], ^x[2], ^x[3]})
 }
 
 func imageCset(c Cset) string {
-	switch V(c) {
-	case Digits:
+	switch c {
+	case Digits.cset():
 		return "&digits"
-	case Lcase:
+	case Lcase.cset():
 		return "&lcase"
-	case Ucase:
+	case Ucase.cset():
 		return "&ucase"
-	case Letters:
+	case Letters.cset():
 		return "&letters"
-	case Ascii:
+	case Ascii.cset():
 		return "&ascii"
-	case AllChars:
+	case AllChars.cset():
 		return "&cset"
 	}
 	var b strings.Builder
@@ -161,22 +162,22 @@ func imageCset(c Cset) string {
 
 // setOp is ++ (op 0), ** (1) or -- (2) on sets.
 func setOp(x *Set, b V, op int) V {
-	y, ok := b.(*Set)
-	if !ok {
-		fail(120, "two csets or two sets expected", x)
+	if b.k != kSet {
+		fail(120, "two csets or two sets expected", setV(x))
 	}
-	out := SetOf(nil).(*Set)
+	y := b.set()
+	out := newSet()
 	for i := range x.m.all {
 		key := x.m.entries[i].key
 		_, in := y.m.get(key)
 		if op == 0 || in == (op == 1) {
-			out.m.put(key, nil)
+			out.m.put(key, Null)
 		}
 	}
 	if op == 0 {
 		for i := range y.m.all {
-			out.m.put(y.m.entries[i].key, nil)
+			out.m.put(y.m.entries[i].key, Null)
 		}
 	}
-	return out
+	return setV(out)
 }

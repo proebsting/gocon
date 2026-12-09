@@ -58,16 +58,16 @@ func key(wait bool) (byte, bool) {
 func Getch() (V, bool) {
 	c, ok := key(true)
 	if !ok {
-		return nil, false
+		return Null, false
 	}
-	return string([]byte{c}), true
+	return Str(chars[c : c+1]), true
 }
 
 // Getche is getche(): the next character typed, which is shown.
 func Getche() (V, bool) {
 	v, ok := Getch()
 	if ok {
-		tty.WriteString(v.(string))
+		tty.WriteString(v.str())
 	}
 	return v, ok
 }
@@ -75,12 +75,12 @@ func Getche() (V, bool) {
 // Kbhit is kbhit(): it succeeds if a character has been typed.
 func Kbhit() (V, bool) {
 	if len(pending) > 0 {
-		return nil, true
+		return Null, true
 	}
 	c, ok := key(false)
 	if !ok {
-		return nil, false
+		return Null, false
 	}
 	pending = append(pending, c)
-	return nil, true
+	return Null, true
 }

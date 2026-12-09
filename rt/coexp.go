@@ -29,31 +29,33 @@ type Coexp struct {
 }
 
 // MainCo is &main, the co-expression that is the program.
-var MainCo = &Coexp{serial: 1, count: 1, started: true, wake: make(chan struct{})}
+var (
+	mainCo = &Coexp{serial: 1, count: 1, started: true, wake: make(chan struct{})}
+	MainCo = coexpV(mainCo)
+)
 
-var curCo = MainCo
+var curCo = mainCo
 
-func init() { MainCo.activator = MainCo }
+func init() { mainCo.activator = mainCo }
 
 var ncoexps = 1 // &main is the first
 
 // Current is &current, and Source is &source.
-func Current() V { return curCo }
-func Source() V  { return curCo.activator }
+func Current() V { return coexpV(curCo) }
+func Source() V  { return coexpV(curCo.activator) }
 
 // Create is "create e".  make returns the results of e, given the values
 // of the local variables.
 func Create(locals []V, make func(locals []V) iter.Seq[V]) V {
 	ncoexps++
-	return &Coexp{serial: ncoexps, saved: append([]V(nil), locals...), make: make}
+	return coexpV(&Coexp{serial: ncoexps, saved: append([]V(nil), locals...), make: make})
 }
 
 func toCoexp(c V) *Coexp {
-	x, ok := c.(*Coexp)
-	if !ok {
+	if c.k != kCoexp {
 		fail(118, "co-expression expected", c)
 	}
-	return x
+	return c.coexp()
 }
 
 // hand gives control to t, with the value v or the failure of an
@@ -87,12 +89,12 @@ func (c *Coexp) run() {
 		<-c.wake // what it is handed now is dropped: it goes on for its next result
 	}
 	c.done = true
-	c.hand(c.activator, nil, false)
+	c.hand(c.activator, Null, false)
 }
 
 // Activate is "@c": control goes to c, and the result is what comes back,
 // which is the next result of c if c does not itself use @.
-func Activate(c V) (V, bool) { return Transmit(nil, c) }
+func Activate(c V) (V, bool) { return Transmit(Null, c) }
 
 // Transmit is "v @ c".  If c waits in an activation of its own, v is the
 // result of that; otherwise v is dropped.
@@ -103,7 +105,7 @@ func Transmit(v, c V) (V, bool) {
 	}
 	t.activator = self
 	if t.done {
-		return nil, false
+		return Null, false
 	}
 	self.hand(t, Deref(v), true)
 	<-self.wake
@@ -113,8 +115,8 @@ func Transmit(v, c V) (V, bool) {
 // Refresh is "^c": a co-expression as c was when it was created.
 func Refresh(c V) V {
 	x := toCoexp(c)
-	if x == MainCo {
-		fail(215, "attempt to refresh &main", nil)
+	if x == mainCo {
+		failBare(215, "attempt to refresh &main")
 	}
 	return Create(x.saved, x.make)
 }

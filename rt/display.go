@@ -66,7 +66,7 @@ type namedVar struct {
 }
 
 // Named is the variable *p, which the program calls name.
-func Named(p *V, name string) V { return namedVar{ref{p}, name} }
+func Named(p *V, name string) V { return varV(namedVar{ref{p}, name}) }
 
 // Variable is variable(s): the variable called s, which is one of the
 // current procedure, a global, or a keyword that can be assigned to.
@@ -78,26 +78,26 @@ func Variable(s V) (V, bool) {
 		f := frames[len(frames)-1]
 		for i, n := range f.names {
 			if n == name {
-				return namedVar{ref{f.vars[i]}, name}, true
+				return Named(f.vars[i], name), true
 			}
 		}
 	}
 	if p, ok := globals[name]; ok {
-		return namedVar{ref{p}, name}, true
+		return Named(p, name), true
 	}
 	if p, ok := vars[name]; ok {
-		return namedVar{ref{p}, name}, true
+		return Named(p, name), true
 	}
 	// A procedure, function or record constructor that the program does
 	// not assign to is no variable in the Go program: this is one that
 	// has it, but assigning to it changes nothing else.
 	if p, ok := current(name); ok {
-		v := V(p)
-		return namedVar{ref{&v}, name}, true
+		v := procV(p)
+		return Named(&v, name), true
 	}
 	if p, ok := funcs[name]; ok {
-		v := V(p)
-		return namedVar{ref{&v}, name}, true
+		v := procV(p)
+		return Named(&v, name), true
 	}
 	switch name {
 	case "&subject":
@@ -109,14 +109,14 @@ func Variable(s V) (V, bool) {
 	case "&trace":
 		return TraceVar, true
 	}
-	return nil, false
+	return Null, false
 }
 
 // Display is display(i, f): it writes to f the variables of the last i
 // calls under way, which is all of them if i is null, and the globals.
 func Display(i, f V) V {
 	n := len(frames)
-	if i != nil {
+	if !i.IsNull() {
 		n = min(max(toInt(i), 0), n)
 	}
 	var b strings.Builder
@@ -134,14 +134,14 @@ func Display(i, f V) V {
 		values[name] = *p
 	}
 	for name, p := range procs {
-		values[name] = p
+		values[name] = procV(p)
 	}
 	for name, t := range recordTypes {
 		values[name] = Constructor(t)
 	}
 	for _, name := range used {
 		if p, ok := funcs[name]; ok {
-			values[name] = p
+			values[name] = procV(p)
 		}
 	}
 	for name, p := range vars {
@@ -155,15 +155,15 @@ func Display(i, f V) V {
 	for _, name := range names {
 		fmt.Fprintf(&b, "   %s = %s\n", name, report(values[name]))
 	}
-	put(toFile(f, Errout), []V{b.String()}, "")
-	return nil
+	put(toFile(f, Errout), []V{Str(b.String())}, "")
+	return Null
 }
 
 // report returns v as display and the message of a run-time error show
 // it: like image, but with the elements of a list and the fields of a
 // record, and only the start of a long string or cset.
 func report(v V) string {
-	switch v := Deref(v).(type) {
+	switch v := Deref(v).val().(type) {
 	case *List:
 		var parts []string
 		for i, e := range v.e {
@@ -188,10 +188,10 @@ func report(v V) string {
 // brief is image, but with only the start of a long string or cset, and
 // with an empty list shown as report shows it.
 func brief(v V) string {
-	switch v := Deref(v).(type) {
+	switch v := Deref(v).val().(type) {
 	case string:
 		if len(v) > 16 {
-			s := Image(v[:16])
+			s := Image(Str(v[:16]))
 			return s[:len(s)-1] + `..."`
 		}
 	case Cset:

@@ -3,41 +3,42 @@ package rt
 import (
 	"iter"
 	"os"
-	"strconv"
 )
 
 // The functions of Icon.  One that cannot fail returns its result; one
 // that can returns a bool as well; a generator returns an iter.Seq[V].
 
 // ImageOf is image(x).
-func ImageOf(x V) V { return Image(x) }
+func ImageOf(x V) V { return Str(Image(x)) }
 
 // Type is type(x).
-func Type(x V) V {
-	switch x := x.(type) {
-	case nil:
+func Type(x V) V { return Str(typeName(x)) }
+
+func typeName(x V) string {
+	switch x.k {
+	case kNull:
 		return "null"
-	case int, Big:
+	case kInt, kBig:
 		return "integer"
-	case float64:
+	case kReal:
 		return "real"
-	case string:
+	case kStr:
 		return "string"
-	case Cset:
+	case kCset:
 		return "cset"
-	case *List:
+	case kList:
 		return "list"
-	case *Table:
+	case kTable:
 		return "table"
-	case *Set:
+	case kSet:
 		return "set"
-	case *Record:
-		return x.t.Name
-	case *Proc:
+	case kRecord:
+		return x.rec().t.Name
+	case kProc:
 		return "procedure"
-	case *File:
+	case kFile:
 		return "file"
-	case *Coexp:
+	case kCoexp:
 		return "co-expression"
 	}
 	return "?"
@@ -45,35 +46,28 @@ func Type(x V) V {
 
 // String is string(x).
 func String(x V) (V, bool) {
-	switch x := x.(type) {
-	case string:
+	if x.k == kStr {
 		return x, true
-	case int:
-		return strconv.Itoa(x), true
-	case float64:
-		return formatReal(x), true
-	case Big:
-		return x.String(), true
-	case Cset:
-		return x.members(), true
 	}
-	return nil, false
+	if !isStr(x) {
+		return Null, false
+	}
+	return Str(toStr(x)), true
 }
 
 // ---- lists
 
 func toList(x V) *List {
-	l, ok := x.(*List)
-	if !ok {
+	if x.k != kList {
 		fail(108, "list expected", x)
 	}
-	return l
+	return x.list()
 }
 
 // ListOf is list(n, x).
 func ListOf(n, x V) V {
 	size := 0
-	if n != nil {
+	if !n.IsNull() {
 		size = toInt(n)
 	}
 	if size < 0 {
@@ -90,7 +84,7 @@ func ListOf(n, x V) V {
 func Put(l V, xs ...V) V {
 	list := toList(l)
 	if len(xs) == 0 {
-		xs = []V{nil}
+		xs = []V{Null}
 	}
 	list.e = append(list.e, xs...)
 	return l
@@ -100,7 +94,7 @@ func Put(l V, xs ...V) V {
 func Push(l V, xs ...V) V {
 	list := toList(l)
 	if len(xs) == 0 {
-		xs = []V{nil}
+		xs = []V{Null}
 	}
 	e := make([]V, 0, len(list.e)+len(xs))
 	for i := len(xs) - 1; i >= 0; i-- {
@@ -114,10 +108,10 @@ func Push(l V, xs ...V) V {
 func Get(l V) (V, bool) {
 	list := toList(l)
 	if len(list.e) == 0 {
-		return nil, false
+		return Null, false
 	}
 	v := list.e[0]
-	list.e[0] = nil
+	list.e[0] = Null
 	list.e = list.e[1:]
 	return v, true
 }
@@ -127,10 +121,10 @@ func Pull(l V) (V, bool) {
 	list := toList(l)
 	n := len(list.e)
 	if n == 0 {
-		return nil, false
+		return Null, false
 	}
 	v := list.e[n-1]
-	list.e[n-1] = nil
+	list.e[n-1] = Null
 	list.e = list.e[:n-1]
 	return v, true
 }
@@ -140,27 +134,31 @@ func Pull(l V) (V, bool) {
 // TableOf is table(x).
 func TableOf(dflt V) V {
 	ntables++
-	return &Table{dflt: dflt, serial: ntables}
+	return tableV(&Table{dflt: dflt, serial: ntables})
 }
 
 // SetOf is set(L).
 func SetOf(l V) V {
-	nsets++
-	s := &Set{serial: nsets}
-	if l != nil {
+	s := newSet()
+	if !l.IsNull() {
 		for _, x := range toList(l).e {
-			s.m.put(x, nil)
+			s.m.put(x, Null)
 		}
 	}
-	return s
+	return setV(s)
+}
+
+func newSet() *Set {
+	nsets++
+	return &Set{serial: nsets}
 }
 
 func members(x V) *omap {
-	switch x := x.(type) {
-	case *Table:
-		return &x.m
-	case *Set:
-		return &x.m
+	switch x.k {
+	case kTable:
+		return &x.table().m
+	case kSet:
+		return &x.set().m
 	}
 	fail(122, "set or table expected", x)
 	return nil
@@ -183,15 +181,15 @@ func Member(s, x V) (V, bool) {
 	if _, ok := members(s).get(x); ok {
 		return x, true
 	}
-	return nil, false
+	return Null, false
 }
 
 // Key is key(T).
 func Key(t V) iter.Seq[V] {
-	table, ok := t.(*Table)
-	if !ok {
+	if t.k != kTable {
 		fail(124, "table expected", t)
 	}
+	table := t.table()
 	return func(yield func(V) bool) {
 		for i := range table.m.all {
 			if !yield(table.m.entries[i].key) {
@@ -204,14 +202,14 @@ func Key(t V) iter.Seq[V] {
 // Seq is seq(i, j).
 func Seq(i, j V) iter.Seq[V] {
 	from, by := 1, 1
-	if i != nil {
+	if !i.IsNull() {
 		from = toInt(i)
 	}
-	if j != nil {
+	if !j.IsNull() {
 		by = toInt(j)
 	}
 	return func(yield func(V) bool) {
-		for n := from; yield(n); n += by {
+		for n := from; yield(Int(n)); n += by {
 		}
 	}
 }
@@ -220,7 +218,7 @@ func Seq(i, j V) iter.Seq[V] {
 func Args() V {
 	args := make([]V, 0, len(os.Args))
 	for _, a := range os.Args[1:] {
-		args = append(args, a)
+		args = append(args, Str(a))
 	}
 	return NewList(args...)
 }

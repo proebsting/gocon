@@ -12,16 +12,16 @@ import "iter"
 // functions below; other programs have none of this.
 
 // Errors is &error.
-var Errors V = 0
+var Errors = Int(0)
 
 type errorsVar struct{}
 
-var ErrorsVar V = errorsVar{}
+var ErrorsVar = varV(errorsVar{})
 
 func (errorsVar) Get() V       { return Errors }
 func (errorsVar) Set(v V) bool { SetErrors(v); return true }
 
-func SetErrors(v V) { Errors = toInt(v) }
+func SetErrors(v V) { Errors = Int(toInt(v)) }
 
 // lastError is the last error that became a failure.
 var lastError *Error
@@ -30,10 +30,10 @@ var lastError *Error
 // &error is not zero, the error is noted; otherwise the panic goes on.
 func converted(r any) {
 	e, ok := r.(*Error)
-	if !ok || Errors.(int) == 0 {
+	if !ok || Errors.n == 0 {
 		panic(r)
 	}
-	Errors = Errors.(int) - 1
+	Errors.n--
 	lastError = e
 }
 
@@ -42,7 +42,7 @@ func Try(f func() V) (v V, ok bool) {
 	defer func() {
 		if r := recover(); r != nil {
 			converted(r)
-			v, ok = nil, false
+			v, ok = Null, false
 		}
 	}()
 	return f(), true
@@ -64,7 +64,7 @@ func Try2(f func() (V, bool)) (v V, ok bool) {
 	defer func() {
 		if r := recover(); r != nil {
 			converted(r)
-			v, ok = nil, false
+			v, ok = Null, false
 		}
 	}()
 	return f()
@@ -124,7 +124,7 @@ func TrySeq(f func() iter.Seq[V]) iter.Seq[V] {
 func ErrorNumber() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		if lastError != nil {
-			yield(lastError.Num)
+			yield(Int(lastError.Num))
 		}
 	}
 }
@@ -132,7 +132,7 @@ func ErrorNumber() iter.Seq[V] {
 func ErrorText() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		if lastError != nil {
-			yield(lastError.Msg)
+			yield(Str(lastError.Msg))
 		}
 	}
 }
@@ -148,5 +148,5 @@ func ErrorValue() iter.Seq[V] {
 // ErrorClear is errorclear().
 func ErrorClear() V {
 	lastError = nil
-	return nil
+	return Null
 }

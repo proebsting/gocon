@@ -7,30 +7,30 @@ import (
 )
 
 // The keywords &e, &pi and &phi.
-const (
-	E   = math.E
-	Pi  = math.Pi
-	Phi = math.Phi
+var (
+	E   = Real(math.E)
+	Pi  = Real(math.Pi)
+	Phi = Real(math.Phi)
 )
 
 // Copy is copy(x): a new structure with the same elements, or x itself
 // if it is not a structure.
 func Copy(x V) V {
-	switch x := x.(type) {
+	switch x := x.val().(type) {
 	case *List:
 		return NewList(append([]V(nil), x.e...)...)
 	case *Table:
-		t := TableOf(x.dflt).(*Table)
+		t := TableOf(x.dflt)
 		for i := range x.m.all {
-			t.m.put(x.m.entries[i].key, x.m.entries[i].val)
+			t.table().m.put(x.m.entries[i].key, x.m.entries[i].val)
 		}
 		return t
 	case *Set:
-		s := SetOf(nil).(*Set)
+		s := newSet()
 		for i := range x.m.all {
-			s.m.put(x.m.entries[i].key, nil)
+			s.m.put(x.m.entries[i].key, Null)
 		}
-		return s
+		return setV(s)
 	case *Record:
 		return NewRecord(x.t, x.f...)
 	}
@@ -48,21 +48,21 @@ func Bal(args ...V) iter.Seq[V] {
 	return func(yield func(V) bool) {
 		var arg [6]V
 		copy(arg[:], args)
-		c1, open, shut := AllChars.(Cset), csetOf("("), csetOf(")")
-		if arg[0] != nil {
+		c1, open, shut := AllChars.cset(), csetOf("("), csetOf(")")
+		if !arg[0].IsNull() {
 			c1 = toCset(arg[0])
 		}
-		if arg[1] != nil {
+		if !arg[1].IsNull() {
 			open = toCset(arg[1])
 		}
-		if arg[2] != nil {
+		if !arg[2].IsNull() {
 			shut = toCset(arg[2])
 		}
 		s, lo, hi, ok := scanned(arg[3:])
 		depth := 0
 		for k := lo; ok && k < hi; k++ {
 			c := s[k]
-			if depth == 0 && c1.has(c) && !yield(k+1) {
+			if depth == 0 && c1.has(c) && !yield(Int(k+1)) {
 				return
 			}
 			if open.has(c) {
@@ -130,7 +130,7 @@ func Detab(s V, stops ...V) V {
 			}
 		}
 	}
-	return b.String()
+	return Str(b.String())
 }
 
 // Entab is entab(s, i, ...): runs of spaces of s become tabs where they
@@ -180,5 +180,5 @@ func Entab(s V, stops ...V) V {
 			}
 		}
 	}
-	return b.String()
+	return Str(b.String())
 }

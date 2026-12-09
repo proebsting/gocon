@@ -2,8 +2,9 @@
 // arithmetic, written the way gocon's generated code calls the run-time
 // system:
 //
-//	A  any: an integer is an int in an interface (what rt does now)
+//	A  any: an integer is an int in an interface (what rt did at first)
 //	S  a struct with a tag, an int64 and a pointer for everything else
+//	   (what rt does now: rt/value.go)
 //	N  Go's int, the floor
 //
 // fib is call-heavy with small numbers; sum adds numbers too large for

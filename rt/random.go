@@ -27,9 +27,9 @@ func SetRandom(i V) { Random = toInt(i) }
 type randomVar struct{}
 
 // RandomVar is &random as a variable.
-var RandomVar V = randomVar{}
+var RandomVar = varV(randomVar{})
 
-func (randomVar) Get() V       { return Random }
+func (randomVar) Get() V       { return Int(Random) }
 func (randomVar) Set(v V) bool { SetRandom(v); return true }
 
 // Rand is the value of ?x.
@@ -40,8 +40,8 @@ func Rand(x V) (V, bool) {
 
 // RandVar is ?x as a variable, where x is the named variable *p.
 func RandVar(p *V) (V, bool) {
-	if _, ok := (*p).(string); ok {
-		return RandOf(ref{p})
+	if p.k == kStr {
+		return RandOf(varV(ref{p}))
 	}
 	return RandOf(*p)
 }
@@ -52,59 +52,64 @@ func RandVar(p *V) (V, bool) {
 // insertion, which is not the order Icon 9 chooses by, so for those the
 // choice differs from Icon's.
 func RandOf(x V) (V, bool) {
-	base, isVar := x.(Var)
+	var base Var
+	isVar := x.k == kVar
 	if isVar {
+		base = x.variable()
 		x = base.Get()
 	}
-	switch x := x.(type) {
-	case int, float64:
+	switch x.k {
+	case kInt, kReal:
 		n := toInt(x)
 		if n < 0 {
 			fail(205, "invalid value", x)
 		}
 		if n == 0 {
-			return rnd(), true
+			return Real(rnd()), true
 		}
-		return pick(n) + 1, true
-	case string:
-		if x == "" {
-			return nil, false
+		return Int(pick(n) + 1), true
+	case kStr:
+		s := x.str()
+		if s == "" {
+			return Null, false
 		}
-		k := pick(len(x))
+		k := pick(len(s))
 		if isVar {
-			return &substr{base, k, k + 1}, true
+			return varV(&substr{base, k, k + 1}), true
 		}
-		return x[k : k+1], true
+		return Str(s[k : k+1]), true
+	}
+	switch x := x.val().(type) {
 	case Cset:
 		s := x.members()
 		if s == "" {
-			return nil, false
+			return Null, false
 		}
 		k := pick(len(s))
-		return s[k : k+1], true
+		return Str(s[k : k+1]), true
 	case *List:
 		if len(x.e) == 0 {
-			return nil, false
+			return Null, false
 		}
-		return listElem{x, pick(len(x.e))}, true
+		return varV(listElem{x, pick(len(x.e))}), true
 	case *Record:
 		if len(x.f) == 0 {
-			return nil, false
+			return Null, false
 		}
-		return field{x, pick(len(x.f))}, true
+		return varV(field{x, pick(len(x.f))}), true
 	case *Table:
 		if x.m.live == 0 {
-			return nil, false
+			return Null, false
 		}
 		e, _ := x.m.nth(pick(x.m.live))
-		return tableElem{x, e.key}, true
+		return varV(tableElem{x, e.key}), true
 	case *Set:
 		if x.m.live == 0 {
-			return nil, false
+			return Null, false
 		}
 		e, _ := x.m.nth(pick(x.m.live))
 		return e.key, true
 	}
 	fail(113, "invalid type to random operation", x)
-	return nil, false
+	return Null, false
 }

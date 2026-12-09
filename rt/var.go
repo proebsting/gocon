@@ -14,8 +14,8 @@ type Var interface {
 
 // Deref returns the value of v if it is a variable, and otherwise v.
 func Deref(v V) V {
-	if x, ok := v.(Var); ok {
-		return x.Get()
+	if v.k == kVar {
+		return v.variable().Get()
 	}
 	return v
 }
@@ -25,11 +25,10 @@ func Deref(v V) V {
 func Assign(target, v V) bool { return toVar(target).Set(v) }
 
 func toVar(v V) Var {
-	x, ok := v.(Var)
-	if !ok {
+	if v.k != kVar {
 		fail(111, "variable expected", v)
 	}
-	return x
+	return v.variable()
 }
 
 // ---- the kinds of variable
@@ -38,7 +37,7 @@ func toVar(v V) Var {
 type ref struct{ p *V }
 
 // Ref returns the named variable *p as a value.
-func Ref(p *V) V { return ref{p} }
+func Ref(p *V) V { return varV(ref{p}) }
 
 func (r ref) Get() V       { return *r.p }
 func (r ref) Set(v V) bool { *r.p = v; return true }
@@ -53,7 +52,7 @@ func (e listElem) Get() V {
 	if e.i < len(e.l.e) {
 		return e.l.e[e.i]
 	}
-	return nil
+	return Null
 }
 
 func (e listElem) Set(v V) bool {
@@ -97,18 +96,18 @@ type substr struct {
 func (s *substr) Get() V {
 	str := toStr(s.base.Get())
 	if s.j > len(str) {
-		fail(205, "invalid value", str)
+		fail(205, "invalid value", Str(str))
 	}
-	return str[s.i:s.j]
+	return Str(str[s.i:s.j])
 }
 
 func (s *substr) Set(v V) bool {
 	str := toStr(s.base.Get())
 	if s.j > len(str) {
-		fail(205, "invalid value", str)
+		fail(205, "invalid value", Str(str))
 	}
 	mid := toStr(v)
-	if !s.base.Set(str[:s.i] + mid + str[s.j:]) {
+	if !s.base.Set(Str(str[:s.i] + mid + str[s.j:])) {
 		return false
 	}
 	s.j = s.i + len(mid)
@@ -121,11 +120,11 @@ type subjectVar struct{}
 
 // PosVar and SubjectVar are &pos and &subject as variables.
 var (
-	PosVar     V = posVar{}
-	SubjectVar V = subjectVar{}
+	PosVar     = varV(posVar{})
+	SubjectVar = varV(subjectVar{})
 )
 
-func (posVar) Get() V           { return Pos }
+func (posVar) Get() V           { return Int(Pos) }
 func (posVar) Set(v V) bool     { return SetPos(v) }
-func (subjectVar) Get() V       { return Subject }
+func (subjectVar) Get() V       { return Str(Subject) }
 func (subjectVar) Set(v V) bool { SetSubject(v); return true }

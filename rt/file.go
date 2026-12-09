@@ -30,9 +30,9 @@ var (
 	output = &File{name: "&output", f: os.Stdout, w: bufio.NewWriter(os.Stdout)}
 	errout = &File{name: "&errout", f: os.Stderr, w: bufio.NewWriterSize(os.Stderr, 0)}
 
-	Input  V = input
-	Output V = output
-	Errout V = errout
+	Input  = fileV(input)
+	Output = fileV(output)
+	Errout = fileV(errout)
 )
 
 // files has the files that are open for writing, to flush at the end.
@@ -52,10 +52,10 @@ func (f *File) image() string {
 }
 
 func toFile(x, dflt V) *File {
-	if x == nil {
+	if x.IsNull() {
 		x = dflt
 	}
-	f, ok := x.(*File)
+	f, ok := x.val().(*File)
 	if !ok {
 		fail(105, "file expected", x)
 	}
@@ -64,7 +64,7 @@ func toFile(x, dflt V) *File {
 
 func (f *File) reader() *bufio.Reader {
 	if f.r == nil || f.closed {
-		fail(212, "attempt to read file not open for reading", f)
+		fail(212, "attempt to read file not open for reading", fileV(f))
 	}
 	if f.w != nil {
 		f.w.Flush()
@@ -74,7 +74,7 @@ func (f *File) reader() *bufio.Reader {
 
 func (f *File) writer() *bufio.Writer {
 	if f.w == nil || f.closed {
-		fail(213, "attempt to write file not open for writing", f)
+		fail(213, "attempt to write file not open for writing", fileV(f))
 	}
 	return f.w
 }
@@ -83,7 +83,7 @@ func (f *File) writer() *bufio.Writer {
 func Open(name, mode V) (V, bool) {
 	path := toStr(name)
 	m := "r"
-	if mode != nil {
+	if !mode.IsNull() {
 		m = toStr(mode)
 	}
 	var read, write, appending, create, pipe, untranslated bool
@@ -111,7 +111,7 @@ func Open(name, mode V) (V, bool) {
 	if pipe {
 		f, ok := openPipe(path, write)
 		if ok {
-			f.(*File).untranslated = untranslated
+			f.file().untranslated = untranslated
 		}
 		return f, ok
 	}
@@ -130,7 +130,7 @@ func Open(name, mode V) (V, bool) {
 	}
 	file, err := os.OpenFile(path, flag, 0o666)
 	if err != nil {
-		return nil, false
+		return Null, false
 	}
 	f := &File{name: path, f: file, untranslated: untranslated}
 	if read || !write {
@@ -148,12 +148,12 @@ func Open(name, mode V) (V, bool) {
 		f.w = bufio.NewWriter(file)
 		files[f] = true
 	}
-	return f, true
+	return fileV(f), true
 }
 
 // Close is close(f).
 func Close(x V) V {
-	f := toFile(x, nil)
+	f := toFile(x, Null)
 	if !f.closed {
 		if f.w != nil {
 			f.w.Flush()
@@ -166,24 +166,24 @@ func Close(x V) V {
 			f.end.Close()
 			if err := f.cmd.Wait(); err != nil {
 				if exit, ok := err.(*exec.ExitError); ok {
-					return exit.ExitCode()
+					return Int(exit.ExitCode())
 				}
-				return -1
+				return Int(-1)
 			}
-			return 0
+			return Int(0)
 		}
 		f.f.Close()
 	}
-	return f
+	return x
 }
 
 // Flush is flush(f).
 func Flush(x V) V {
-	f := toFile(x, nil)
+	f := toFile(x, Null)
 	if f.w != nil && !f.closed {
 		f.w.Flush()
 	}
-	return f
+	return x
 }
 
 // readLine reads a line.  Unless the file was opened untranslated ("u"),
@@ -194,15 +194,15 @@ func (f *File) readLine() (V, bool) {
 	if f.untranslated {
 		line, err := r.ReadString('\n')
 		if err != nil && line == "" {
-			return nil, false
+			return Null, false
 		}
-		return strings.TrimSuffix(line, "\n"), true
+		return Str(strings.TrimSuffix(line, "\n")), true
 	}
 	var line []byte
 	for {
 		if _, err := r.Peek(1); err != nil {
 			// the end of the file
-			return string(line), line != nil
+			return Str(string(line)), line != nil
 		}
 		buf, _ := r.Peek(r.Buffered())
 		i := bytes.IndexByte(buf, '\n')
@@ -226,7 +226,7 @@ func (f *File) readLine() (V, bool) {
 				r.Discard(1)
 			}
 		}
-		return string(line), true
+		return Str(string(line)), true
 	}
 }
 
@@ -238,7 +238,7 @@ func Read(x V) (V, bool) { return toFile(x, Input).readLine() }
 func Reads(x, i V) (V, bool) {
 	f := toFile(x, Input)
 	n := 1
-	if i != nil {
+	if !i.IsNull() {
 		n = toInt(i)
 	}
 	if n <= 0 {
@@ -250,9 +250,9 @@ func Reads(x, i V) (V, bool) {
 	buf := make([]byte, n)
 	got, _ := io.ReadFull(f.reader(), buf)
 	if got == 0 {
-		return nil, false
+		return Null, false
 	}
-	return string(buf[:got]), true
+	return Str(string(buf[:got])), true
 }
 
 // lines generates the lines of f that are left, for !f.
@@ -269,12 +269,12 @@ func (f *File) lines() iter.Seq[V] {
 
 // Seek is seek(f, i): the position of f becomes i.
 func Seek(x, i V) (V, bool) {
-	f := toFile(x, nil)
+	f := toFile(x, Null)
 	if f.closed || f.cmd != nil {
-		return nil, false
+		return Null, false
 	}
 	pos := 1
-	if i != nil {
+	if !i.IsNull() {
 		pos = toInt(i)
 	}
 	if f.w != nil {
@@ -284,49 +284,52 @@ func Seek(x, i V) (V, bool) {
 		// from the end, as a position in a string is
 		info, err := f.f.Stat()
 		if err != nil {
-			return nil, false
+			return Null, false
 		}
 		pos += int(info.Size()) + 1
 		if pos < 1 {
-			return nil, false
+			return Null, false
 		}
 	}
 	if _, err := f.f.Seek(int64(pos-1), io.SeekStart); err != nil {
-		return nil, false
+		return Null, false
 	}
 	if f.r != nil {
 		f.r.Reset(f.f)
 	}
-	return f, true
+	return fileV(f), true
 }
 
 // Where is where(f): the position of f.
 func Where(x V) (V, bool) {
-	f := toFile(x, nil)
+	f := toFile(x, Null)
 	if f.closed || f.cmd != nil {
-		return nil, false
+		return Null, false
 	}
 	if f.w != nil {
 		f.w.Flush()
 	}
 	at, err := f.f.Seek(0, io.SeekCurrent)
 	if err != nil {
-		return nil, false
+		return Null, false
 	}
 	if f.r != nil {
 		at -= int64(f.r.Buffered())
 	}
-	return int(at) + 1, true
+	return Int(int(at) + 1), true
 }
 
 // Remove is remove(s) and Rename is rename(s1, s2).
-func Remove(name V) (V, bool) { return nil, os.Remove(toStr(name)) == nil }
+func Remove(name V) (V, bool) { return Null, os.Remove(toStr(name)) == nil }
 func Rename(from, to V) (V, bool) {
-	return nil, os.Rename(toStr(from), toStr(to)) == nil
+	return Null, os.Rename(toStr(from), toStr(to)) == nil
 }
 
 // Getenv is getenv(s).
-func Getenv(name V) (V, bool) { return os.LookupEnv(toStr(name)) }
+func Getenv(name V) (V, bool) {
+	s, ok := os.LookupEnv(toStr(name))
+	return Str(s), ok
+}
 
 // Exit is exit(i).
 func Exit(status V) V {
@@ -335,34 +338,34 @@ func Exit(status V) V {
 		f()
 	}
 	code := 0
-	if status != nil {
+	if !status.IsNull() {
 		code = toInt(status)
 	}
 	os.Exit(code)
-	return nil
+	return Null
 }
 
 // put writes the arguments of write, writes or stop.  A file among them
 // is where the ones after it go; each file's output ends with end.
 func put(to *File, args []V, end string) V {
-	var last V = ""
-	if to == Errout {
-		Output.(*File).w.Flush() // what was written before this comes before it
+	last := Str("")
+	if to == errout {
+		output.w.Flush() // what was written before this comes before it
 	}
 	for i, a := range args {
-		if f, ok := a.(*File); ok {
+		switch a.k {
+		case kFile:
 			if i > 0 {
 				to.writer().WriteString(end)
 			}
-			to = f
-			last = f
-			continue
-		}
-		if a == nil {
-			a = ""
-		}
-		switch a.(type) {
-		case string, int, float64, Big, Cset:
+			to = a.file()
+			last = a
+		case kNull:
+			last = Str("")
+		case kStr:
+			to.writer().WriteString(a.str())
+			last = a
+		case kInt, kReal, kBig, kCset:
 			to.writer().WriteString(toStr(a))
 			last = a
 		default:
@@ -388,7 +391,7 @@ func Stop(args ...V) V {
 	put(errout, args, "\n")
 	flushAll()
 	os.Exit(1)
-	return nil
+	return Null
 }
 
 // System is system(s): the shell runs the command s, and the result is
@@ -399,12 +402,12 @@ func System(command V) V {
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	err := cmd.Run()
 	if err == nil {
-		return 0
+		return Int(0)
 	}
 	if exit, ok := err.(*exec.ExitError); ok {
-		return exit.ExitCode()
+		return Int(exit.ExitCode())
 	}
-	return -1
+	return Int(-1)
 }
 
 // openPipe is open(command, "p"): a pipe from the command, or to it.
@@ -417,22 +420,22 @@ func openPipe(command string, write bool) (V, bool) {
 		cmd.Stdout = os.Stdout
 		in, err := cmd.StdinPipe()
 		if err != nil {
-			return nil, false
+			return Null, false
 		}
 		f.w, f.end = bufio.NewWriter(in), in
 	} else {
 		cmd.Stdin = os.Stdin
 		out, err := cmd.StdoutPipe()
 		if err != nil {
-			return nil, false
+			return Null, false
 		}
 		f.r, f.end = bufio.NewReader(out), out
 	}
 	if cmd.Start() != nil {
-		return nil, false
+		return Null, false
 	}
 	if write {
 		files[f] = true
 	}
-	return f, true
+	return fileV(f), true
 }

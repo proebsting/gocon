@@ -15,7 +15,7 @@ import (
 func parseNum(s string) (V, bool) {
 	s = strings.Trim(s, " \t")
 	if n, err := strconv.Atoi(s); err == nil {
-		return n, true
+		return Int(n), true
 	}
 	// a radix literal, as 16rFF
 	if i := strings.IndexAny(s, "rR"); i > 0 {
@@ -26,7 +26,7 @@ func parseNum(s string) (V, bool) {
 		}
 		base, err := strconv.Atoi(digits)
 		if err != nil || base < 2 || base > 36 {
-			return nil, false
+			return Null, false
 		}
 		n, ok := parseInt(s[i+1:], base)
 		if ok && neg {
@@ -36,7 +36,7 @@ func parseNum(s string) (V, bool) {
 	}
 	if strings.Trim(strings.TrimLeft(s, "+-"), "0123456789") == "" && len(s) > 0 {
 		if len(strings.TrimLeft(s, "+-")) < len(s)-1 {
-			return nil, false // more than one sign
+			return Null, false // more than one sign
 		}
 		n, ok := parseInt(strings.TrimLeft(s, "+-"), 10)
 		if ok && s[0] == '-' {
@@ -45,26 +45,26 @@ func parseNum(s string) (V, bool) {
 		return n, ok
 	}
 	if s == "" || strings.Trim(s, "0123456789.eE+-") != "" {
-		return nil, false
+		return Null, false
 	}
 	if f, err := strconv.ParseFloat(s, 64); err == nil {
-		return f, true
+		return Real(f), true
 	}
-	return nil, false
+	return Null, false
 }
 
 // number returns v as an int or a float64; ok is false if it is not a
 // number and cannot be converted to one.
 func number(v V) (n V, ok bool) {
-	switch v := v.(type) {
-	case int, float64, Big:
+	switch v.k {
+	case kInt, kReal, kBig:
 		return v, true
-	case string:
-		return parseNum(v)
-	case Cset:
-		return parseNum(v.members())
+	case kStr:
+		return parseNum(v.str())
+	case kCset:
+		return parseNum(v.cset().members())
 	}
-	return nil, false
+	return Null, false
 }
 
 func toNum(v V) V {
@@ -85,18 +85,18 @@ func truncate(f float64, v V) int {
 
 // toInt returns v as an integer.  A real is truncated.
 func toInt(v V) int {
-	if n, ok := v.(int); ok {
-		return n
+	if v.k == kInt {
+		return v.n
 	}
 	n, ok := number(v)
 	if !ok {
 		fail(101, "integer expected or out of range", v)
 	}
-	switch n := n.(type) {
-	case float64:
-		return truncate(n, v)
-	case int:
-		return n
+	switch n.k {
+	case kReal:
+		return truncate(n.real(), v)
+	case kInt:
+		return n.n
 	}
 	fail(101, "integer expected or out of range", v)
 	return 0
@@ -104,17 +104,17 @@ func toInt(v V) int {
 
 // toReal returns the number n as a real.
 func toReal(n V) float64 {
-	switch n := n.(type) {
-	case float64:
-		return n
-	case Big:
-		f, _ := new(big.Float).SetInt(n.int()).Float64()
+	switch n.k {
+	case kReal:
+		return n.real()
+	case kBig:
+		f, _ := new(big.Float).SetInt(n.big().int()).Float64()
 		if math.IsInf(f, 0) {
 			fail(102, "numeric expected", n) // as Icon 9 has it
 		}
 		return f
 	}
-	return float64(n.(int))
+	return float64(n.n)
 }
 
 // checked returns the real result f of an operation, if it is a number.
@@ -122,7 +122,7 @@ func checked(f float64) V {
 	if math.IsInf(f, 0) || math.IsNaN(f) {
 		panic(&Error{Num: 204, Msg: "real overflow, underflow, or division by zero"})
 	}
-	return f
+	return Real(f)
 }
 
 // formatReal is the string that Icon makes of a real: ten significant
@@ -141,7 +141,15 @@ func formatReal(f float64) string {
 // Num returns v as a number: the result of the unary + operator.
 func Num(v V) V { return toNum(v) }
 
+// The arithmetic operators do integers that fit an int themselves, and
+// leave the rest to arith.
+
 func Add(a, b V) V {
+	if a.k == kInt && b.k == kInt {
+		if z := a.n + b.n; (z > a.n) == (b.n > 0) {
+			return Int(z)
+		}
+	}
 	return arith(a, b,
 		func(x, y int) (int, bool) { z := x + y; return z, (z > x) == (y > 0) },
 		func(x, y float64) float64 { return x + y },
@@ -149,6 +157,11 @@ func Add(a, b V) V {
 }
 
 func Sub(a, b V) V {
+	if a.k == kInt && b.k == kInt {
+		if z := a.n - b.n; (z < a.n) == (b.n > 0) {
+			return Int(z)
+		}
+	}
 	return arith(a, b,
 		func(x, y int) (int, bool) { z := x - y; return z, (z < x) == (y > 0) },
 		func(x, y float64) float64 { return x - y },
@@ -165,6 +178,11 @@ func mul(x, y int) (int, bool) {
 }
 
 func Mul(a, b V) V {
+	if a.k == kInt && b.k == kInt {
+		if z, ok := mul(a.n, b.n); ok {
+			return Int(z)
+		}
+	}
 	return arith(a, b, mul,
 		func(x, y float64) float64 { return x * y },
 		func(x, y *big.Int) *big.Int { return x.Mul(x, y) })
@@ -212,24 +230,11 @@ func Mod(a, b V) V {
 
 // Pow is a ^ b.
 func Pow(a, b V) V {
-	base := toNum(a)
-	if y, ok := toNum(b).(float64); ok {
+	if base := toNum(a); toNum(b).k == kReal {
 		// a power that is real is not taken of a negative number
-		switch x := base.(type) {
-		case int:
-			if x < 0 {
-				failBare(206, "negative first argument to real exponentiation")
-			}
-		case float64:
-			if x < 0 {
-				failBare(206, "negative first argument to real exponentiation")
-			}
-		case Big:
-			if x.neg {
-				failBare(206, "negative first argument to real exponentiation")
-			}
+		if base.k == kInt && base.n < 0 || base.k == kReal && base.real() < 0 || base.k == kBig && base.big().neg {
+			failBare(206, "negative first argument to real exponentiation")
 		}
-		_ = y
 	}
 	return arith(a, b,
 		func(x, y int) (int, bool) {
@@ -271,20 +276,21 @@ func Pow(a, b V) V {
 }
 
 func Neg(a V) V {
-	switch x := toNum(a).(type) {
-	case float64:
-		return -x
-	case int:
-		if x != math.MinInt {
-			return -x
+	x := toNum(a)
+	switch x.k {
+	case kReal:
+		return Real(-x.real())
+	case kInt:
+		if x.n != math.MinInt {
+			return Int(-x.n)
 		}
 	}
-	return norm(new(big.Int).Neg(toBig(toNum(a))))
+	return norm(new(big.Int).Neg(toBig(x)))
 }
 
 // Abs is abs(x).
 func Abs(a V) V {
-	if Lt(a, 0) {
+	if Lt(a, Int(0)) {
 		return Neg(a)
 	}
 	return toNum(a)
@@ -307,11 +313,10 @@ func compareNum(a, b V) int {
 		}
 		return 0
 	}
-	x, ok1 := m.(int)
-	y, ok2 := n.(int)
-	if !ok1 || !ok2 {
+	if m.k != kInt || n.k != kInt {
 		return toBig(m).Cmp(toBig(n))
 	}
+	x, y := m.n, n.n
 	if x < y {
 		return -1
 	} else if x > y {
@@ -320,12 +325,14 @@ func compareNum(a, b V) int {
 	return 0
 }
 
-func Lt(a, b V) bool { return compareNum(a, b) < 0 }
-func Le(a, b V) bool { return compareNum(a, b) <= 0 }
-func Gt(a, b V) bool { return compareNum(a, b) > 0 }
-func Ge(a, b V) bool { return compareNum(a, b) >= 0 }
-func Eq(a, b V) bool { return compareNum(a, b) == 0 }
-func Ne(a, b V) bool { return compareNum(a, b) != 0 }
+func ints(a, b V) bool { return a.k == kInt && b.k == kInt }
+
+func Lt(a, b V) bool { return ints(a, b) && a.n < b.n || !ints(a, b) && compareNum(a, b) < 0 }
+func Le(a, b V) bool { return ints(a, b) && a.n <= b.n || !ints(a, b) && compareNum(a, b) <= 0 }
+func Gt(a, b V) bool { return ints(a, b) && a.n > b.n || !ints(a, b) && compareNum(a, b) > 0 }
+func Ge(a, b V) bool { return ints(a, b) && a.n >= b.n || !ints(a, b) && compareNum(a, b) >= 0 }
+func Eq(a, b V) bool { return ints(a, b) && a.n == b.n || !ints(a, b) && compareNum(a, b) == 0 }
+func Ne(a, b V) bool { return ints(a, b) && a.n != b.n || !ints(a, b) && compareNum(a, b) != 0 }
 
 // ---- conversion functions
 
@@ -333,10 +340,10 @@ func Ne(a, b V) bool { return compareNum(a, b) != 0 }
 func Integer(x V) (V, bool) {
 	n, ok := number(x)
 	if !ok {
-		return nil, false
+		return Null, false
 	}
-	if f, isReal := n.(float64); isReal {
-		return fromReal(f)
+	if n.k == kReal {
+		return fromReal(n.real())
 	}
 	return n, true
 }
@@ -344,18 +351,18 @@ func Integer(x V) (V, bool) {
 // Numeric is numeric(x).
 func Numeric(x V) (V, bool) { return number(x) }
 
-// Real is real(x).
-func Real(x V) (V, bool) {
+// RealOf is real(x).
+func RealOf(x V) (V, bool) {
 	n, ok := number(x)
 	if !ok {
-		return nil, false
+		return Null, false
 	}
-	if b, ok := n.(Big); ok {
+	if n.k == kBig {
 		// one that is too large for a real is not converted
-		f, _ := new(big.Float).SetInt(b.int()).Float64()
-		return f, !math.IsInf(f, 0)
+		f, _ := new(big.Float).SetInt(n.big().int()).Float64()
+		return Real(f), !math.IsInf(f, 0)
 	}
-	return toReal(n), true
+	return Real(toReal(n)), true
 }
 
 // Coerced returns b as a numeric comparison of a with b leaves it, for
@@ -363,7 +370,7 @@ func Real(x V) (V, bool) {
 func Coerced(a, b V) V {
 	m, n := toNum(a), toNum(b)
 	if isReal(m) {
-		return toReal(n)
+		return Real(toReal(n))
 	}
 	return n
 }
