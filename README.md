@@ -321,6 +321,65 @@ What is left is the calling convention of generators
 that suspends, and what the translator does not know: it takes every
 variable to be of any type.
 
+## Future work: types written in Go
+
+None of this is done.  It is a design for letting a Go package give an
+Icon program values of new types, with one more kind of value and no
+change to the translator but a flag.
+
+A value of the new kind, an object, holds a Go interface, as a value
+that is a variable holds an `rt.Var`:
+
+```go
+type Object interface {
+	Type() string                   // what type(x) gives
+	Image() string                  // what image(x) gives
+	Field(name string) (V, bool)    // x.name; false if there is no such field
+	SetField(name string, v V) bool // x.name := v
+}
+```
+
+A program can pass an object around, compare it with `===`, use it as
+the key of a table, and refer to its fields.  A method is a field whose
+value is a procedure that has the object: Icon reads `x.m(a, b)` as the
+field `m` of `x`, called, so methods need no syntax of their own, and
+the translator need not know of them.  The price is a procedure value
+made for each such call.
+
+What else Icon does with a value, an object would do only if its type
+also implements a small interface for it, which the run-time system
+would look for:
+
+| Operation | Without the interface for it |
+|-----------|------------------------------|
+| `*x` | run-time error 112 |
+| `!x` | run-time error 116 |
+| `copy(x)` | `x` itself |
+| `sort` | after the records, in the order in which they were made |
+
+An Icon program would get its first object from `loadfunc(library,
+name)`, which Icon has for functions that are not its own, and which is
+now a run-time error here.  It would look the name up among those that
+Go packages have given:
+
+```go
+rt.Register("sqlite", "open", 1, func(args []rt.V) iter.Seq[rt.V] { ... })
+rt.Unregister("sqlite", "open")
+```
+
+A package would do that as it is initialized, as a database driver of
+Go does, and `gocon -import path` would have the translated program
+import the package for that alone.
+
+What is known of the cost:
+
+- about 100 to 150 lines of `rt`, and the flag
+- a field is found by its name each time, as a record's is
+- only one goroutine runs Icon code at a time, so an object that has
+  goroutines of its own must not call the Icon program from them
+- Icon 9 has nothing to compare this with, so its tests would be tests
+  of Go and not programs with expected output
+
 ## Layout
 
 | Directory | What it holds |
