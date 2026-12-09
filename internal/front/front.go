@@ -194,6 +194,15 @@ func treeOf(path string) (*ast.File, []byte, error) {
 		return nil, nil, err
 	}
 	cmd.Dir = dir
+	// It runs in a directory of its own, so $include must be told where
+	// the files are: the current directory and that of the source.
+	here, _ := os.Getwd()
+	there, _ := filepath.Abs(filepath.Dir(path))
+	paths := append([]string{here, there}, strings.FieldsFunc(os.Getenv("LPATH"), func(r rune) bool { return r == ' ' || r == ':' })...)
+	if cmd.Env == nil {
+		cmd.Env = os.Environ()
+	}
+	cmd.Env = append(cmd.Env, "PATHSEP=:", "LPATH="+strings.Join(paths, ":"))
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return nil, nil, fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}

@@ -20445,21 +20445,25 @@ func bc_process_flags(flagList rt.V) (rt.V, bool) {
 	// !flagList ? {
 	for t2 := range rt.Bang(flagList) {
 		scan1 := rt.Scan(t2)
+		ok1 := false
 		for range rt.TabMatchGen("-class:") {
 			if t3, ok := rt.Tab(0); ok {
 				bc_java_classname = t3
+				ok1 = true
 				break
 			}
 		}
 		scan1.End()
-		break
+		if ok1 {
+			break
+		}
 	}
 	// \bc_java_classname | stop("ERROR: must specify -class:<name>")
-	ok1 := false
+	ok2 := false
 	if bc_java_classname != nil {
-		ok1 = true
+		ok2 = true
 	}
-	if !ok1 {
+	if !ok2 {
 		rt.Stop("ERROR: must specify -class:<name>")
 	}
 	// bc_nodebuginfo := 1
@@ -20468,19 +20472,19 @@ func bc_process_flags(flagList rt.V) (rt.V, bool) {
 	for k = range rt.Bang(flagList) {
 		// k ? {
 		scan2 := rt.Scan(k)
-		ok2 := false
+		ok3 := false
 		if _, ok := rt.TabMatch("-f"); ok {
-			ok3 := false
+			ok4 := false
 			for range rt.Upto(rt.NewCset("aden")) {
 				bc_nodebuginfo = nil
-				ok3 = true
+				ok4 = true
 				break
 			}
-			if ok3 {
-				ok2 = true
+			if ok4 {
+				ok3 = true
 			}
 		}
-		if ok2 {
+		if ok3 {
 		}
 		scan2.End()
 	}
@@ -20490,16 +20494,16 @@ func bc_process_flags(flagList rt.V) (rt.V, bool) {
 	for t4 := range rt.Bang(flagList) {
 		scan3 := rt.Scan(t4)
 		var t5 rt.V
-		ok4 := false
+		ok5 := false
 		for range rt.TabMatchGen("-dir:") {
 			if t6, ok := rt.Tab(0); ok {
 				t5 = t6
-				ok4 = true
+				ok5 = true
 				break
 			}
 		}
 		scan3.End()
-		if ok4 {
+		if ok5 {
 			bc_directory = t5
 			break
 		}

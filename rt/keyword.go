@@ -18,7 +18,29 @@ var started = time.Now()
 const Version = "Gocon Version 0.1"
 
 // Progname is &progname.
-func Progname() V { return os.Args[0] }
+var Progname V = os.Args[0]
+
+type prognameVar struct{}
+
+var PrognameVar V = prognameVar{}
+
+func (prognameVar) Get() V       { return Progname }
+func (prognameVar) Set(v V) bool { SetProgname(v); return true }
+
+func SetProgname(v V) { Progname = strOr(v, 103, "string expected") }
+
+// Dump is &dump.  It is kept, but nothing is dumped when the program
+// ends.
+var Dump V = 0
+
+type dumpVar struct{}
+
+var DumpVar V = dumpVar{}
+
+func (dumpVar) Get() V       { return Dump }
+func (dumpVar) Set(v V) bool { SetDump(v); return true }
+
+func SetDump(v V) { Dump = toInt(v) }
 
 // Host is &host.
 func Host() V {
@@ -44,7 +66,12 @@ func Features() iter.Seq[V] {
 		if runtime.GOOS == "windows" {
 			system = "MS Windows"
 		}
-		for _, f := range []string{system, "ASCII", "co-expressions", "environment variables", "large integers"} {
+		fs := []string{system}
+		if runtime.GOOS == "darwin" {
+			fs = append(fs, "Macintosh")
+		}
+		for _, f := range append(fs, "ASCII", "co-expressions", "environment variables", "keyboard functions",
+			"large integers", "pipes", "system function") {
 			if !yield(f) {
 				return
 			}
@@ -68,7 +95,7 @@ func Collections() iter.Seq[V] {
 	return func(yield func(V) bool) {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)
-		_ = yield(int(m.NumGC)) && yield(0) && yield(0) && yield(int(m.NumGC))
+		_ = yield(collects+int(m.NumGC)-forced) && yield(0) && yield(0) && yield(int(m.NumGC)-forced)
 	}
 }
 

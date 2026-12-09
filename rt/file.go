@@ -2,22 +2,26 @@ package rt
 
 import (
 	"bufio"
+	"bytes"
 	"io"
 	"iter"
 	"os"
 	"os/exec"
+	"sort"
 	"strings"
 )
 
 // A File is a file that is open, or was.
 type File struct {
-	name   string // as image shows it
-	f      *os.File
-	r      *bufio.Reader // nil if it is not open for reading
-	w      *bufio.Writer // nil if it is not open for writing
-	closed bool
-	cmd    *exec.Cmd // a pipe: the command at its other end
-	end    io.Closer // a pipe: our end of it
+	name         string // as image shows it
+	f            *os.File
+	r            *bufio.Reader // nil if it is not open for reading
+	w            *bufio.Writer // nil if it is not open for writing
+	closed       bool
+	dir          bool      // a directory
+	untranslated bool      // opened with "u": a carriage return is a character like others
+	cmd          *exec.Cmd // a pipe: the command at its other end
+	end          io.Closer // a pipe: our end of it
 }
 
 // Input, Output and Errout are &input, &output and &errout.
@@ -82,7 +86,7 @@ func Open(name, mode V) (V, bool) {
 	if mode != nil {
 		m = toStr(mode)
 	}
-	var read, write, appending, create, pipe bool
+	var read, write, appending, create, pipe, untranslated bool
 	for _, c := range m {
 		switch c {
 		case 'p':
@@ -97,13 +101,19 @@ func Open(name, mode V) (V, bool) {
 			read, write = true, true
 		case 'c':
 			write, create = true, true
-		case 't', 'u':
+		case 'u':
+			untranslated = true
+		case 't':
 		default:
 			fail(209, "invalid second argument to open", mode)
 		}
 	}
 	if pipe {
-		return openPipe(path, write)
+		f, ok := openPipe(path, write)
+		if ok {
+			f.(*File).untranslated = untranslated
+		}
+		return f, ok
 	}
 	flag := os.O_RDONLY
 	switch {
@@ -122,9 +132,17 @@ func Open(name, mode V) (V, bool) {
 	if err != nil {
 		return nil, false
 	}
-	f := &File{name: path, f: file}
+	f := &File{name: path, f: file, untranslated: untranslated}
 	if read || !write {
 		f.r = bufio.NewReader(file)
+		if info, err := file.Stat(); err == nil && info.IsDir() {
+			// a directory reads as the names in it, one to a line
+			names, _ := file.Readdirnames(-1)
+			sort.Strings(names)
+			names = append([]string{".", ".."}, names...)
+			f.r = bufio.NewReader(strings.NewReader(strings.Join(names, "\n") + "\n"))
+			f.dir = true
+		}
 	}
 	if write {
 		f.w = bufio.NewWriter(file)
@@ -168,13 +186,48 @@ func Flush(x V) V {
 	return f
 }
 
+// readLine reads a line.  Unless the file was opened untranslated ("u"),
+// a carriage return ends a line as a newline does, and the two together
+// are one end.
 func (f *File) readLine() (V, bool) {
-	line, err := f.reader().ReadString('\n')
-	if err != nil && line == "" {
-		return nil, false
+	r := f.reader()
+	if f.untranslated {
+		line, err := r.ReadString('\n')
+		if err != nil && line == "" {
+			return nil, false
+		}
+		return strings.TrimSuffix(line, "\n"), true
 	}
-	line = strings.TrimSuffix(line, "\n")
-	return line, true
+	var line []byte
+	for {
+		if _, err := r.Peek(1); err != nil {
+			// the end of the file
+			return string(line), line != nil
+		}
+		buf, _ := r.Peek(r.Buffered())
+		i := bytes.IndexByte(buf, '\n')
+		if i < 0 {
+			i = len(buf)
+		}
+		if j := bytes.IndexByte(buf[:i], '\r'); j >= 0 {
+			i = j
+		}
+		if line == nil || i > 0 {
+			line = append(line, buf[:i]...)
+		}
+		if i == len(buf) {
+			r.Discard(i)
+			continue
+		}
+		cr := buf[i] == '\r'
+		r.Discard(i + 1)
+		if cr {
+			if next, err := r.Peek(1); err == nil && next[0] == '\n' {
+				r.Discard(1)
+			}
+		}
+		return string(line), true
+	}
 }
 
 // Read is read(f): the next line of f, which is &input if it is null.
@@ -190,6 +243,9 @@ func Reads(x, i V) (V, bool) {
 	}
 	if n <= 0 {
 		fail(205, "invalid value", i)
+	}
+	if f.dir {
+		return f.readLine() // a name at a time
 	}
 	buf := make([]byte, n)
 	got, _ := io.ReadFull(f.reader(), buf)

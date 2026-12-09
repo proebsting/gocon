@@ -107,7 +107,7 @@ All of Icon 9 but what the next section lists:
   the results it gives there
 - every function of Icon 9 but `callout` and the graphics functions
 - the keywords `&allocated`, `&ascii`, `&clock`, `&collections`,
-  `&cset`, `&current`, `&date`, `&dateline`, `&digits`, `&e`, `&error`,
+  `&cset`, `&current`, `&date`, `&dateline`, `&digits`, `&dump`, `&e`, `&error`,
   `&errornumber`, `&errortext`, `&errorvalue`, `&errout`, `&fail`,
   `&features`, `&file`, `&host`, `&input`, `&lcase`, `&letters`,
   `&level`, `&line`, `&main`, `&null`, `&output`, `&phi`, `&pi`, `&pos`,
@@ -124,7 +124,13 @@ Not there:
   error that ends a program
 - `loadfunc` and `callout`: a program that mentions `loadfunc` is
   translated, and a call of it is run-time error 216
-- `&dump`
+- the dump at the end of a program: `&dump` can be assigned, but
+  nothing is dumped
+- `name`, called by way of a procedure value (`f := name; f(x)`), has no
+  variable to name
+- the graphics keywords: the events (`&lpress` and the like) have their
+  values, and those that need a window (`&x`, `&interval`, ...) fail,
+  as in an Icon built without graphics; `&window` is not there
 
 Different:
 
@@ -139,7 +145,9 @@ Different:
   until the program ends.
 - `system` returns the exit status of the command (Icon 9 on some
   systems returns the wait status, which is 256 times that).
-- `&version` and `&features` are gocon's.
+- `&version` and `&features` are gocon's.  The preprocessor's
+  predefined symbols are those of Jcon, as they were on the machine
+  where `internal/jtran` was made.
 - The keyboard functions (`getch`, `getche`, `kbhit`) use the `stty`
   command to read the terminal a character at a time.
 
@@ -154,6 +162,15 @@ Different:
   test programs, the 21 that translate and that Icon 9 runs give the
   output Icon 9 gives, but for what depends on the machine and for
   `tracing`.
+- Of the 89 programs of the test suite of Icon 9 (`tests/general` of
+  the distribution), 80 give the expected output; `test/suite dir` runs
+  them, for a copy of the distribution in `dir`.  Of the other nine,
+  four differ only in the lines that tracing writes (`coexpr`, `large`,
+  `tracer`, `transmit`), two need functions written in C (`cfuncs`,
+  `extlvals`), `kwds` differs in `&regions`, `prepro` in a symbol that
+  Jcon's preprocessor does not predefine (`_KEYBOARD_FUNCTIONS`), and
+  `ilib` calls `name` through a procedure value, which then gets a
+  value and not a variable.
 - Jcon's translator is the largest Icon program tried: 13,000 lines,
   which become 32,000 lines of Go.  As gocon translates it, it writes
   the same syntax tree of its own source as it does when Icon 9 runs

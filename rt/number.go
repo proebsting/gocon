@@ -109,6 +109,9 @@ func toReal(n V) float64 {
 		return n
 	case Big:
 		f, _ := new(big.Float).SetInt(n.int()).Float64()
+		if math.IsInf(f, 0) {
+			fail(102, "numeric expected", n) // as Icon 9 has it
+		}
 		return f
 	}
 	return float64(n.(int))
@@ -346,6 +349,11 @@ func Real(x V) (V, bool) {
 	n, ok := number(x)
 	if !ok {
 		return nil, false
+	}
+	if b, ok := n.(Big); ok {
+		// one that is too large for a real is not converted
+		f, _ := new(big.Float).SetInt(b.int()).Float64()
+		return f, !math.IsInf(f, 0)
 	}
 	return toReal(n), true
 }

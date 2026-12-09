@@ -1,0 +1,56 @@
+#  what the test suite of Icon found
+
+procedure main()
+   local f, s
+
+   # a carriage return ends a line, unless the file is untranslated
+   f := open("found.dat")
+   while write(image(read(f)))
+   close(f)
+   f := open("found.dat", "ru")
+   while write(image(read(f)))
+   close(f)
+   f := open("found.dat")
+   write(image(reads(f, 100)))
+   close(f)
+
+   # p{...} with a function
+   write(*put{1, 2, 3, 4})
+   write("*"{1, 2, 3})
+   write(image(image{1, 2}))
+
+   # a failing body resumes a subject that is a generator
+   ("abc" | "xyz" | "x1") ? (tab(many(&letters)) & =1 & write("matched ", &subject))
+   ("one" | "two") ? show()
+
+   # &progname and &dump are variables
+   &progname := "prog"
+   &progname[2] := "R"
+   write(&progname)
+   &dump := 1
+   write(&dump)
+   &dump := 0
+
+   # the events of a window, and what fails for want of one
+   write(&lpress, " ", &resize, " ", &interval | "no interval")
+
+   # a directory is read as names
+   f := open(".")
+   s := set()
+   while insert(s, read(f))
+   close(f)
+   write(if member(s, "." & ".." & "found.icn") then "names" else "no names")
+
+   # a large integer that is no real
+   &error := 1
+   write(real(10 ^ 400) | "not converted")
+   write(10 ^ 400 + 1.0 | "error " || &errornumber)
+   collect()
+   write(&collections \ 1)
+end
+
+procedure show()
+   write("show ", &subject)
+   if &subject == "one" then fail
+   return
+end

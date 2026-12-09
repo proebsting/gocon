@@ -2,6 +2,7 @@ package rt
 
 import (
 	"iter"
+	"runtime"
 	"sort"
 )
 
@@ -240,4 +241,14 @@ func Serial(x V) (V, bool) {
 }
 
 // Collect is collect(i, j).  Go collects garbage when it likes.
-func Collect(i, j V) V { return nil }
+func Collect(i, j V) V {
+	runtime.GC()
+	collects++
+	forced++
+	return nil
+}
+
+// collects counts the calls of collect, which &collections has in its
+// total, and forced the collections that they caused, which are no
+// region's.
+var collects, forced int

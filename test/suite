@@ -1,0 +1,46 @@
+#!/bin/sh
+#
+#  test/suite dir [name ...] -- run the test suite of Icon under gocon
+#
+#  dir is a copy of the Icon distribution (github.com/gtownsend/icon).
+#  Each program of its tests/general that has expected output (name.std)
+#  is translated, built and run as that suite's Test-icon runs it, in a
+#  copy of the directory, and what it writes is compared with name.std.
+#  A line is written for each program that differs, and a count.
+
+[ -d "$1/tests/general" ] || { echo "usage: test/suite icon-distribution [name ...]" >&2; exit 2; }
+I=$(cd "$1" && pwd)
+shift
+cd "$(dirname "$0")/.." || exit 1
+R=$(pwd)
+B=_suite
+rm -rf $B
+mkdir -p $B
+cp -R "$I/tests/general" $B/general
+go build -o $B/gocon ./cmd/gocon || exit 1
+unset LPATH JCONT
+export IPATH="$I/ipl/procs"
+
+one() {
+    d=$B/$1
+    mkdir -p $d
+    m=$(cd $B/general && $R/$B/gocon -o $R/$d/main.go $1.icn 2>&1 | head -1)
+    [ -n "$m" ] && { echo "$1: not translated: $m"; return; }
+    m=$(go build -o $d/$1 ./$d 2>&1 | grep -v '^#' | head -1)
+    [ -n "$m" ] && { echo "$1: not built: $m"; return; }
+    in=/dev/null
+    [ -r $B/general/$1.dat ] && in=$R/$B/general/$1.dat
+    (cd $B/general && cp $R/$d/$1 . && perl -e 'alarm 120; exec @ARGV' ./$1 <$in >$R/$d/$1.out 2>&1; rm -f $1)
+    if cmp -s $B/general/$1.std $d/$1.out; then
+        echo "$1: ok"
+    else
+        echo "$1: output differs from $1.std in $(diff $B/general/$1.std $d/$1.out | grep -c '^[<>]') lines; see $d/$1.out"
+    fi
+}
+
+[ $# -gt 0 ] || set -- $(cd $B/general && ls *.std | sed 's/\.std$//')
+for t; do
+    one $t
+done >$B/results
+grep -v ': ok$' $B/results
+echo "$(grep -c ': ok$' $B/results) of $(grep -c . $B/results) programs give the expected output"

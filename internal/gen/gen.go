@@ -338,11 +338,15 @@ var keywords = map[string]string{
 	"letters": "rt.Letters", "ascii": "rt.Ascii", "cset": "rt.AllChars",
 	"e": "rt.E", "pi": "rt.Pi", "phi": "rt.Phi", "level": "rt.Level",
 	"input": "rt.Input", "output": "rt.Output", "errout": "rt.Errout",
-	"progname": "rt.Progname()", "version": "rt.Version", "host": "rt.Host()",
+	"progname": "rt.Progname", "dump": "rt.Dump",
+	// the events of a window
+	"lpress": "-1", "mpress": "-2", "rpress": "-3", "lrelease": "-4", "mrelease": "-5", "rrelease": "-6",
+	"ldrag": "-7", "mdrag": "-8", "rdrag": "-9", "resize": "-10", "version": "rt.Version", "host": "rt.Host()",
 	"date": "rt.Date()", "clock": "rt.Clock()", "dateline": "rt.Dateline()", "time": "rt.Time()",
 }
 
-var keywordSet = map[string]bool{"subject": true, "pos": true, "random": true, "trace": true, "error": true}
+var keywordSet = map[string]bool{"subject": true, "pos": true, "random": true, "trace": true, "error": true,
+	"dump": true, "progname": true}
 
 func isPos(n *ast.Node) bool {
 	n = unparen(n)
@@ -1372,7 +1376,7 @@ func (g *gen) mark(n *ast.Node, once bool) {
 				last[e] = true
 			}
 		case "Call":
-			if g.builtin(n.Fn).kind == kOne && n.Args != nil && len(n.Args.ExprList) > 0 {
+			if g.builtin(n.Fn).kind == kOne && n.Args != nil && n.Args.Type != "CoexpList" && len(n.Args.ExprList) > 0 {
 				last[n.Args.ExprList[len(n.Args.ExprList)-1]] = true
 			}
 		}
@@ -1447,8 +1451,8 @@ func (g *gen) kind1(n *ast.Node) kind {
 	switch n.Type {
 	case "Key":
 		switch n.Name {
-		case "fail":
-			return kNone
+		case "fail", "interval", "x", "y", "row", "col", "control", "meta", "shift":
+			return kNone // (the last eight for want of a window)
 		case "features", "collections", "regions", "storage", "allocated", "errornumber", "errortext", "errorvalue":
 			return kMulti
 		}
@@ -1769,7 +1773,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 		if name, ok := g.nameOf(n); ok {
 			return name, true
 		}
-		if n.Args == nil {
+		if n.Args == nil || n.Args.Type == "CoexpList" {
 			break
 		}
 		args, ok := g.simples(n.Args.ExprList)
@@ -2001,7 +2005,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 	case "Key":
 		switch n.Name {
-		case "fail":
+		case "fail", "interval", "x", "y", "row", "col", "control", "meta", "shift":
 		case "features":
 			g.rangeOver(n, "rt.Features()", k)
 		case "collections", "regions", "storage", "allocated":
@@ -2536,8 +2540,9 @@ func (g *gen) scanWith(n *ast.Node, s val, want bool, k func(val)) {
 		g.p("%s := rt.Scan(%s)", name, s.s)
 		bk := g.kind(n.Body)
 		switch {
-		case !want && n.Sem != nil && n.Sem.Needs == "nothing":
-			// a statement
+		case !want && n.Sem != nil && n.Sem.Needs == "nothing" && (n.Op != "?" || g.kind(n.Expr) != kMulti):
+			// a statement (but if the subject is a generator, a body
+			// that fails resumes it)
 			g.bounded(n.Body, g.effect)
 			if !g.term {
 				g.p("%s.End()", name)
