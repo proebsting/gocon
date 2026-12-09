@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>gocon: Icon in the browser</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>gocon <span>Icon in the browser</span></h1>
+  <label class="pick">Example
+    <select id="examples"><option value="">choose…</option></select>
+  </label>
+  <span class="grow"></span>
+  <span id="status" role="status">loading…</span>
+  <button id="stop" disabled>Stop</button>
+  <button id="run" class="primary" disabled title="Ctrl+Enter or ⌘+Enter">Run</button>
+</header>
+
+<main>
+  <section class="pane" id="edit">
+    <h2>Program</h2>
+    <div class="editor">
+      <div id="gutter" aria-hidden="true"></div>
+      <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"
+                wrap="off" aria-label="Icon program"></textarea>
+    </div>
+    <details id="given">
+      <summary>Arguments and input</summary>
+      <label>Arguments of <code>main</code>
+        <input id="args" type="text" spellcheck="false" placeholder="separated by spaces">
+      </label>
+      <label>Standard input, which <code>read()</code> reads
+        <textarea id="input" spellcheck="false" rows="4"></textarea>
+      </label>
+      <label class="check"><input id="trace" type="checkbox"> Trace procedure calls (<code>&amp;trace := -1</code>)</label>
+    </details>
+  </section>
+
+  <section class="pane" id="ran">
+    <h2>Output <button id="clear" class="quiet">clear</button></h2>
+    <pre id="output" tabindex="0" aria-live="off"></pre>
+  </section>
+
+  <section class="pane" id="found">
+    <h2>Problems <span id="count"></span></h2>
+    <ul id="problems"></ul>
+  </section>
+</main>
+
+<script src="examples.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+// web/test/page.js -- tries the page without a browser
+//
+//	web/build && node web/test/page.js
+//
+// It runs web/page.js against a small imitation of a page, with real
+// workers that have web/gocon.wasm in them (node's threads, made to look
+// like a page's workers by web/test/worker.js), and does what a visitor
+// would: types, runs, stops.  It says what it saw, and ends with a
+// status that is not 0 if that is not what was expected.  It is no test
+// of how the page looks.
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const { Worker: Thread } = require("worker_threads");
+const dir = path.join(__dirname, "..");
+let failed = 0;
+const expect = (what, ok) => { if (!ok) { failed++; console.log("NOT AS EXPECTED:", what); } };
+
+class El {
+  constructor(tag) { this.tag = tag; this.children = []; this.handlers = {}; this._text = ""; this.value = ""; this.className = "";
+    this.classList = { add: (c) => { this.className += " " + c; } }; this.scrollTop = 0; this.scrollHeight = 0; this.clientHeight = 0; this.disabled = false; this.checked = false; }
+  addEventListener(t, f) { (this.handlers[t] ||= []).push(f); }
+  fire(t, e = {}) { for (const f of this.handlers[t] || []) f({ target: this, preventDefault() {}, ...e }); }
+  append(...xs) { for (const x of xs) this.children.push(x); }
+  replaceChildren(...xs) { this.children = xs; }
+  get textContent() { return this._text + this.children.map((c) => (typeof c === "string" ? c : c.textContent)).join(""); }
+  set textContent(t) { this._text = String(t); this.children = []; }
+  focus() {} setSelectionRange(a, b) { this.selection = [a, b]; } setRangeText() {}
+  click() { if (this.onclick) this.onclick(); this.fire("click"); }
+}
+const els = {};
+const document = { getElementById: (id) => (els[id] ||= new El(id)), createElement: (t) => new El(t), addEventListener() {} };
+const store = {};
+const sandbox = {
+  document, console, setTimeout, Math, parseFloat, Map, Promise, Error, WebAssembly,
+  localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; } },
+  location: { protocol: "http:" },
+  getComputedStyle: () => ({ lineHeight: "20px" }),
+  requestAnimationFrame: (f) => setTimeout(f, 16),
+  fetch: async (f) => ({ ok: true, arrayBuffer: async () => fs.readFileSync(path.join(dir, f)) }),
+  Worker: class {
+    constructor(file) { this.t = new Thread(path.join(__dirname, "worker.js"), { workerData: { dir } }); this.t.on("message", (data) => this.onmessage({ data })); this.t.on("error", (e) => console.log("WORKER ERROR", e)); }
+    postMessage(m) { this.t.postMessage(m); }
+    terminate() { this.t.terminate(); }
+  },
+};
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(path.join(dir, "examples.js"), "utf8") + "\n" + fs.readFileSync(path.join(dir, "page.js"), "utf8"), sandbox);
+
+const $ = (id) => els[id];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (what, f, ms = 20000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error("waited too long for " + what + "; status: " + $("status").textContent); await sleep(10); } };
+const type = (text) => { $("source").value = text; $("source").fire("input"); };
+const example = (name) => { const i = vm.runInContext("examples", sandbox).findIndex((e) => e.name === name); $("examples").value = String(i); $("examples").fire("change"); };
+const show = (label) => console.log(`${label}: status=${JSON.stringify($("status").textContent)} problems=${JSON.stringify($("problems").textContent)} count=${JSON.stringify($("count").textContent)}`);
+
+(async () => {
+  await until("ready", () => !$("run").disabled);
+  await until("first check", () => /translated/.test($("status").textContent));
+  show("start (the Generators example)");
+  console.log("gutter lines:", $("gutter").children.length);
+
+  $("status").textContent = ""; $("run").click();
+  await until("run", () => /ended/.test($("status").textContent));
+  console.log("output:", JSON.stringify($("output").textContent.slice(0, 60)), "…");
+  expect("the example's output", $("output").textContent.startsWith("1\n1\n2\n3\n5\n"));
+
+  // Run pressed at once after typing: it waits for the check
+  type('procedure main(a)\n   write("typed ", a[1], " ", read())\nend\n');
+  $("args").value = "arg1 arg2"; $("input").value = "an input line\n";
+  $("status").textContent = ""; $("run").click();
+  await until("typed run", () => /ended/.test($("status").textContent));
+  console.log("typed, then run:", JSON.stringify($("output").textContent));
+  expect("arguments and input", $("output").textContent === "typed arg1 an input line\n");
+
+  type("procedure main()\n   write(1 +)\nend\n");
+  await until("error", () => /not translated/.test($("status").textContent));
+  show("a syntax error");
+  expect("the problem and its line", $("problems").textContent.includes("invalid argument") && $("gutter").children[1].className === "error");
+  console.log("gutter marks:", $("gutter").children.map((c, i) => (c.className ? i + 1 : "")).filter(Boolean), "title:", $("gutter").children[1].title);
+  $("status").textContent = ""; $("run").click(); await sleep(100); show("run refused");
+  $("problems").children[0].onclick(); console.log("selection after click:", $("source").selection);
+  expect("the line selected", $("source").selection[0] === 17);
+
+  example("A run-time error"); $("status").textContent = ""; $("run").click();
+  await until("error run", () => /Run-time error/.test($("status").textContent));
+  show("a run-time error");
+  expect("the line of the error marked", $("gutter").children[9].className === "error");
+  console.log("gutter marks:", $("gutter").children.map((c, i) => (c.className ? i + 1 : "")).filter(Boolean));
+
+  example("A loop with no end"); $("status").textContent = ""; $("run").click();
+  await until("loop output", () => /300000/.test($("output").textContent));
+  console.log("loop running; stop disabled:", $("stop").disabled, "run disabled:", $("run").disabled);
+  // while it runs, the program can still be edited and checked
+  type("procedure main()\n   every write(1 to 3\nend\n");
+  await until("check while running", () => $("problems").textContent !== "None.");
+  show("edited while the loop runs");
+  expect("a check while a program runs", $("count").textContent === "1 error");
+  $("stop").click();
+  console.log("after stop:", JSON.stringify($("output").textContent.slice(-12)), "status:", $("status").textContent);
+  example("Hello"); $("status").textContent = ""; $("run").click();
+  await until("run after stop", () => /ended/.test($("status").textContent));
+  console.log("after stop, Hello:", JSON.stringify($("output").textContent));
+  expect("a run after a stop", $("output").textContent === "Hello, world.\n  1 squared is 1\n  2 squared is 4\n  3 squared is 9\n");
+
+  // much output
+  type('procedure main()\n   every write(1 to 400000, " ", repl("x", 20))\nend\n'); $("status").textContent = ""; $("run").click();
+  await until("big", () => /ended/.test($("status").textContent), 60000);
+  await sleep(50);
+  console.log("big output shown:", $("output").textContent.length, "chars; tail:", JSON.stringify($("output").textContent.slice(-50)), $("status").textContent);
+  expect("output cut off", $("output").textContent.endsWith("[the rest of what it writes is not shown]\n"));
+  console.log("kept:", Object.keys(store));
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.log("FAILED:", e.message); process.exit(1); });

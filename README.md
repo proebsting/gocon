@@ -514,11 +514,50 @@ these; `doc/FINDINGS.md` says how each was measured.  Jcon's translator
 takes 3.5 seconds on its own source under goconx, and 0.7 as gocon
 translates it.
 
+## In the browser
+
+`web` is a page that has gocon in it: a program is edited in one pane,
+what it writes is in another, and what is wrong with it in a third.
+Nothing is sent anywhere: the translator and the interpreter are in the
+page, as WebAssembly.
+
+```sh
+web/build                           # makes web/gocon.wasm and web/wasm_exec.js
+python3 -m http.server -d web       # or any server of files
+```
+
+The directory `web` is then all there is to it, and can be put wherever
+files are served.  (It cannot be opened as a file, since a page that is
+a file may not start a worker.)
+
+- The program is translated as it is typed, so the problems are always
+  those of the text that is there, and Run has only to link and run.  A
+  program of a page or two takes some 5 to 20 milliseconds to translate
+  there.
+- Stop ends a program that runs.  It does so by ending the worker the
+  program is in and starting another, since nothing interrupts the
+  interpreter.
+- `read()` reads what is put in a box before the program is run.  A
+  program can write files and read them back, and they are gone when it
+  ends; there are no other files, no `system`, and no `link`.
+- The message of a run-time error has the line and the traceback, and
+  the line is marked.  `&trace` works.
+
+`cmd/goconweb` is the command that is built for it, and
+`internal/sandbox` what it rests on: Icon programs translated and run
+from text in memory, any number of them in one process.  `web/gocon.wasm`
+is 8 MB, and 2 MB as a server compresses it.
+
+`node web/test/page.js` tries the page's script with the page imitated
+and real workers.  That is how it has been tried: not yet in a browser.
+
 ## Layout
 
 | Directory | What it holds |
 |-----------|---------------|
 | `cmd/gocon`, `cmd/gocont`, `cmd/goconx`, `cmd/goconc` | the commands |
+| `cmd/goconweb`, `web` | gocon as WebAssembly, and the page that has it |
+| `internal/sandbox` | translates and runs programs that are text in memory, many in one process |
 | `internal/ucode` | the files that hold ucode, and the program that gocont writes |
 | `internal/getopt` | the options of the commands, read as Icon's are |
 | `internal/interp` | the interpreter: it reads ucode, links it and carries it out |

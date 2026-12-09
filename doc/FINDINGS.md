@@ -160,6 +160,31 @@ without regard to `&error`, which makes a failure of an error and so
 needs the frame; the scan would have to see that the program never
 mentions it.  The code that counted is not in the repository.
 
+### As WebAssembly (December 2026)
+
+The translator and the interpreter build for `js/wasm` as they are
+(`cmd/goconweb`): 8.1 MB, 2.0 MB compressed.  Under Node 26, on the
+machine of the other timings:
+
+| What | Time |
+|------|-----:|
+| translate and link a program of 5 to 40 lines | 4 to 18 ms |
+| the first translation after loading | 45 ms |
+| translate Jcon's front end, 5,500 lines | 0.97 s |
+| eight queens, all 92 solutions | 49 ms |
+| write 400,000 lines to the page, a message for each | 6.4 s |
+
+So a program can be translated again at each keystroke.  What it took
+of gocon was that the translator, which is an Icon program in Go, run
+inside the process and more than once (`rt.Embedded`), that a program's
+end or its error not end the process, and that what the run-time system
+is told of a program can be put back (`rt.Forget`, `rt.Recall`).
+
+Nothing interrupts the interpreter, and in a page nothing can: one
+thread runs both it and the events that would tell it to stop.  The
+page ends the worker that runs the program and starts another, with the
+module already compiled.
+
 ### A machine without recursion (December 2026)
 
 The machine has Icon's three kinds of frame, for a call, for a bounded

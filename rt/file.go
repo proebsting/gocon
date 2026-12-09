@@ -18,6 +18,7 @@ type File struct {
 	r            *bufio.Reader // nil if it is not open for reading
 	w            *bufio.Writer // nil if it is not open for writing
 	closed       bool
+	eager        bool      // what is written is passed on at once
 	dir          bool      // a directory
 	untranslated bool      // opened with "u": a carriage return is a character like others
 	cmd          *exec.Cmd // a pipe: the command at its other end
@@ -396,7 +397,7 @@ func put(to *File, args []V, end string) V {
 		}
 	}
 	to.writer().WriteString(end)
-	if to == errout {
+	if to == errout || to.eager {
 		to.w.Flush()
 	}
 	return last

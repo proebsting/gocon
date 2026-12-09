@@ -98,6 +98,13 @@ after the files); `goconx` runs what gocont made, as `iconx` does; and
 Jcon's translator runs inside the command, with the source and what it
 writes in memory; it can still be a process of its own (`$JTRAN`).
 
+### In the browser
+
+`web` is a page, of files that any server can serve, in which an Icon
+program is edited, translated as it is typed, and run: gocon's
+translator and interpreter as WebAssembly (`web/build` makes it).  It
+has not yet been tried in a browser, only under Node.
+
 ### Speed
 
 On the seven benchmark programs (five of them Icon's own), gocon takes

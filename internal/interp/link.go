@@ -21,6 +21,8 @@ type Program struct {
 
 	tab, move, name *rt.Proc // the functions, which are called apart
 
+	before *rt.Told // what the run-time system had been told of before this program
+
 	// Undeclared has a line, as Icon's linker writes it, for each
 	// identifier that no file declares and that is not a function: it is
 	// a local variable of the procedure it is in.
@@ -89,7 +91,7 @@ func Link(name string, files []ucode.File) (*Program, error) {
 // all the procedures in one slice, with a place in it for each label.
 func link(units []*unit) (*Program, error) {
 	p := &Program{code: append([]instr(nil), boot...)}
-	rt.Forget()
+	p.before = rt.Forget()
 	p.tab, _ = rt.Callee(rt.Func("tab"), 1)
 	p.move, _ = rt.Callee(rt.Func("move"), 1)
 	p.name, _ = rt.Callee(rt.Func("name"), 1)
@@ -284,6 +286,12 @@ func (p *Program) call(proc *procedure) func(args []rt.V) iter.Seq[rt.V] {
 		}
 	}
 }
+
+// Unlink takes the program out of the run-time system, which is then
+// told of what it was told of before the program was linked.  A process
+// that links more than one program, or has the translator run after it
+// has linked one, calls it when it is done with each.
+func (p *Program) Unlink() { rt.Recall(p.before) }
 
 // Exec links the program prog and runs it, with the arguments args for
 // its main procedure, and ends the process.  Name is what &progname is

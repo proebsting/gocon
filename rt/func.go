@@ -218,7 +218,7 @@ func Seq(i, j V) iter.Seq[V] {
 func Args() V {
 	given := os.Args[1:]
 	if embedded != nil {
-		given = embedded.args
+		given = embedded.Args
 	}
 	args := make([]V, 0, len(given))
 	for _, a := range given {

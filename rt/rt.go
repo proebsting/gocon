@@ -59,7 +59,13 @@ func fail(num int, msg string, v V) {
 // a program ends.
 func Run(main func()) {
 	if embedded != nil {
-		main() // inside a process that goes on after it: see Embed
+		// inside a process that goes on after it: see Embedded
+		defer func() {
+			if r := recover(); r != nil {
+				die(r)
+			}
+		}()
+		main()
 		return
 	}
 	// An Icon program makes many small strings that it soon drops, and
@@ -90,6 +96,13 @@ func die(r any) {
 	e, ok := r.(*Error)
 	if !ok {
 		panic(r)
+	}
+	if embedded != nil {
+		flushAll()
+		fmt.Fprintf(errout.w, "\n%s\n", e)
+		errout.w.Flush()
+		embedded.Error = e
+		leave(2)
 	}
 	flushAll()
 	for _, f := range atExit {

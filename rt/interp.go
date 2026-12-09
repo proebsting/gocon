@@ -282,16 +282,32 @@ func RefOf(v V) *V {
 	return nil
 }
 
-// Forget drops what the run-time system has been told of a program: its
-// procedures, record types and global variables.  An interpreter calls
-// it before it loads a program, since the process may have Go text that
-// gocon wrote, such as the translator, which told of its own.
-func Forget() {
-	clear(procs)
-	clear(vars)
-	clear(recordTypes)
-	clear(globals)
+// Told is what the run-time system has been told of a program: its
+// procedures, record types and global variables.
+type Told struct {
+	procs       map[string]*Proc
+	vars        map[string]*V
+	recordTypes map[string]*RecordType
+	globals     map[string]*V
+	used        []string
+}
+
+// Forget drops what the run-time system has been told of a program, and
+// returns it.  An interpreter calls it before it loads a program, since
+// the process may have Go text that gocon wrote, such as the
+// translator, which told of its own.  Recall puts back what Forget
+// returned, in place of what there is: the translator can then run
+// again.
+func Forget() *Told {
+	t := &Told{procs, vars, recordTypes, globals, used}
+	procs, vars = map[string]*Proc{}, map[string]*V{}
+	recordTypes, globals = map[string]*RecordType{}, map[string]*V{}
 	used = nil
+	return t
+}
+
+func Recall(t *Told) {
+	procs, vars, recordTypes, globals, used = t.procs, t.vars, t.recordTypes, t.globals, t.used
 }
 
 // TraceImage returns v as Icon shows a value in a line of tracing or in

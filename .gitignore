@@ -16,3 +16,7 @@ coverage.*
 
 # Programs that the tests and benchmarks generate and build, and scratch
 _*/
+
+# What web/build makes
+/web/gocon.wasm
+/web/wasm_exec.js
