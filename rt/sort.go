@@ -8,7 +8,7 @@ import (
 
 // rank orders the types as Icon's sort does.
 var rank = [...]int{kNull: 0, kInt: 1, kBig: 1, kReal: 2, kStr: 3, kCset: 4, kFile: 5, kCoexp: 6, kProc: 7,
-	kList: 8, kSet: 9, kTable: 10, kRecord: 11, kVar: 12}
+	kList: 8, kSet: 9, kTable: 10, kRecord: 11, kObject: 12, kVar: 13}
 
 // less orders two values as Icon's sort does: by type, and within a
 // type by value, or for structures by age.
@@ -31,6 +31,8 @@ func less(a, b V) bool {
 		return a.coexp().serial < b.coexp().serial
 	case kFile:
 		return a.file().name < b.file().name
+	case kObject:
+		return a.object().Type() < b.object().Type()
 	case kList:
 		return a.list().serial < b.list().serial
 	case kSet:

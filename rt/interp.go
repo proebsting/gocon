@@ -283,13 +283,16 @@ func RefOf(v V) *V {
 }
 
 // Told is what the run-time system has been told of a program: its
-// procedures, record types and global variables.
+// procedures, record types and global variables, and what extensions
+// gave it.
 type Told struct {
 	procs       map[string]*Proc
 	vars        map[string]*V
 	recordTypes map[string]*RecordType
 	globals     map[string]*V
 	used        []string
+	extended    extensions
+	theirs      map[string]*Proc // the functions of the extensions
 }
 
 // Forget drops what the run-time system has been told of a program, and
@@ -299,15 +302,19 @@ type Told struct {
 // returned, in place of what there is: the translator can then run
 // again.
 func Forget() *Told {
-	t := &Told{procs, vars, recordTypes, globals, used}
+	t := &Told{procs, vars, recordTypes, globals, used, extended, extended.drop()}
 	procs, vars = map[string]*Proc{}, map[string]*V{}
 	recordTypes, globals = map[string]*RecordType{}, map[string]*V{}
 	used = nil
+	extended = extensions{}
 	return t
 }
 
 func Recall(t *Told) {
 	procs, vars, recordTypes, globals, used = t.procs, t.vars, t.recordTypes, t.globals, t.used
+	extended.drop()
+	extended = t.extended
+	extended.put(t.theirs)
 }
 
 // TraceImage returns v as Icon shows a value in a line of tracing or in

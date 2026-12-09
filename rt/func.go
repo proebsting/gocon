@@ -40,6 +40,8 @@ func typeName(x V) string {
 		return "file"
 	case kCoexp:
 		return "co-expression"
+	case kObject:
+		return x.object().Type()
 	}
 	return "?"
 }

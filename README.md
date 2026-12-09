@@ -180,6 +180,7 @@ what and where:
 | `JTRAN` | a command to run as the translator, as a process of its own, in place of the copy inside the command: as `/dir/goconx /dir/jtran.u1` (see `internal/jtran/regen`) |
 | `TRACE` | what `&trace` is when an interpreted program begins |
 | `GOCONX` | the goconx that a program made by gocont is to run |
+| `GOCONEXT` | directories, which colons separate, of extensions that every program has (see [doc/EXTENSIONS.md](doc/EXTENSIONS.md)), before the directory `ext` beside the commands |
 | `GOCON_CPUPROFILE` | a file to write a CPU profile of the program to (`go tool pprof`) |
 | `GOGC` | for a translated program: Go's garbage collection target; if it is not set, the run-time system uses 400 |
 
@@ -379,64 +380,30 @@ The generated Go favours being read over being fast.  `doc/FINDINGS.md`
 says where that was given up, what each exception bought, and what is
 left to gain.
 
-## Future work: types written in Go
+## Extensions: functions and types written in Go
 
-None of this is done.  It is a design for letting a Go package give an
-Icon program values of new types, with one more kind of value and no
-change to the translator but a flag.
+A Go package can give Icon programs functions, keywords and values of
+new types.  A program asks for one with `link name`, or has it with no
+asking if the extension is part of the Icon system:
 
-A value of the new kind, an object, holds a Go interface, as a value
-that is a variable holds an `rt.Var`:
-
-```go
-type Object interface {
-	Type() string                   // what type(x) gives
-	Image() string                  // what image(x) gives
-	Field(name string) (V, bool)    // x.name; false if there is no such field
-	SetField(name string, v V) bool // x.name := v
-}
+```icon
+link counter
+procedure main()
+   c := Counter(5)
+   write(type(c), " ", image(c))
+end
 ```
 
-A program can pass an object around, compare it with `===`, use it as
-the key of a table, and refer to its fields.  A method is a field whose
-value is a procedure that has the object: Icon reads `x.m(a, b)` as the
-field `m` of `x`, called, so methods need no syntax of their own, and
-the translator need not know of them.  The price is a procedure value
-made for each such call.
+The extension runs as a helper process, which is started when the
+program first uses it, so nothing is built or linked again: the
+interpreter and the programs that `goconc` translates use the same
+helper.  A Go program that has the Icon system in it, such as the page
+in a browser, has its extensions in the process.
 
-What else Icon does with a value, an object would do only if its type
-also implements a small interface for it, which the run-time system
-would look for:
-
-| Operation | Without the interface for it |
-|-----------|------------------------------|
-| `*x` | run-time error 112 |
-| `!x` | run-time error 116 |
-| `copy(x)` | `x` itself |
-| `sort` | after the records, in the order in which they were made |
-
-An Icon program would get its first object from `loadfunc(library,
-name)`, which Icon has for functions that are not its own, and which is
-now a run-time error here.  It would look the name up among those that
-Go packages have given:
-
-```go
-rt.Register("sqlite", "open", 1, func(args []rt.V) iter.Seq[rt.V] { ... })
-rt.Unregister("sqlite", "open")
-```
-
-A package would do that as it is initialized, as a database driver of
-Go does, and `goconc -import path` would have the translated program
-import the package for that alone.
-
-What is known of the cost:
-
-- about 100 to 150 lines of `rt`, and the flag
-- a field is found by its name each time, as a record's is
-- only one goroutine runs Icon code at a time, so an object that has
-  goroutines of its own must not call the Icon program from them
-- Icon 9 has nothing to compare this with, so its tests would be tests
-  of Go and not programs with expected output
+[doc/EXTENSIONS.md](doc/EXTENSIONS.md) says how one is written, what
+the rules are (values are copied; an extension does not call the
+program), and what is not there yet.  Icon's graphics is to be the
+first extension of substance.
 
 ## The interpreter, goconx
 
@@ -568,9 +535,10 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `internal/ast` | reads the tree |
 | `internal/gen` | the translator |
 | `rt` | the run-time system, of the translated programs and of the interpreter |
+| `ext` | what an extension is written with, and how an Icon system reaches one; `ext/extest` is one for the tests |
 | `test` | Icon programs and the output Icon 9 gives for them |
 | `bench` | the benchmarks |
-| `doc` | findings: what was measured, and what was left alone |
+| `doc` | findings: what was measured, and what was left alone; and extensions |
 | `expt` | experiments that the design rests on |
 
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the

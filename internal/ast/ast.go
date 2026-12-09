@@ -25,6 +25,21 @@ type File struct {
 	// coordinates name them, if it is known.  It is not part of the
 	// document.
 	Sources map[string][]byte `json:"-"`
+
+	// Extensions has the extensions that the program uses: see
+	// front.Tree.  It is not part of the document.
+	Extensions []Extension `json:"-"`
+}
+
+// An Extension is an extension that a program uses (see package ext):
+// its name, the path of its manifest, the functions of it that the
+// program uses, which are global variables of the tree, and its
+// keywords, with whether each can be assigned.
+type Extension struct {
+	Name     string
+	Manifest string
+	Funcs    []string
+	Keywords map[string]bool
 }
 
 type Coord struct {

@@ -167,3 +167,66 @@ func TestCommands(t *testing.T) {
 	write("bad.icn", "procedure main()\n   write(1 +)\nend\n")
 	run("Translating:\nbad.icn:\nFile bad.icn; Line 2 # \")\": invalid argument\np.icn:\n  main\n1 error\n", "", "gocont", "bad", "p")
 }
+
+// TestExtension runs the program that tests extensions (ext/extest)
+// with the extension as a helper, which the Icon system has: its
+// manifest and its command are in the directory ext beside the
+// commands.  The interpreter runs the program, and then the program
+// that gocont keeps, from another directory, and then the Go that
+// goconc writes.
+func TestExtension(t *testing.T) {
+	bin := commands(t, "gocon", "gocont", "goconx", "goconc")
+	dir := filepath.Join(bin, "ext")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	helper := filepath.Join(dir, "extest-helper")
+	if out, err := exec.Command("go", "build", "-o", helper, "gocon/ext/extest/extest-helper").CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	manifest, err := exec.Command(helper, "-manifest").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "extest.ext"), manifest, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	source, _ := filepath.Abs("../../ext/extest/extest.icn")
+	want, err := os.ReadFile(strings.TrimSuffix(source, ".icn") + ".std")
+	if err != nil {
+		t.Fatal(err)
+	}
+	made := t.TempDir()
+	check := func(what string, cmd *exec.Cmd) {
+		t.Helper()
+		cmd.Dir = made
+		cmd.Env = append(os.Environ(), "GOCONEXT=")
+		got, err := cmd.CombinedOutput()
+		if err != nil || string(got) != string(want) {
+			t.Errorf("%s: %v\n%s", what, err, got)
+		}
+	}
+	check("gocon", exec.Command(filepath.Join(bin, "gocon"), source))
+
+	program := filepath.Join(made, "extest")
+	if out, err := exec.Command(filepath.Join(bin, "gocont"), "-s", "-o", program, source).CombinedOutput(); err != nil {
+		t.Fatalf("gocont: %v\n%s", err, out)
+	}
+	check("gocont", exec.Command(program))
+
+	// (the Go is made here, where it is in the module)
+	code := filepath.Join("testdata", "extest_made")
+	os.RemoveAll(code)
+	if err := os.Mkdir(code, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(code)
+	if out, err := exec.Command(filepath.Join(bin, "goconc"), "-o", filepath.Join(code, "main.go"), source).CombinedOutput(); err != nil {
+		t.Fatalf("goconc: %v\n%s", err, out)
+	}
+	built := filepath.Join(made, "extest-go")
+	if out, err := exec.Command("go", "build", "-o", built, "./"+code).CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	check("goconc", exec.Command(built))
+}

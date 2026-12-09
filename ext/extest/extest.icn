@@ -1,0 +1,45 @@
+# What an extension gives a program: see extest.go.  The program does
+# not link extest: the tests give it the extension as one that the Icon
+# system has.
+record point(x, y)
+procedure main()
+   local c, d, t, p
+   c := Counter(5)
+   write(type(c), " ", image(c), " ", c.n)
+   write(c.bump(), " ", c.bump(10))
+   c.n := 100
+   write(c.n, " ", image(c.bump))
+   d := c.self
+   write(if c === d then "same" else "differ")
+   t := table(0)
+   t[c] +:= 1; t[d] +:= 1; t[Counter()] +:= 1
+   write(*t, " ", t[c])
+   every writes(Upto(4), " ")
+   write()
+   write(image(Echo([1, "two", 3.5, 'abc', &null, 2^70])))
+   every writes(image(!Echo([1, "two", 3.5, 'cba', &null, 2^70, -2^70])), " ")
+   write()
+   p := Point(3, 4)
+   write(type(p), " ", p.x + p.y, " ", image(Echo(point(1,2))))
+   t := table("d"); t["k"] := [c]
+   t := Echo(t)
+   write(t["none"], " ", if t["k"][1] === c then "same" else "differ")
+   write(image(Echo(set([1,2,3]))), " ", *Echo(set([1,2,3])))
+   write(c, "hello ", 12, " there")
+   writes(c, "more")
+   write(image(read(c)), " ", image(reads(c, 2)), " ", image(reads(c, 10)), " ", image(read(c)) | "end")
+   write(image(&window))
+   &window := c
+   write(image(&window), " ", &x, " ", &col | "no col")
+   write(if &window === c then "same" else "differ")
+   close(c)
+   &error := 1
+   write(write(c, "x") | "failed: " || &errornumber || " " || &errortext)
+   &error := 3
+   write(Echo(main) | "failed: " || &errornumber)
+   write(Upto("x") | "failed: " || &errornumber || " " || image(&errorvalue))
+   every 1 to 2000 do Counter()      # (they are dropped, and the extension is told)
+   collect()
+   write(image(Counter(7)))
+   write((&window := 3) | "failed: " || &errornumber || " " || &errortext)
+end

@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"gocon/ext"
 )
 
 // A File is one source file of a program as ucode: U1 has the
@@ -85,8 +87,11 @@ func (f File) Links() []string {
 // A file that is linked as name is name.u1 and name.u2, as Icon has it,
 // in the directory of the file that links it, the current directory or
 // a directory of $IPATH (which spaces or colons separate).  If it is
-// not there, source is asked for it, if source is not nil: it is given
-// the name and the file that links it.
+// not there, but name.ext is, there or where the Icon system has its
+// extensions (ext.Dirs), then what is linked is the extension whose
+// manifest that is: the File has its name, and no ucode.  Otherwise
+// source is asked for the file, if source is not nil: it is given the
+// name and the file that links it.
 func Linked(files []File, source func(name, from string) (File, bool, error)) ([]File, error) {
 	seen := map[string]bool{}
 	note := func(name string) bool {
@@ -103,7 +108,8 @@ func Linked(files []File, source func(name, from string) (File, bool, error)) ([
 		from := files[i].Name
 	links:
 		for _, name := range files[i].Links() {
-			for _, dir := range append([]string{filepath.Dir(from), "."}, ipath...) {
+			dirs := append([]string{filepath.Dir(from), "."}, ipath...)
+			for _, dir := range dirs {
 				u1 := filepath.Join(dir, name+".u1")
 				if _, err := os.Stat(u1); err != nil {
 					continue
@@ -116,6 +122,13 @@ func Linked(files []File, source func(name, from string) (File, bool, error)) ([
 					files = append(files, f)
 				}
 				continue links
+			}
+			if manifest := ext.Find(name, append(dirs, ext.Dirs()...)); manifest != "" {
+				manifest, _ = filepath.Abs(manifest) // (a program that is kept has it)
+				if !note(manifest) {
+					files = append(files, File{Name: manifest})
+				}
+				continue
 			}
 			if source != nil {
 				f, ok, err := source(name, from)
@@ -213,3 +226,7 @@ func ReadProgram(path string) (*Program, error) {
 	}
 	return p, nil
 }
+
+// IsExtension reports whether f is the manifest of an extension, and
+// not ucode.
+func (f File) IsExtension() bool { return strings.HasSuffix(f.Name, ".ext") }

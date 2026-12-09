@@ -27,6 +27,8 @@ import (
 	"runtime/pprof"
 	"strconv"
 	"strings"
+
+	"gocon/ext"
 )
 
 // Error is an Icon run-time error.
@@ -145,6 +147,8 @@ func Image(v V) string {
 		return v.image()
 	case *File:
 		return v.image()
+	case ext.Object:
+		return v.Image()
 	case Var:
 		return Image(v.Get())
 	case Cset:

@@ -393,10 +393,20 @@ func fieldOf(r V, name string) field {
 }
 
 // Field is the value of r.name.
-func Field(r V, name string) V { return fieldOf(r, name).Get() }
+func Field(r V, name string) V {
+	if r.k == kObject {
+		return fieldOfObject(r, name).Get()
+	}
+	return fieldOf(r, name).Get()
+}
 
 // FieldVar is r.name as a variable.
-func FieldVar(r V, name string) V { return varV(fieldOf(r, name)) }
+func FieldVar(r V, name string) V {
+	if r.k == kObject {
+		return varV(fieldOfObject(r, name))
+	}
+	return varV(fieldOf(r, name))
+}
 
 // ---- element generation
 

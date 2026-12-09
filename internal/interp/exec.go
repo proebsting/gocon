@@ -57,7 +57,11 @@ func (m *machine) exec() (done bool) {
 		case opGlobalValue:
 			m.push(m.p.globals[in.n])
 		case opKeywd:
-			m.keyword(in.s)
+			if in.n != 0 {
+				m.extKeyword(in.s)
+			} else {
+				m.keyword(in.s)
+			}
 		case opPop:
 			m.stack = m.stack[:n-1]
 		case opDup:

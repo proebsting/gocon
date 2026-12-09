@@ -3,6 +3,8 @@ package rt
 import (
 	"math"
 	"unsafe"
+
+	"gocon/ext"
 )
 
 // A V is an Icon value: a kind, and the value in the form that the kind
@@ -36,6 +38,7 @@ const (
 	kProc   // *Proc
 	kCoexp  // *coHandle
 	kFile   // *File
+	kObject // *ext.Object: a value of an extension (ext.go)
 	kVar    // *Var: a variable (var.go)
 )
 
@@ -123,6 +126,8 @@ func (v V) val() any {
 		return v.coexp()
 	case kFile:
 		return v.file()
+	case kObject:
+		return v.object()
 	case kVar:
 		return v.variable()
 	}
@@ -162,6 +167,8 @@ func of(x any) V {
 		return fileV(x)
 	case Var:
 		return varV(x)
+	case ext.Object:
+		return objectV(x)
 	}
 	panic("gocon: not an Icon value")
 }
@@ -180,6 +187,8 @@ func Same(a, b V) bool {
 		return a.big() == b.big()
 	case kCset:
 		return a.cset() == b.cset()
+	case kObject:
+		return sameObject(a, b)
 	}
 	return a.p == b.p && a.n == b.n
 }
@@ -211,6 +220,8 @@ func (v V) mapKey() mapKey {
 	case kCset:
 		c := v.cset()
 		return mapKey{k: kCset, s: string(unsafe.Slice((*byte)(unsafe.Pointer(&c)), unsafe.Sizeof(c)))}
+	case kObject:
+		return objectKey(v.object())
 	}
 	return mapKey{k: v.k, n: v.n, p: v.p}
 }

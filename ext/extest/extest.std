@@ -1,0 +1,20 @@
+counter counter(5) 5
+6 16
+100 function bump
+same
+2 2
+1 2 3 4 
+list_2(6)
+1 "two" 3.5 'abc' &null 1180591620717411303424 1180591620717411303424 
+point 7 record point_3(2)
+d same
+set_2(3) 3
+"hello 12 there" "mo" "re" end
+&null
+counter(100) 17 no col
+same
+failed: 213 attempt to write to closed counter
+failed: 123
+failed: 101 "x"
+counter(7)
+failed: 140 window expected

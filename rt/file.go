@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"sort"
 	"strings"
+
+	"gocon/ext"
 )
 
 // A File is a file that is open, or was.
@@ -160,6 +162,12 @@ func Open(name, mode V) (V, bool) {
 
 // Close is close(f).
 func Close(x V) V {
+	if x.k == kObject {
+		if c, ok := ext.Closes(x.object()); ok {
+			extFailed(c.Close())
+			return x
+		}
+	}
 	f := toFile(x, Null)
 	if !f.closed {
 		if f.w != nil {
@@ -240,12 +248,26 @@ func (f *File) readLine() (V, bool) {
 }
 
 // Read is read(f): the next line of f, which is &input if it is null.
-func Read(x V) (V, bool) { return toFile(x, Input).readLine() }
+func Read(x V) (V, bool) {
+	if r, ok := objectReader(x); ok {
+		s, ok := r.ReadLine()
+		return Str(s), ok
+	}
+	return toFile(x, Input).readLine()
+}
+
+// objectReader returns x as what reads, if it is an object of an
+// extension that does.
+func objectReader(x V) (ext.Reader, bool) {
+	if x.k != kObject {
+		return nil, false
+	}
+	return ext.Reads(x.object())
+}
 
 // Reads is reads(f, i): the next i characters of f, or as many as there
 // are before its end.
 func Reads(x, i V) (V, bool) {
-	f := toFile(x, Input)
 	n := 1
 	if !i.IsNull() {
 		n = toInt(i)
@@ -253,6 +275,11 @@ func Reads(x, i V) (V, bool) {
 	if n <= 0 {
 		fail(205, "invalid value", i)
 	}
+	if r, ok := objectReader(x); ok {
+		s, ok := r.ReadString(n)
+		return Str(s), ok
+	}
+	f := toFile(x, Input)
 	if f.dir {
 		return f.readLine() // a name at a time
 	}
@@ -376,28 +403,46 @@ func put(to *File, args []V, end string) V {
 	if to == errout {
 		output.w.Flush() // what was written before this comes before it
 	}
+	var object ext.Writer // where they go, if that is an object of an extension
+	write := func(s string) {
+		if object != nil {
+			extFailed(object.WriteString(s))
+		} else {
+			to.writer().WriteString(s)
+		}
+	}
 	for i, a := range args {
 		switch a.k {
 		case kFile:
 			if i > 0 {
-				to.writer().WriteString(end)
+				write(end)
 			}
-			to = a.file()
+			to, object = a.file(), nil
+			last = a
+		case kObject:
+			w, ok := ext.Writes(a.object())
+			if !ok {
+				fail(109, "string or file expected", a)
+			}
+			if i > 0 {
+				write(end)
+			}
+			object = w
 			last = a
 		case kNull:
 			last = Str("")
 		case kStr:
-			to.writer().WriteString(a.str())
+			write(a.str())
 			last = a
 		case kInt, kReal, kBig, kCset:
-			to.writer().WriteString(toStr(a))
+			write(toStr(a))
 			last = a
 		default:
 			fail(109, "string or file expected", a)
 		}
 	}
-	to.writer().WriteString(end)
-	if to == errout || to.eager {
+	write(end)
+	if object == nil && (to == errout || to.eager) {
 		to.w.Flush()
 	}
 	return last

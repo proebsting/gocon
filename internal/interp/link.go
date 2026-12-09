@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"iter"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 
+	"gocon/ext"
 	"gocon/internal/ucode"
 	"gocon/rt"
 )
@@ -73,25 +75,66 @@ var constKeywords = map[string]rt.V{
 
 // Link makes a program that can be run of the ucode of its files, the
 // main file first.  Name is what &progname is to be.
-func Link(name string, files []ucode.File) (*Program, error) {
+//
+// The program has the extensions with, those that its files link (a
+// file that is the manifest of one: see ucode.Linked), and those of the
+// Icon system (ext.System).  Where two have the same name, the first of
+// them in that order is the one.
+func Link(name string, files []ucode.File, with ...*ext.Package) (*Program, error) {
 	rt.SetProgname(rt.Str(name))
 	var units []*unit
+	manifests := ext.System()
+	for i := len(files) - 1; i >= 0; i-- {
+		if f := files[i]; f.IsExtension() {
+			manifests = append([]string{f.Name}, manifests...)
+		}
+	}
 	for _, f := range files {
+		if f.IsExtension() {
+			continue
+		}
 		u, err := read(f.Name, f.U1, f.U2)
 		if err != nil {
 			return nil, err
 		}
 		units = append(units, u)
 	}
-	return link(units)
+	have := map[string]bool{}
+	for _, p := range with {
+		have[p.Name] = true
+	}
+	for _, path := range manifests {
+		if _, err := os.Stat(path); err != nil {
+			// not where it was when the program was linked
+			name := strings.TrimSuffix(filepath.Base(path), ".ext")
+			if found := ext.Find(name, ext.Dirs()); found != "" {
+				path = found
+			}
+		}
+		p, err := ext.Load(path)
+		if err != nil {
+			return nil, err
+		}
+		if !have[p.Name] {
+			have[p.Name] = true
+			with = append(with, p)
+		}
+	}
+	return link(units, with)
 }
 
 // link makes one program of the units: it gives each global variable a
 // place, finds what each name in a procedure means, and puts the code of
 // all the procedures in one slice, with a place in it for each label.
-func link(units []*unit) (*Program, error) {
+func link(units []*unit, extensions []*ext.Package) (*Program, error) {
 	p := &Program{code: append([]instr(nil), boot...)}
 	p.before = rt.Forget()
+	for _, x := range extensions {
+		if err := rt.Use(x); err != nil {
+			rt.Recall(p.before)
+			return nil, err
+		}
+	}
 	p.tab, _ = rt.Callee(rt.Func("tab"), 1)
 	p.move, _ = rt.Callee(rt.Func("move"), 1)
 	p.name, _ = rt.Callee(rt.Func("name"), 1)
@@ -253,7 +296,9 @@ func (p *Program) procedure(file string, up *uproc, arity int, global func(strin
 			in.s = l.arg
 		case "keywd":
 			in.s = l.arg
-			if v, ok := constKeywords[l.arg]; ok {
+			if rt.HasKeyword(l.arg) {
+				in.n = 1 // an extension has it: see extKeyword
+			} else if v, ok := constKeywords[l.arg]; ok {
 				in.op, in.n = opConst, len(p.consts)
 				p.consts = append(p.consts, v)
 			} else if l.arg == "fail" {

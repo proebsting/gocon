@@ -3,6 +3,10 @@ package sandbox
 import (
 	"strings"
 	"testing"
+
+	"gocon/ext"
+	"gocon/ext/extest"
+	"os"
 )
 
 func run(t *testing.T, source, input string, args ...string) (string, Ended) {
@@ -56,5 +60,30 @@ func TestMany(t *testing.T) {
 		if out != "kept 1 record r_1(1) 0\n" || end.Status != 7 {
 			t.Errorf("files and exit wrote %q and ended %+v", out, end)
 		}
+	}
+}
+
+// TestExtension runs the program that tests extensions with the
+// extension in this process, as a page in a browser has one.
+func TestExtension(t *testing.T) {
+	source, err := os.ReadFile("../../ext/extest/extest.icn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, _ := os.ReadFile("../../ext/extest/extest.std")
+	for range 2 {
+		c := Check(string(source), extest.Package())
+		if !c.OK || len(c.Problems) != 0 {
+			t.Fatalf("not translated: %v", c.Problems)
+		}
+		var out strings.Builder
+		end := Run{U1: c.U1, U2: c.U2, Output: &out, Errout: &out, Extensions: []*ext.Package{extest.Package()}}.Do()
+		if out.String() != string(want) || end.Status != 0 {
+			t.Errorf("it ended %+v and wrote\n%s", end, out.String())
+		}
+	}
+	// and a program that follows has nothing of it
+	if c := Check("procedure main()\n   Counter()\nend"); len(c.Problems) != 1 || !c.Problems[0].Warning {
+		t.Errorf("without the extension: %+v", c)
 	}
 }

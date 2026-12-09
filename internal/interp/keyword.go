@@ -63,3 +63,12 @@ func (m *machine) keyword(name string) {
 		rt.Runerr(rt.Int(500), rt.Str("&"+name))
 	}
 }
+
+// extKeyword is keyword for a keyword that an extension has.
+func (m *machine) extKeyword(name string) {
+	if v, ok, _ := rt.Keyword(name); ok {
+		m.push(v)
+	} else {
+		m.fail()
+	}
+}

@@ -103,7 +103,18 @@ writes in memory; it can still be a process of its own (`$JTRAN`).
 `web` is a page, of files that any server can serve, in which an Icon
 program is edited, translated as it is typed, and run: gocon's
 translator and interpreter as WebAssembly (`web/build` makes it).  It
-has not yet been tried in a browser, only under Node.
+is tested under Node, and has been used in a browser.
+
+### Extensions
+
+A Go package can give Icon programs functions, keywords and values of
+new types (`ext`, and `doc/EXTENSIONS.md`).  A program has one by
+`link name`, or without asking if it is part of the Icon system.  It
+runs as a helper process for the interpreter and for translated
+programs alike, and in the process where there can be no other, as in
+a browser.  Values are copied between the two, and an extension does
+not call the program.  There is no extension of use yet: graphics is
+to be the first.
 
 ### Speed
 

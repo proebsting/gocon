@@ -16,6 +16,8 @@ import (
 	"gocon/internal/interp"
 	"gocon/internal/ucode"
 	"gocon/rt"
+
+	"gocon/ext"
 )
 
 // A Problem is something wrong with a program, or doubtful in it.
@@ -43,8 +45,9 @@ var where = regexp.MustCompile(`^File [^;]*; Line (\d+) # (.*)$`)
 
 // Check translates the program whose text is source, and links it to
 // see that it can be: it reports the errors, and the identifiers that
-// are declared nowhere, which are warnings.
-func Check(source string) Checked {
+// are declared nowhere, which are warnings.  The program may use the
+// functions and keywords of the extensions with.
+func Check(source string, with ...*ext.Package) Checked {
 	var c Checked
 	u, err := front.Translate(front.Input{Path: name, Text: []byte(source + "\n")})
 	if err != nil {
@@ -62,7 +65,7 @@ func Check(source string) Checked {
 		c.Problems = append(c.Problems, Problem{Message: fmt.Sprintf("link %s: there are no files to link here", strings.Join(links, ", "))})
 		return c
 	}
-	p, err := interp.Link(name, []ucode.File{u})
+	p, err := interp.Link(name, []ucode.File{u}, with...)
 	if err != nil {
 		c.Problems = append(c.Problems, Problem{Message: strings.TrimPrefix(err.Error(), name+": ")})
 		return c
@@ -84,6 +87,10 @@ type Run struct {
 	Output io.Writer // where &output goes, as it is written
 	Errout io.Writer // where &errout goes
 	Trace  int       // what &trace is when the program begins
+
+	// Extensions are the extensions that the program has: they are in
+	// this process, since there may be no other (see package ext).
+	Extensions []*ext.Package
 }
 
 // An Ended says how a program ended.
@@ -99,7 +106,7 @@ var errorLine = regexp.MustCompile(`Line (\d+)`)
 
 // Do links the program and runs it, and returns when it has ended.
 func (r Run) Do() Ended {
-	p, err := interp.Link(strings.TrimSuffix(name, ".icn"), []ucode.File{{Name: name, U1: []byte(r.U1), U2: []byte(r.U2)}})
+	p, err := interp.Link(strings.TrimSuffix(name, ".icn"), []ucode.File{{Name: name, U1: []byte(r.U1), U2: []byte(r.U2)}}, r.Extensions...)
 	if err != nil {
 		fmt.Fprintln(r.Errout, err)
 		return Ended{Status: 1}

@@ -431,6 +431,7 @@ type gen struct {
 	src     map[string][]string // the lines of the source files, by name
 	procs   map[string]*proc
 	globals map[string]bool
+	extKeys map[string]bool // the keywords that extensions have, and whether each can be assigned
 	records map[string]bool
 
 	// the procedure being translated
@@ -507,6 +508,18 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 		}
 	}()
 	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}, src: map[string][]string{}, usedFuncs: map[string]bool{}}
+	// The extensions that the program uses.  It is given them as it
+	// begins, and the functions of theirs that it names are then the
+	// values of global variables.
+	g.extKeys = map[string]bool{}
+	var extensions strings.Builder
+	for _, x := range f.Extensions {
+		fmt.Fprintf(&extensions, "rt.Extension(%q, %q)\n", x.Name, x.Manifest)
+		for _, name := range x.Funcs {
+			fmt.Fprintf(&extensions, "%s = rt.Func(%q)\n", mangle(name), name)
+		}
+		maps.Copy(g.extKeys, x.Keywords)
+	}
 	if src != nil {
 		g.src[f.SourceFile] = strings.Split(string(src), "\n")
 	}
@@ -714,9 +727,9 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 		entry = "Main"
 	}
 	if m.generator {
-		fmt.Fprintf(&body, "\nfunc %s() {\nrt.Run(func() {\nfor range %s(%s) {\nbreak\n}\n})\n}\n", entry, m.goName, args)
+		fmt.Fprintf(&body, "\nfunc %s() {\n%srt.Run(func() {\nfor range %s(%s) {\nbreak\n}\n})\n}\n", entry, &extensions, m.goName, args)
 	} else {
-		fmt.Fprintf(&body, "\nfunc %s() {\nrt.Run(func() { %s(%s) })\n}\n", entry, m.goName, args)
+		fmt.Fprintf(&body, "\nfunc %s() {\n%srt.Run(func() { %s(%s) })\n}\n", entry, &extensions, m.goName, args)
 	}
 
 	var b bytes.Buffer
@@ -1478,6 +1491,14 @@ func (g *gen) kind1(n *ast.Node) kind {
 		switch n.Name {
 		case "fail", "interval", "x", "y", "row", "col", "control", "meta", "shift":
 			return kNone // (the last eight for want of a window)
+		}
+		if assignable, ok := g.extKeys[n.Name]; ok { // an extension has it
+			if assignable {
+				return kOne
+			}
+			return kMaybe
+		}
+		switch n.Name {
 		case "features", "collections", "regions", "storage", "allocated", "errornumber", "errortext", "errorvalue":
 			return kMulti
 		}
@@ -1758,6 +1779,15 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 	case "Csetlit":
 		return val{s: "rt.NewCset(" + strconv.Quote(bytesOf(n.Str)) + ")", atom: true}, true
 	case "Key":
+		if assignable, ok := g.extKeys[n.Name]; ok { // an extension has it
+			if !assignable {
+				return val{}, false
+			}
+			if g.mode(n) != mValue {
+				return val{s: fmt.Sprintf("rt.KeywordVar(%q)", n.Name)}, true
+			}
+			return val{s: fmt.Sprintf("rt.Deref(rt.KeywordVar(%q))", n.Name)}, true
+		}
 		if g.mode(n) != mValue && keywordSet[n.Name] {
 			// as a variable
 			return val{s: keywords[n.Name] + "Var", atom: true}, true
@@ -2022,6 +2052,13 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		unsupported(n, "the function %s", n.Name)
 
 	case "Key":
+		if _, ok := g.extKeys[n.Name]; ok { // an extension has it, and it may fail
+			t := g.tmp()
+			g.p("if %s, ok := rt.KeywordValue(%q); ok {", t, n.Name)
+			k(val{s: t, atom: true})
+			g.p("}")
+			return
+		}
 		switch n.Name {
 		case "fail", "interval", "x", "y", "row", "col", "control", "meta", "shift":
 		case "features":
@@ -2519,7 +2556,7 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 func (g *gen) assign(n *ast.Node, k func(val)) {
 	fn := arith[strings.TrimSuffix(n.Op, ":=")] // "" for := and for <-
 	cmp, isCmp := cmpAssign(n.Op)
-	if left := unparen(n.Left); left.Type == "Key" {
+	if left := unparen(n.Left); left.Type == "Key" && !g.extKeys[left.Name] {
 		cur := val{s: keyword(left.Name), atom: true}
 		set := "rt.Set" + strings.TrimPrefix(keywords[left.Name], "rt.")
 		if !keywordSet[left.Name] || isCmp {

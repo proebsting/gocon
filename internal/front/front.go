@@ -24,6 +24,9 @@ import (
 	"gocon/internal/ast"
 	"gocon/internal/jtran"
 	"gocon/rt"
+
+	"gocon/ext"
+	"sort"
 )
 
 // A process that has runJtran in its environment is jtran.  It is this
@@ -172,6 +175,7 @@ func Tree(path string, more ...string) (*ast.File, []byte, error) {
 		dir  string
 	}
 	var todo []pending
+	var manifests []string // of the extensions that are linked
 	add := func(decls []*ast.Node, dir string) {
 		for _, d := range decls {
 			if d.Type == "Link" {
@@ -204,8 +208,13 @@ func Tree(path string, more ...string) (*ast.File, []byte, error) {
 		p := todo[0]
 		todo = todo[1:]
 		for _, name := range p.decl.LinkFiles {
-			file := findLinked(name, append([]string{p.dir}, dirs...))
+			from := append([]string{p.dir}, dirs...)
+			file := findLinked(name, from)
 			if file == "" {
+				if manifest := ext.Find(name, append(from, ext.Dirs()...)); manifest != "" {
+					manifests = append(manifests, manifest)
+					continue
+				}
 				return nil, nil, fmt.Errorf("%s: cannot find %s.icn to link", p.decl.Coord, name)
 			}
 			if err := include(file); err != nil {
@@ -217,7 +226,78 @@ func Tree(path string, more ...string) (*ast.File, []byte, error) {
 		return nil, nil, err
 	}
 	resolve(f)
+	if err := extend(f, manifests); err != nil {
+		return nil, nil, err
+	}
 	return f, src, nil
+}
+
+// extend finds the extensions that the program uses: those whose
+// manifests it links, and those of the Icon system that have a
+// function or a keyword that the program names.  A function of an
+// extension that the program names, and does not declare, is made a
+// global variable of the program, which has the function when the
+// program begins.
+func extend(f *ast.File, linked []string) error {
+	var funcs, keys = map[string]bool{}, map[string]bool{} // the names the program leaves undeclared
+	var idents []*ast.Node
+	var walk func(n *ast.Node)
+	walk = func(n *ast.Node) {
+		switch {
+		case n.Type == "Ident" && n.Sem != nil && n.Sem.Scope == "undeclared":
+			funcs[n.Name] = true
+			idents = append(idents, n)
+		case n.Type == "Key":
+			keys[n.Name] = true
+		}
+		for _, c := range n.Children() {
+			walk(c)
+		}
+	}
+	for _, d := range f.Declarations {
+		walk(d)
+	}
+	have := map[string]bool{}
+	global := &ast.Node{Type: "Global"}
+	for i, path := range append(linked, ext.System()...) {
+		p, err := ext.Load(path)
+		if err != nil {
+			return err
+		}
+		if have[p.Name] {
+			continue
+		}
+		path, _ = filepath.Abs(path)
+		x := ast.Extension{Name: p.Name, Manifest: path, Keywords: map[string]bool{}}
+		used := i < len(linked)
+		for name := range p.Funcs {
+			if funcs[name] {
+				x.Funcs = append(x.Funcs, name)
+				global.IdList = append(global.IdList, &ast.Node{Type: "Ident", Name: name})
+				funcs[name] = false
+				used = true
+			}
+		}
+		for name, k := range p.Keywords {
+			x.Keywords[name] = k.Set != nil
+			used = used || keys[name]
+		}
+		if used {
+			have[p.Name] = true
+			sort.Strings(x.Funcs)
+			f.Extensions = append(f.Extensions, x)
+		}
+	}
+	if len(global.IdList) == 0 {
+		return nil
+	}
+	f.Declarations = append(f.Declarations, global)
+	for _, n := range idents {
+		if !funcs[n.Name] { // (false now for the ones that were found)
+			n.Sem.Scope, n.Sem.GlobalKind = "global", "variable"
+		}
+	}
+	return nil
 }
 
 // redeclared reports a procedure or record that the program declares
