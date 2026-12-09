@@ -10,6 +10,36 @@ The programs are Jcon's benchmarks (`../jcon/bmark`) and Jcon's
 translator, 13,000 lines of Icon, run on its own source.  Times are CPU
 seconds, user and system, on one machine; `icont` is Icon 9.5.25a.
 
+## The translator (gocon)
+
+### Where being read was given up for being fast (December 2026)
+
+The generated Go favours being read over being fast, with these
+exceptions.  The times are those of `bench/run`, which the README has.
+
+- A value is a struct and not Go's `any`, in which every integer and
+  real that an operation made would be allocated.  The price is that
+  the Go says `rt.Int(1)` where it could have said `1`.  `expt/valrep`
+  is the measurement that decided it; with `any`, concord and ipxref
+  took twice as long as they do.
+- A Go string cannot grow in place, so `s || t` would copy `s`, and a
+  loop that appends to a string would take time quadratic in its
+  length.  Like Icon, the run-time system appends in place to a long
+  string that is the last thing in its buffer (`rt/cat.go`).
+- Go's garbage collector is told to wait longer than it would, since an
+  Icon program makes many small strings that it soon drops.
+- `s[i] :=: s[j]` makes one new string, where the two assignments it
+  stands for would each make one, and the tables of the last few calls
+  of `map` are kept.  Those two are most of what deal does.
+
+Package `unsafe` is needed for the first two, in `rt/value.go` and
+`rt/cat.go` and nowhere else.
+
+What is left is the calling convention of generators
+(`expt/callshape`), which costs a closure for each call of a procedure
+that suspends, and what the translator does not know: it takes every
+variable to be of any type.
+
 ## The interpreter (goconx)
 
 ### Where its time goes (December 2026)
@@ -37,6 +67,14 @@ reads, with the two allocations of a call made one:
 | queens | 0.95 | 1.85 | 1.83 | 1.9 |
 | rsg | 0.97 | 2.37 | 2.20 | 2.3 |
 
+The times of the README's table for the interpreter were got so: those
+of icont and goconx are each of a single run, so their second digit is
+not to be relied on.  That of goconx has in it the writing of the
+ucode, which it does each time it runs a program: about 0.01 seconds
+for these.  The times of gocon are of the program as translated,
+without the translating and the compiling; those of tgrlink and geddump
+are a tenth of the ten runs that `bench/run` makes.
+
 `iter.Pull` is the simple way to resume a sequence of Go, and it is
 what every generator of the run-time system but three still has.  It
 costs enough that the three most used (`!x`, `find`, `upto`) were
@@ -44,10 +82,14 @@ worth a second form, a function that gives the next result.
 
 ### Variables whose value is all that is used (December 2026)
 
-Ucode makes a variable of `x`, `x[i]` and `r.f` wherever they are.  A
-scan of the linked code (`internal/interp/shortcut.go`) follows the
-code from each such operation to the one that takes its result, and
-changes the first to give a value if the second uses only that.
+Ucode makes a variable of `x`, `x[i]` and `r.f` wherever they are, and
+the operation that takes one as an operand finds its value; for `x[i]`
+and `r.f` the variable is allocated.  A scan of each procedure as it is
+linked (`internal/interp/shortcut.go`) finds those whose value is all
+that is used, as in `a[i] + 1` or `y := r.f`, and changes each to an
+operation that gives the value.  It follows the code from the one
+operation to the one that takes its result, counting what is put on the
+stack above.
 
 What it changed in Jcon's translator, of the operations that it
 followed to the one that takes the result:
@@ -120,8 +162,10 @@ mentions it.  The code that counted is not in the repository.
 
 ### A machine without recursion (December 2026)
 
-Icon's interpreter resumes a function written in C by calling itself
-and unwinding its C stack.  The machine here does neither.  A
+The machine has Icon's three kinds of frame, for a call, for a bounded
+expression and for a generator.  Icon's interpreter resumes a function
+written in C by calling itself and unwinding its C stack.  The machine
+here does neither.  A
 procedure that suspends stays where it is, under a generator frame; a
 function that generates is a function that gives its next result (by
 way of `iter.Pull`, or written so); and what must be undone when the
@@ -134,6 +178,17 @@ suspends, and entered again when the procedure is resumed
 (`internal/interp/scan.go`).
 
 ## The run-time system
+
+### What the interpreter needed of it (December 2026)
+
+Little: `rt/interp.go` has it.  A named variable as a value points to
+the variable itself and is not allocated (`rt.Ref`), which the
+translated programs have too; a procedure can carry what an interpreter
+has for it; a frame can give its variables when `display` asks, and not
+at each call; and an error can say where it was.  The operators and
+functions were already there in the form an interpreter wants, one
+function for each that takes its arguments as a slice, since a program
+can call any of them by its name as a string.
 
 ### Collecting a co-expression needs more than a cleanup (December 2026)
 

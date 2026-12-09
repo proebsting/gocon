@@ -300,32 +300,9 @@ on an Apple M1 Pro, with Go 1.27:
 Jcon's translator takes 6.9 seconds under `icont` to write the tree of
 its own source, and 0.8 seconds as gocon translates it.
 
-The generated Go favours being read over being fast, with these
-exceptions:
-
-- A value is a struct and not Go's `any`, in which every integer and
-  real that an operation made would be allocated.  The price is that
-  the Go says `rt.Int(1)` where it could have said `1`.  `expt/valrep`
-  is the measurement that decided it; with `any`, concord and ipxref
-  took twice as long as they do.
-- A Go string cannot grow in place, so `s || t` would copy `s`, and a
-  loop that appends to a string would take time quadratic in its
-  length.  Like Icon, the run-time system appends in place to a long
-  string that is the last thing in its buffer (`rt/cat.go`).
-- Go's garbage collector is told to wait longer than it would, since an
-  Icon program makes many small strings that it soon drops.
-
-Package `unsafe` is needed for the first two, in `rt/value.go` and
-`rt/cat.go` and nowhere else.
-
-- `s[i] :=: s[j]` makes one new string, where the two assignments it
-  stands for would each make one, and the tables of the last few calls
-  of `map` are kept.  Those two are most of what deal does.
-
-What is left is the calling convention of generators
-(`expt/callshape`), which costs a closure for each call of a procedure
-that suspends, and what the translator does not know: it takes every
-variable to be of any type.
+The generated Go favours being read over being fast.  `doc/FINDINGS.md`
+says where that was given up, what each exception bought, and what is
+left to gain.
 
 ## Future work: types written in Go
 
@@ -432,29 +409,9 @@ operation is in the source:
 - `name` called by way of a procedure value
 
 The machine is in `internal/interp`, whose first comment describes it.
-It has Icon's three kinds of frame, for a call, for a bounded
-expression and for a generator, but it needs none of the recursion and
-the copying of C stacks that Icon's interpreter has: a procedure that
-suspends stays where it is, under a generator frame, and a function of
-`rt` that generates, which is a sequence of Go, is resumed by way of
-`iter.Pull`.  A co-expression is a machine of its own in the goroutine
-that `rt` gives it.
-
-The linker makes one change to the code, which
-`internal/interp/shortcut.go` describes.  Ucode makes a variable of
-`x`, `x[i]` and `r.f` wherever they are, and the operation that takes
-one as an operand finds its value; for `x[i]` and `r.f` the variable is
-allocated.  A scan of each procedure finds those whose value is all
-that is used, as in `a[i] + 1` or `y := r.f`, and changes each to an
-operation that gives the value.  It follows the code from the one
-operation to the one that takes its result, and gives up at anything
-between them that could assign to a variable or be resumed, since Icon
-finds the value of an operand when the operation is done.  It does not
-take a call to want only the values of its arguments, since `name(v)`
-does not and what is called is not known until the program runs: so
-`write(a[i])` still makes the variable.  Of the subscripts in Jcon's
-translator, the scan changes one in six, and of the field references
-two in five.
+A co-expression is a machine of its own in the goroutine that `rt`
+gives it.  `doc/FINDINGS.md` has how the machine differs from Icon's,
+where its time goes, and what its linker changes in the code.
 
 It is tested as gocon is:
 
@@ -486,20 +443,11 @@ of the table under Speed, as made larger there, but one run of each:
 | tgrlink | 0.13 | 0.20 | 0.05 | 1.5 | 4 |
 | geddump | 0.11 | 0.19 | 0.06 | 1.7 | 3 |
 
-The times of icont and goconx are each of a single run, so their second
-digit is not to be relied on.  That of goconx has in it the writing of
-the ucode, which it does each time it runs a program: about 0.01
-seconds for these.  The times of gocon are of the program as
-translated, without the translating and the compiling; those of
-tgrlink and geddump are a tenth of the ten runs that the table under
-Speed has.
-
-Jcon's translator takes 3.5 seconds on its own source under goconx, and
-0.7 as gocon translates it.
-
-The run-time system has a few things for it, in `rt/interp.go`.  The
-one that the translated programs also have is that a named variable as
-a value (`rt.Ref`) is no longer allocated.
+The times of icont and goconx are each of a single run, and that of
+goconx has in it the writing of the ucode, about 0.01 seconds for
+these; `doc/FINDINGS.md` says how each was measured.  Jcon's translator
+takes 3.5 seconds on its own source under goconx, and 0.7 as gocon
+translates it.
 
 ## Layout
 
@@ -515,6 +463,7 @@ a value (`rt.Ref`) is no longer allocated.
 | `rt` | the run-time system of the translated programs |
 | `test` | Icon programs and the output Icon 9 gives for them |
 | `bench` | the benchmarks |
+| `doc` | findings: what was measured, and what was left alone |
 | `expt` | experiments that the design rests on |
 
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the
@@ -522,10 +471,12 @@ sources in `../jcon/tran`.
 
 ## Findings
 
-`FINDINGS.md` has what was measured while gocon was made, and what was
-tried or considered and left alone, for those who study implementations
-of Icon: where the interpreter's time goes, what its scan for unneeded
-variables changes, and whether its expression frames could be fewer.
+`doc/FINDINGS.md` has what was measured while gocon was made, and what
+was tried or considered and left alone, for those who study
+implementations of Icon: where the generated Go gives up being read for
+being fast, where the interpreter's time goes, what its scan for
+unneeded variables changes, and whether its expression frames could be
+fewer.
 
 ## Release notes
 
