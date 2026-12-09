@@ -41,6 +41,7 @@ import (
 //	set                   Set
 //	table                 *Table
 //	record                *Record
+//	a list that is shared *List
 //	a value of an         Object
 //	extension's own
 //

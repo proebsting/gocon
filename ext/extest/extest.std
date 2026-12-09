@@ -14,6 +14,10 @@ set_2(3) 3
 counter(100) 17 no col
 same
 failed: 213 attempt to write to closed counter
+2
+3 first 2 second same
+4 counter(100) 3 same
+0 empty
 failed: 123
 failed: 101 "x"
 counter(7)

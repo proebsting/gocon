@@ -38,7 +38,8 @@ func Connect(command string, args ...string) (*Package, error) {
 // ConnectOn is Connect on a connection that is given: what the helper
 // writes is read from in, and what it reads is written to out.
 func ConnectOn(in io.Reader, out io.Writer) (*Package, error) {
-	c := &client{c: conn{bufio.NewReader(in), bufio.NewWriter(out)}, known: map[uint64]*known{}}
+	c := &client{c: conn{bufio.NewReader(in), bufio.NewWriter(out)}, known: map[uint64]*known{},
+		lists: map[uint64]*List{}, listIDs: map[*List]uint64{}}
 	msg, err := c.c.receive()
 	if err != nil {
 		return nil, fmt.Errorf("the helper did not say what it has: %v", err)
@@ -95,6 +96,10 @@ type client struct {
 	dropped []uint64 // (under gone)
 	gone    sync.Mutex
 	broken  error // the helper is lost
+
+	// the shared lists of the helper, which the program has
+	lists   map[uint64]*List
+	listIDs map[*List]uint64
 }
 
 type known struct {
@@ -161,8 +166,23 @@ func (r *remote) Close() error {
 // The abilities of an Object of the helper: see Fields and the others.
 func (r *remote) able(can byte) bool { return r.can&can != 0 }
 
+// shared is a shared list of the helper, as it comes: the first time,
+// with its values, and it is then a List that whoever is given it has.
+func (c *client) shared(d *decoder) *List {
+	id := d.uint()
+	if d.byte() != 0 {
+		l := NewList(d.values()...)
+		c.lists[id], c.listIDs[l] = l, id
+	}
+	l := c.lists[id]
+	if l == nil {
+		panic(malformed{})
+	}
+	return l
+}
+
 func (c *client) decoder(msg []byte) *decoder {
-	return &decoder{b: msg, object: func(d *decoder) Object {
+	return &decoder{b: msg, list: c.shared, object: func(d *decoder) Object {
 		id, can, typ := d.uint(), d.byte(), d.string()
 		k := c.known[id]
 		if k == nil {
@@ -220,6 +240,28 @@ func (c *client) ask(what byte, more func(e *encoder) error) ([]Value, error) {
 		return nil, err
 	}
 	msg, err := c.exchange(e.b)
+	// before it answers, the helper may ask for shared lists, and change them
+	for err == nil && len(msg) > 0 && (msg[0] == 'g' || msg[0] == 'p') {
+		reply := c.encoder()
+		reply.byte('v')
+		failed := c.decoding(func() {
+			d := c.decoder(msg[1:])
+			l := c.lists[d.uint()]
+			if l == nil {
+				panic(malformed{})
+			}
+			if msg[0] == 'p' {
+				l.Set(d.values())
+				reply.uint(0)
+			} else if reply.values(l.Get()) != nil {
+				panic(malformed{})
+			}
+		})
+		if failed != nil {
+			return nil, failed
+		}
+		msg, err = c.exchange(reply.b)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -282,7 +324,15 @@ func (c *client) drop() {
 }
 
 func (c *client) encoder() *encoder {
-	return &encoder{object: func(e *encoder, o Object) error {
+	return &encoder{list: func(e *encoder, l *List) error {
+		id, ok := c.listIDs[l]
+		if !ok {
+			return fmt.Errorf("a list that is shared with one extension was given to another")
+		}
+		e.uint(id)
+		e.byte(0)
+		return nil
+	}, object: func(e *encoder, o Object) error {
 		r, ok := o.(*remote)
 		if !ok || r.c != c {
 			return fmt.Errorf("%s is not a value of the extension it was given to", o.Image())

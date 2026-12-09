@@ -81,9 +81,6 @@ these functions, and no name is left undeclared.  It has not been run.
 - **Gamma.**  The attribute `gamma` begins as 1.0, so a colour is the
   value it is given.  Icon on X begins at 2.5, which lightens every
   colour that is not pure; set `gamma=2.5` for that.
-- **The list of `Pending()`** is a copy.  `*Pending()` and
-  `Pending(w, e, x, y)`, which adds an event, are as in Icon; to change
-  the list (`put(Pending(), ...)`, `get(Pending())`) changes nothing.
 - **Colours that can be changed** (`NewColor`, `Color`) are not there:
   `NewColor` fails, as it does in Icon on a screen of full colour.
 - **Colours that X names** and Icon does not ("navy", "SlateBlue") are

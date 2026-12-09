@@ -53,7 +53,18 @@ import (
 //	o id flags string                   an object: what the helper knows it
 //	                                    by, what it can do, and its type
 //
-// An object goes to the helper as its id alone (o id).
+//	L id first [n value...]             a shared list (List): what the
+//	                                    helper knows it by, and its values
+//	                                    the first time it is sent
+//
+// An object goes to the helper as its id alone (o id), and a shared
+// list as L id 0.
+//
+// While it does what it was asked, the helper may ask for a shared
+// list, or change one, any number of times before it answers:
+//
+//	getlist  g id                   answered with: v n value...
+//	setlist  p id n value...        answered with: v 0
 
 const (
 	canField = 1 << iota
@@ -90,6 +101,7 @@ func (c *conn) receive() ([]byte, error) {
 type encoder struct {
 	b      []byte
 	object func(e *encoder, o Object) error
+	list   func(e *encoder, l *List) error
 }
 
 func (e *encoder) byte(b byte)   { e.b = append(e.b, b) }
@@ -174,6 +186,9 @@ func (e *encoder) value(v Value, depth int) error {
 				return err
 			}
 		}
+	case *List:
+		e.byte('L')
+		return e.list(e, x)
 	case Object:
 		e.byte('o')
 		return e.object(e, x)
@@ -188,6 +203,7 @@ func (e *encoder) value(v Value, depth int) error {
 type decoder struct {
 	b      []byte
 	object func(d *decoder) Object
+	list   func(d *decoder) *List
 }
 
 type malformed struct{}
@@ -292,6 +308,8 @@ func (d *decoder) value() Value {
 		return r
 	case 'o':
 		return d.object(d)
+	case 'L':
+		return d.list(d)
 	}
 	panic(malformed{})
 }

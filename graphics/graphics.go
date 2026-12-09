@@ -200,7 +200,7 @@ func (g *graphics) openWindow(args []ext.Value) ([]ext.Value, error) {
 	}
 	g.ncanvases++
 	g.ncontexts++
-	c := &Canvas{serial: g.ncanvases, label: name, state: "normal", echo: true, g: g, bindings: 1}
+	c := &Canvas{serial: g.ncanvases, label: name, state: "normal", echo: true, g: g, bindings: 1, events: ext.NewList()}
 	x := &context{serial: g.ncontexts, fg: colour{name: "black"}, bg: colour{name: "white", r: 255, g: 255, b: 255},
 		font: defaultFont(), leading: glyphHeight, linestyle: "solid", fillstyle: "solid", drawop: "copy",
 		pattern: "black", bits: patterns["black"], gamma: 1}

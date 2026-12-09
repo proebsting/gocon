@@ -63,7 +63,7 @@ func (c *Canvas) Enqueue(what any, x, y int, control, meta, shift bool) {
 	if shift {
 		mods |= modShift
 	}
-	c.queue = append(c.queue, what, mods|x&0xFFFF, (interval+scale)<<16|y&0xFFFF)
+	c.arrived = append(c.arrived, what, mods|x&0xFFFF, (interval+scale)<<16|y&0xFFFF)
 	c.pointerx, c.pointery = x, y
 	g.wake()
 }
@@ -78,8 +78,8 @@ func (c *Canvas) Gone() {
 	c.g.wake()
 }
 
-// wake and wait are how the program waits for an event: wait returns
-// when wake has been called since.  (The lock is not held to wait.)
+// wake is how a program that waits for an event (see wait) is told that
+// one has arrived.
 func (g *graphics) wake() {
 	select {
 	case g.woken <- struct{}{}:
@@ -87,19 +87,39 @@ func (g *graphics) wake() {
 	}
 }
 
-// await waits until ready says there is what is waited for, and is an
-// error if that cannot come.  It is called, and calls ready, with the
-// lock held.
-func (g *graphics) await(c *Canvas, ready func() bool) error {
-	for !ready() {
-		if (c != nil && c.gone) || !g.display.Interactive() {
-			return failed(141)
+// pending returns the events that are pending for the canvas, after
+// those that have arrived have been put with them.
+func (c *Canvas) pending() []ext.Value {
+	c.g.mu.Lock()
+	arrived := c.arrived
+	c.arrived = nil
+	c.g.mu.Unlock()
+	q := c.events.Get()
+	if len(arrived) > 0 {
+		q = append(q, arrived...)
+		c.events.Set(q)
+	}
+	return q
+}
+
+// wait waits until an event has arrived for the canvas, or for any if
+// it is nil.  It is an error if none can.
+func (g *graphics) wait(c *Canvas) error {
+	for {
+		g.mu.Lock()
+		any, gone := false, c != nil && c.gone
+		for _, o := range g.open {
+			any = any || (c == nil || o == c) && len(o.arrived) > 0
 		}
 		g.mu.Unlock()
+		switch {
+		case any:
+			return nil
+		case gone || !g.display.Interactive():
+			return failed(141)
+		}
 		<-g.woken
-		g.mu.Lock()
 	}
-	return nil
 }
 
 // event is Event(w): the next event of the window, which it waits for.
@@ -107,21 +127,23 @@ func (g *graphics) await(c *Canvas, ready func() bool) error {
 func (g *graphics) event(w *window) (ext.Value, error) {
 	c := w.c
 	c.flush()
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	if err := g.await(c, func() bool { return len(c.queue) > 0 }); err != nil {
-		return nil, err
+	q := c.pending()
+	for len(q) == 0 {
+		if err := g.wait(c); err != nil {
+			return nil, err
+		}
+		q = c.pending()
 	}
-	if len(c.queue) < 3 {
+	if len(q) < 3 {
 		return nil, failed(143)
 	}
-	what := c.queue[0]
-	xword, ok1 := c.queue[1].(int)
-	yword, ok2 := c.queue[2].(int)
-	c.queue = c.queue[3:]
+	what := q[0]
+	xword, ok1 := q[1].(int)
+	yword, ok2 := q[2].(int)
 	if !ok1 || !ok2 {
 		return nil, failed(143)
 	}
+	c.events.Set(q[3:])
 	signed := func(n int) int {
 		n &= 0xFFFF
 		if n >= 0x8000 {

@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"image"
 	"time"
+
+	"gocon/ext"
 )
 
 // A Canvas is what Icon calls a canvas: the pixels of a window, its
@@ -31,9 +33,13 @@ type Canvas struct {
 	bindings           int     // the windows that have the canvas and are open
 	first              *window // the window that it was opened as
 
-	// The events, which g.mu guards: for each, what it is and two
-	// integers, as Icon has them in the list that Pending gives.
-	queue     []any
+	// The events that are pending are a list that the program has too,
+	// and may change, as Icon has it: for each event, what it is and
+	// two integers.  Those that the display has added since the program
+	// last called are in arrived, which g.mu guards with gone and
+	// lastEvent.
+	events    *ext.List
+	arrived   []any
 	gone      bool // the user closed it
 	lastEvent time.Time
 

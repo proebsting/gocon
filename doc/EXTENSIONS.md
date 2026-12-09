@@ -95,6 +95,11 @@ both are in one process:
 - A number, string or cset is its value.
 - A list, set, table or record is **a copy**.  To change the copy
   changes nothing of the program's.
+- A list that the extension made with `ext.NewList` is **shared**, the
+  one exception: the program has it as a list like any other, and the
+  extension reads and changes it with `Get` and `Set` while it is being
+  called.  It is for what Icon gives a program as a live list, as it
+  does the events that are pending for a window.
 - An object is the extension's: the program has a reference to it.
   When the program has dropped it, the extension is told, and may drop
   it too.

@@ -645,48 +645,45 @@ func gotoXY(w *window, args []ext.Value) ([]ext.Value, error) {
 	return ext.One(w)
 }
 
-// pending is Pending(w, x...): the events that wait, as a list, after
-// the arguments have been added to them.  (The list is a copy: to
-// change it does not change the events.)
+// pending is Pending(w, x...): the list of the events that are
+// pending, after the arguments have been added to it.  The list is the
+// one that Event takes events from: the program may change it.
 func (g *graphics) pending(w *window, args []ext.Value) ([]ext.Value, error) {
-	w.c.flush()
+	c := w.c
+	c.flush()
 	g.display.Poll()
 	g.mu.Lock()
-	defer g.mu.Unlock()
-	if w.c.gone {
+	gone := c.gone
+	g.mu.Unlock()
+	if gone {
 		return nil, failed(141)
 	}
-	w.c.queue = append(w.c.queue, args...)
-	return ext.One(append([]ext.Value{}, w.c.queue...))
+	q := c.pending()
+	if len(args) > 0 {
+		c.events.Set(append(q, args...))
+	}
+	return ext.One(c.events)
 }
 
-// active is Active(): a window that has an event waiting, which it
+// active is Active(): a window that has an event pending, which it
 // waits for.  It fails if there are no windows.
 func (g *graphics) active(args []ext.Value) ([]ext.Value, error) {
 	if len(g.open) == 0 {
 		return ext.Fail()
 	}
-	for _, c := range g.open {
-		c.flush()
-	}
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	var found *Canvas
-	err := g.await(nil, func() bool {
+	for {
 		for i := range g.open {
 			c := g.open[(g.turn+i)%len(g.open)]
-			if len(c.queue) > 0 {
-				found = c
+			c.flush()
+			if len(c.pending()) > 0 {
 				g.turn = (g.turn + i + 1) % len(g.open)
-				return true
+				return ext.One(c.first)
 			}
 		}
-		return false
-	})
-	if err != nil {
-		return nil, err
+		if err := g.wait(nil); err != nil {
+			return nil, err
+		}
 	}
-	return ext.One(found.first)
 }
 
 // queryPointer is QueryPointer(w): where the mouse is, x and then y.

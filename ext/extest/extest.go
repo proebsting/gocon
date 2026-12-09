@@ -12,6 +12,7 @@ import (
 // Package returns the extension, anew: what it keeps is its own.
 func Package() *ext.Package {
 	var window ext.Value // what &window is
+	queue := ext.NewList("first")
 	return &ext.Package{
 		Name: "extest",
 		Funcs: map[string]ext.Func{
@@ -38,6 +39,22 @@ func Package() *ext.Package {
 					results = append(results, i)
 				}
 				return results, nil
+			},
+			// Queue() is a list that the program and the extension
+			// share; Enqueue(x) puts x on it, and Dequeue() takes the
+			// first value from it, or fails
+			"Queue": func(args []ext.Value) ([]ext.Value, error) { return ext.One(queue) },
+			"Enqueue": func(args []ext.Value) ([]ext.Value, error) {
+				queue.Set(append(queue.Get(), ext.Arg(args, 0)))
+				return ext.One(len(queue.Get()))
+			},
+			"Dequeue": func(args []ext.Value) ([]ext.Value, error) {
+				q := queue.Get()
+				if len(q) == 0 {
+					return ext.Fail()
+				}
+				queue.Set(q[1:])
+				return ext.One(q[0])
 			},
 			// Point(x, y) is a record point(x, y)
 			"Point": func(args []ext.Value) ([]ext.Value, error) {

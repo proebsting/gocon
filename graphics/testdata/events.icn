@@ -20,8 +20,16 @@ procedure main(args)
    Pending(w, "z", 5, 6)
    write(image(Event()), " ", &x, " ", &y, " ", *Pending())
    write("x ", WAttrib("pointerx"), " ", WAttrib("row"))
+   # the list of Pending is the one that Event takes from
+   put(Pending(), "p", 1, 2, "r", 3, 4)
+   get(Pending()); get(Pending()); get(Pending())
+   write(if Pending() === Pending() then "one list" else "two lists", " of ", *Pending())
+   write(image(Event()), " ", &x, " ", &y)
+   put(Pending(), "bad")
+   &error := 1
+   write(image(Event()), " and then ", image(Event()) | ("error " || &errornumber || ": " || &errortext))
+   while get(Pending())
    WriteImage(args[1])
    &error := 1
-   write(image(Event()), " ", &x, " ", &y)
    write(image(Event()) | ("error " || &errornumber || ": " || &errortext))
 end

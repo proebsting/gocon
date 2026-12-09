@@ -3,7 +3,7 @@
 # system has.
 record point(x, y)
 procedure main()
-   local c, d, t, p
+   local c, d, t, p, q
    c := Counter(5)
    write(type(c), " ", image(c), " ", c.n)
    write(c.bump(), " ", c.bump(10))
@@ -35,6 +35,15 @@ procedure main()
    close(c)
    &error := 1
    write(write(c, "x") | "failed: " || &errornumber || " " || &errortext)
+   # a list that is shared
+   write(Enqueue("second"))
+   q := Queue()
+   put(q, "third")
+   write(*q, " ", Dequeue(), " ", *q, " ", q[1], " ", if q === Queue() then "same" else "differ")
+   push(q, c)
+   write(Enqueue(q), " ", image(Dequeue()), " ", *Echo(q), " ", if Echo(q) === q then "same" else "differ")
+   while Dequeue()
+   write(*q, " ", Dequeue() | "empty")
    &error := 3
    write(Echo(main) | "failed: " || &errornumber)
    write(Upto("x") | "failed: " || &errornumber || " " || image(&errorvalue))

@@ -43,6 +43,9 @@ func newServer(p *Package, in io.Reader, out io.Writer) *server {
 		c:    conn{bufio.NewReader(in), bufio.NewWriter(out)},
 		ids:  map[Object]uint64{},
 		objs: map[uint64]*held{},
+
+		lists:  map[*List]uint64{},
+		listOf: map[uint64]*List{},
 	}
 }
 
@@ -71,7 +74,10 @@ func (s *server) serve() error {
 		if err != nil {
 			return err
 		}
-		if err := s.c.send(s.answer(msg)); err != nil {
+		s.calling = true
+		answer := s.answer(msg)
+		s.calling = false
+		if err := s.c.send(answer); err != nil {
 			return err
 		}
 	}
@@ -102,6 +108,11 @@ type server struct {
 	ids  map[Object]uint64
 	objs map[uint64]*held
 	last uint64
+
+	// the shared lists that the program has been given, which are its
+	lists   map[*List]uint64
+	listOf  map[uint64]*List
+	calling bool // it is doing what it was asked
 }
 
 type held struct {
@@ -109,8 +120,76 @@ type held struct {
 	given int
 }
 
+// shared is how a shared list is sent: with its values the first time,
+// after which the program has the list, and the helper asks for it.
+func (s *server) shared(e *encoder, l *List) error {
+	id, known := s.lists[l]
+	if known {
+		e.uint(id)
+		e.byte(0)
+		return nil
+	}
+	id = uint64(len(s.lists) + 1)
+	s.lists[l], s.listOf[id] = id, l
+	values := l.Bind(
+		func() []Value {
+			vs, _ := s.about(func(e *encoder) error { e.byte('g'); e.uint(id); return nil })
+			return vs
+		},
+		func(vs []Value) {
+			s.about(func(e *encoder) error { e.byte('p'); e.uint(id); return e.values(vs) })
+		})
+	e.uint(id)
+	e.byte(1)
+	return e.values(values)
+}
+
+// about asks the program for a shared list, or tells it of one, while
+// the helper does what it was asked.
+func (s *server) about(ask func(e *encoder) error) ([]Value, error) {
+	if !s.calling {
+		panic("gocon/ext: a List was used when nothing of the extension was being called")
+	}
+	e := s.encoder()
+	if err := ask(e); err != nil {
+		return nil, err
+	}
+	if err := s.c.send(e.b); err != nil {
+		return nil, err
+	}
+	msg, err := s.c.receive()
+	if err != nil || len(msg) == 0 || msg[0] != 'v' {
+		return nil, err
+	}
+	d := s.decoder(msg[1:])
+	var vs []Value
+	func() {
+		defer func() { recover() }()
+		vs = d.values()
+	}()
+	return vs, nil
+}
+
+func (s *server) decoder(b []byte) *decoder {
+	return &decoder{b: b,
+		object: func(d *decoder) Object {
+			h := s.objs[d.uint()]
+			if h == nil {
+				panic(malformed{})
+			}
+			return h.o
+		},
+		list: func(d *decoder) *List {
+			l := s.listOf[d.uint()]
+			if l == nil || d.byte() != 0 {
+				panic(malformed{})
+			}
+			return l
+		}}
+}
+
 func (s *server) encoder() *encoder {
-	return &encoder{object: func(e *encoder, o Object) error {
+	return &encoder{list: s.shared, object: func(e *encoder, o Object) error {
 		id, ok := s.ids[o]
 		if !ok {
 			s.last++
@@ -176,14 +255,7 @@ func (s *server) answer(msg []byte) (reply []byte) {
 			reply = fail(fmt.Errorf("the extension %s was asked what it did not understand", s.p.Name))
 		}
 	}()
-	d := &decoder{b: msg[1:]}
-	d.object = func(d *decoder) Object {
-		h := s.objs[d.uint()]
-		if h == nil {
-			panic(malformed{})
-		}
-		return h.o
-	}
+	d := s.decoder(msg[1:])
 	object := func() Object { return d.object(d) }
 	results := func(vs []Value, err error) []byte {
 		if err != nil {

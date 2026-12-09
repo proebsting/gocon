@@ -55,6 +55,10 @@ type extensions struct {
 	funcs    []string // the names in funcs that are theirs
 	keywords map[string]ext.Keyword
 	records  map[string]*RecordType // the types of records that they returned
+
+	// the lists that they share with the program (ext.List), each way
+	lists  map[*ext.List]*List
+	shared map[*List]*ext.List
 }
 
 // drop takes from the run-time system what extensions gave, and put
@@ -210,6 +214,9 @@ func toExt(v V, depth int) ext.Value {
 	case Cset:
 		return ext.Cset(x.members())
 	case *List:
+		if s, ok := extended.shared[x]; ok {
+			return s // a list that an extension shares, which it has as that
+		}
 		l := make([]ext.Value, len(x.e))
 		for i, e := range x.e {
 			l[i] = toExt(e, depth+1)
@@ -279,6 +286,8 @@ func fromExt(v ext.Value) V {
 			values[i] = fromExt(e)
 		}
 		return NewRecord(extRecordType(x), values...)
+	case *ext.List:
+		return listV(sharedList(x))
 	case ext.Object:
 		if f, ok := ext.Callable(x); ok {
 			// a method: a function, to the program
@@ -364,4 +373,35 @@ func openExtended(mode string, args []V) (v V, ok, found bool) {
 		return Null, false, true
 	}
 	return Null, false, false
+}
+
+// sharedList returns the list of the program that is the shared list s
+// of an extension: one list, which the program has from when it is
+// first given it, and which the extension reads and changes by s.
+func sharedList(s *ext.List) *List {
+	if l, ok := extended.lists[s]; ok {
+		return l
+	}
+	l := NewList().list()
+	if extended.lists == nil {
+		extended.lists, extended.shared = map[*ext.List]*List{}, map[*List]*ext.List{}
+	}
+	extended.lists[s], extended.shared[l] = l, s
+	set := func(values []ext.Value) {
+		e := make([]V, len(values))
+		for i, v := range values {
+			e[i] = fromExt(v)
+		}
+		l.e = e
+	}
+	set(s.Bind(
+		func() []ext.Value {
+			values := make([]ext.Value, len(l.e))
+			for i, v := range l.e {
+				values[i] = toExt(v, 1)
+			}
+			return values
+		},
+		set))
+	return l
 }
