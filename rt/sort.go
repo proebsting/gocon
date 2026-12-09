@@ -56,7 +56,7 @@ func less(a, b V) bool {
 	case *Coexp:
 		return x.serial < b.(*Coexp).serial
 	case *File:
-		return x.serial < b.(*File).serial
+		return x.name < b.(*File).name
 	case *List:
 		return x.serial < b.(*List).serial
 	case *Set:
@@ -87,6 +87,10 @@ func Sort(x, i V) V {
 		}
 		sort.SliceStable(out, func(i, j int) bool { return less(out[i], out[j]) })
 		return NewList(out...)
+	case *Record:
+		out := append([]V(nil), x.f...)
+		sort.SliceStable(out, func(i, j int) bool { return less(out[i], out[j]) })
+		return NewList(out...)
 	case *Table:
 		how := 1
 		if i != nil {
@@ -106,15 +110,17 @@ func Sort(x, i V) V {
 			}
 			return less(pairs[i].key, pairs[j].key)
 		})
-		var out []V
+		// the list of the result is made first, as in Icon: its
+		// serial number is lower than those of the pairs
+		result := NewList().(*List)
 		for _, p := range pairs {
 			if how <= 2 {
-				out = append(out, NewList(p.key, p.val))
+				result.e = append(result.e, NewList(p.key, p.val))
 			} else {
-				out = append(out, p.key, p.val)
+				result.e = append(result.e, p.key, p.val)
 			}
 		}
-		return NewList(out...)
+		return result
 	}
 	fail(115, "structure expected", x)
 	return nil
@@ -154,3 +160,84 @@ func RevSwap(a, b V) iter.Seq[V] {
 		}
 	}
 }
+
+// Sortf is sortf(x, i): as sort, but lists and records are ordered by
+// their i'th elements.  A value that has no such element is ordered as
+// sort orders it, before those that have.
+func Sortf(x, i V) V {
+	k := 1
+	if i != nil {
+		k = toInt(i)
+	}
+	if k == 0 {
+		fail(205, "invalid value", i)
+	}
+	nlists-- // the list that sort makes is not one of the program's
+	l := toList(Sort(x, nil))
+	field := func(v V) (V, bool) {
+		var e []V
+		switch v := v.(type) {
+		case *List:
+			e = v.e
+		case *Record:
+			e = v.f
+		default:
+			return nil, false
+		}
+		n := k
+		if n < 0 {
+			n += len(e) + 1
+		}
+		if n < 1 || n > len(e) {
+			return nil, false
+		}
+		return e[n-1], true
+	}
+	sameKind := func(a, b V) bool {
+		switch a.(type) {
+		case *List:
+			_, ok := b.(*List)
+			return ok
+		case *Record:
+			_, ok := b.(*Record)
+			return ok
+		}
+		return false
+	}
+	out := append([]V(nil), l.e...)
+	sort.SliceStable(out, func(a, b int) bool {
+		if !sameKind(out[a], out[b]) {
+			return less(out[a], out[b])
+		}
+		x, ok1 := field(out[a])
+		y, ok2 := field(out[b])
+		switch {
+		case ok1 != ok2:
+			return ok2 // the one with no such element is first
+		case ok1 && (less(x, y) || less(y, x)):
+			return less(x, y)
+		}
+		return less(out[a], out[b])
+	})
+	return NewList(out...)
+}
+
+// Serial is serial(x): the serial number of a structure.
+func Serial(x V) (V, bool) {
+	switch x := x.(type) {
+	case *List:
+		return x.serial, true
+	case *Table:
+		return x.serial, true
+	case *Set:
+		return x.serial, true
+	case *Record:
+		return x.serial, true
+	case *Coexp:
+		return x.serial, true
+	}
+	return nil, false
+}
+
+// Collect is collect(i, j).  Go collects garbage when it likes.
+func Collect(i, j V) V { return nil }

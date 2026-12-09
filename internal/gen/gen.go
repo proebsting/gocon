@@ -258,6 +258,11 @@ var builtins = map[string]builtin{
 	"getenv": {"rt.Getenv", kMaybe, 1, ""},
 	"exit":   {"rt.Exit", kOne, 1, ""},
 
+	"system":  {"rt.System", kOne, 1, ""},
+	"sortf":   {"rt.Sortf", kOne, 2, ""},
+	"serial":  {"rt.Serial", kMaybe, 1, ""},
+	"collect": {"rt.Collect", kOne, 2, ""},
+
 	"proc":   {"rt.ProcOf", kMaybe, 2, ""},
 	"args":   {"rt.ArgsOf", kOne, 1, ""},
 	"iand":   {"rt.Iand", kOne, 2, ""},
@@ -386,7 +391,8 @@ type gen struct {
 	lines     []string
 	term      bool // the last line written was a return, break or continue
 	loops     []*goLoop
-	closures  []*closure // the local functions that the code being written is inside
+	late      map[*ast.Node]bool // see findLate
+	closures  []*closure         // the local functions that the code being written is inside
 	icon      map[int]*iconLoop
 	targeted  map[int]bool                            // loops that some break or next names
 	breakVals map[int][]*ast.Node                     // the operands of the breaks that leave each loop
@@ -448,7 +454,7 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 				if x == nil || x.Type != "Ident" || x.Sem == nil {
 					continue
 				}
-				if x.Sem.Scope == "global" && x.Sem.GlobalKind == "procedure" ||
+				if x.Sem.Scope == "global" && (x.Sem.GlobalKind == "procedure" || x.Sem.GlobalKind == "record") ||
 					x.Sem.Scope == "undeclared" && builtins[x.Name].fn != "" {
 					g.reassigned[x.Name] = true
 				}
@@ -578,6 +584,9 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 		values = append(values, g.procValue(p))
 		inits = append(inits, fmt.Sprintf("%s = rt.NewProc(%q, %d, func(%s) iter.Seq[rt.V] { return %s })",
 			g.procValue(p), p.name, arity, param, c))
+		if g.reassigned[p.name] {
+			inits = append(inits, fmt.Sprintf("rt.Reassigned(%q, &%s)", p.name, g.procValue(p)))
+		}
 	}
 	if len(values) > 0 {
 		g.usesIter = true
@@ -585,7 +594,10 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 			strings.Join(values, ", "), strings.Join(inits, "\n"))
 	}
 	for _, name := range slices.Sorted(maps.Keys(g.reassigned)) {
-		if g.procs[name] == nil {
+		switch {
+		case g.records[name]:
+			fmt.Fprintf(&body, "var ctor_%s = rt.Constructor(%s) // the program assigns to it\n", name, mangle(name))
+		case g.procs[name] == nil:
 			fmt.Fprintf(&body, "var fn_%s = rt.Func(%q) // the program assigns to it\n", name, name)
 		}
 	}
@@ -676,6 +688,9 @@ func (g *gen) variable(n *ast.Node) (name string, ok bool) {
 		}
 		if n.Sem.GlobalKind == "procedure" && g.reassigned[n.Name] {
 			return g.procValue(g.procs[n.Name]), true
+		}
+		if n.Sem.GlobalKind == "record" && g.reassigned[n.Name] {
+			return "ctor_" + n.Name, true
 		}
 	case "undeclared":
 		if g.reassigned[n.Name] {
@@ -833,12 +848,101 @@ func (g *gen) setMode(n *ast.Node, m mode) {
 
 func (g *gen) mode(n *ast.Node) mode { return g.modes[unparen(n)] }
 
+// findLate finds the expressions with branches (if, case, alternation),
+// and the subscripts, sections and field references, that are an operand of an operation with a later operand that may
+// assign.  Icon fetches the value of a variable when the operation has
+// all its operands, so if such an expression's result is a variable, it
+// is passed on as a reference and its value is fetched where it is used.
+func (g *gen) findLate(n *ast.Node) {
+	var ops []*ast.Node
+	switch n.Type {
+	case "Binop":
+		if n.Op != "&" && !isAssignment(n.Op) && !isExchange(n.Op) {
+			ops = []*ast.Node{n.Left, n.Right}
+		}
+	case "Call":
+		if n.Args != nil {
+			ops = n.Args.ExprList
+		}
+	case "ListConstructor":
+		ops = n.ExprList
+	case "Sectionop":
+		ops = []*ast.Node{n.Val, n.Left, n.Right}
+	}
+	for i, x := range ops {
+		x = unparen(x)
+		if x == nil {
+			continue
+		}
+		switch x.Type {
+		case "If", "Alt", "Case", "Field", "Sectionop":
+		case "Binop":
+			if x.Op != "[]" {
+				continue
+			}
+		default:
+			continue
+		}
+		for _, later := range ops[i+1:] {
+			if later != nil && mayAssign(later) {
+				g.late[x] = true
+			}
+		}
+	}
+	for _, c := range n.Children() {
+		g.findLate(c)
+	}
+}
+
+// mayAssign reports whether evaluating n may assign to a variable.
+func mayAssign(n *ast.Node) bool {
+	switch n.Type {
+	case "Call":
+		return true
+	case "Binop":
+		if isAssignment(n.Op) || isExchange(n.Op) {
+			return true
+		}
+	case "Scan":
+		if n.Op == "?:=" {
+			return true
+		}
+	}
+	for _, c := range n.Children() {
+		if mayAssign(c) {
+			return true
+		}
+	}
+	return false
+}
+
+// lateMode is the mode of n, but that of a variable if n passes on a
+// reference (see findLate).
+func (g *gen) lateMode(n *ast.Node) mode {
+	if m := g.mode(n); m != mValue || !g.late[unparen(n)] {
+		return m
+	}
+	return mVar
+}
+
+// fetched returns the result v of n as it is used: if n passes on a
+// reference (see findLate), its value.
+func (g *gen) fetched(n *ast.Node, v val) val {
+	if g.late[unparen(n)] && g.mode(n) == mValue && v.s != "nil" {
+		return val{s: "rt.Deref(" + v.s + ")", atom: true}
+	}
+	return v
+}
+
 // box makes v, a result of n, fit to be stored or passed on.  Nothing is
 // done unless v is the name of a variable and n is used as a variable:
 // then it becomes a reference to that variable.
 func (g *gen) box(n *ast.Node, v val) val {
 	if !v.lv {
 		return v
+	}
+	if g.late[unparen(n)] && g.mode(n) == mValue {
+		return val{s: "rt.Ref(&" + v.s + ")"}
 	}
 	switch g.mode(n) {
 	case mVar:
@@ -1055,6 +1159,8 @@ func (g *gen) procedure(p *proc) string {
 	walk(n.Code, n)
 	g.mark(n.Code, false)
 	g.setMode(n.Code, mValue)
+	g.late = map[*ast.Node]bool{}
+	g.findLate(n.Code)
 
 	if init := n.Code.Init; init != nil && init.Expr != nil {
 		// initial is done once it is entered, however it is left
@@ -1299,6 +1405,9 @@ func (g *gen) kind1(n *ast.Node) kind {
 		return seq(ks...)
 	case "Call":
 		ks := []kind{}
+		if n.Args != nil && n.Args.Type == "CoexpList" {
+			return kMulti
+		}
 		if n.Args != nil {
 			for _, a := range n.Args.ExprList {
 				ks = append(ks, g.kind(a))
@@ -1433,7 +1542,7 @@ func (g *gen) builtinKind(n *ast.Node, b builtin) kind {
 // record returns the Go name of the record type whose constructor fn is.
 func (g *gen) record(fn *ast.Node) string {
 	if fn != nil && fn.Type == "Ident" && fn.Sem != nil &&
-		fn.Sem.Scope == "global" && fn.Sem.GlobalKind == "record" {
+		fn.Sem.Scope == "global" && fn.Sem.GlobalKind == "record" && !g.reassigned[fn.Name] {
 		return mangle(fn.Name)
 	}
 	return ""
@@ -1491,7 +1600,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 	case "Stringlit":
 		return val{s: strconv.Quote(bytesOf(n.Str)), atom: true}, true
 	case "Field":
-		if g.mode(n) != mValue {
+		if g.lateMode(n) != mValue {
 			break
 		}
 		if r, ok := g.simple(n.Expr); ok {
@@ -1510,6 +1619,14 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 		}
 		if s := keywords[n.Name]; s != "" {
 			return val{s: s, atom: true}, true
+		}
+		if n.Coord != nil {
+			switch n.Name {
+			case "line":
+				return val{s: strconv.Itoa(n.Coord.Line), atom: true}, true
+			case "file":
+				return val{s: strconv.Quote(n.Coord.File), atom: true}, true
+			}
 		}
 	case "Unop":
 		fn := map[string]string{"-": "rt.Neg", "+": "rt.Num", "*": "rt.Size", "~": "rt.Compl"}[n.Op]
@@ -1577,6 +1694,15 @@ func realLiteral(n *ast.Node) string {
 	}
 	if !strings.ContainsAny(s, ".eE") {
 		s += ".0"
+	}
+	return s
+}
+
+// nilable returns the Go expression s in a form that can be compared
+// with nil: Go refuses that of a literal.
+func nilable(s string) string {
+	if s == "nil" || strings.ContainsAny(s[:1], `"-0123456789`) {
+		return "rt.V(" + s + ")"
 	}
 	return s
 }
@@ -1649,9 +1775,9 @@ func (g *gen) boolExpr(n *ast.Node) (cond, bool) {
 		if n.Op == `\` || n.Op == "/" {
 			if a, ok := g.simple(n.Operand); ok && a.atom {
 				if n.Op == "/" {
-					return cond{a.s + " == nil", 2}, true
+					return cond{nilable(a.s) + " == nil", 2}, true
 				}
-				return cond{a.s + " != nil", 2}, true
+				return cond{nilable(a.s) + " != nil", 2}, true
 			}
 		}
 	}
@@ -1765,7 +1891,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 	case "RepAlt":
 		// |e: e again and again, until it has no result at all
 		if g.once[n] {
-			g.each(n.Expr, k)
+			g.bounded(n.Expr, k) // only its first result is used
 			return
 		}
 		l := g.openLoop("for {")
@@ -1787,6 +1913,11 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 			left := g.tmp()
 			g.p("%s := rt.Limit(%s) // the results still allowed", left, limit.s)
 			g.p("if %s > 0 {", left)
+			if g.once[n] {
+				g.bounded(n.Expr, k) // only its first result is used
+				g.p("}")
+				return
+			}
 			mark := len(g.loops)
 			g.each(n.Expr, func(v val) {
 				k(v)
@@ -1831,7 +1962,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 			case `\`, "/":
 				// The result is the operand: a variable, if it is one.
 				a = g.atomize(a)
-				test := a.s
+				test := nilable(a.s)
 				if !a.lv && g.mode(n) != mValue {
 					test = "rt.Deref(" + a.s + ")"
 				}
@@ -1891,7 +2022,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 					parts = nil
 					break
 				}
-				parts = append(parts, "yield("+v.s+")")
+				parts = append(parts, "yield("+g.box(n, v).s+")")
 			}
 			if parts != nil {
 				g.p("_ = %s", strings.Join(parts, " && "))
@@ -1907,11 +2038,15 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 	case "Field":
 		g.each(n.Expr, func(r val) {
-			fn := "rt.Field"
-			if g.mode(n) != mValue {
-				fn = "rt.FieldVar"
+			if g.lateMode(n) == mValue {
+				k(val{s: fmt.Sprintf("rt.Field(%s, %q)", r.s, n.Field.Name)})
+				return
 			}
-			k(val{s: fmt.Sprintf("%s(%s, %q)", fn, r.s, n.Field.Name)})
+			v := val{s: fmt.Sprintf("rt.FieldVar(%s, %q)", r.s, n.Field.Name)}
+			if g.late[n] {
+				v = g.atomize(v) // the variable is found now, and its value later
+			}
+			k(g.fetched(n, v))
 		})
 
 	case "ListConstructor":
@@ -1984,9 +2119,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 }
 
 func describe(n *ast.Node) string {
-	names := map[string]string{
-		"CoexpList": "p{...}",
-	}
+	names := map[string]string{}
 	if s := names[n.Type]; s != "" {
 		return s
 	}
@@ -2035,7 +2168,7 @@ func (g *gen) local(n *ast.Node, k func(val), body func(yield func(val))) {
 	g.closures = g.closures[:len(g.closures)-1]
 	g.loops = saved
 	g.p("}")
-	g.rangeOver(n, name, k)
+	g.rangeOver(n, name, func(t val) { k(g.fetched(n, t)) })
 	for i, exit := range c.exits {
 		g.p("if esc%d == %d {", c.n, i+1)
 		exit()
@@ -2100,12 +2233,12 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 		return
 	}
 	if op == "[]" {
-		m := g.mode(n)
+		m := g.lateMode(n)
 		result := func(fn, base string, i val) {
 			if g.want(n) || m != mValue {
 				t := g.tmp()
 				g.p("if %s, ok := %s(%s, %s); ok {", t, fn, base, i.s)
-				k(val{s: t, atom: true})
+				k(g.fetched(n, val{s: t, atom: true}))
 			} else {
 				g.p("if _, ok := %s(%s, %s); ok {", fn, base, i.s)
 				k(null)
@@ -2456,7 +2589,7 @@ func (g *gen) caseCore(n *ast.Node, branch func(*ast.Node)) {
 			cases = append(cases, vs)
 		}
 		if plain {
-			g.openSwitch("switch " + x.s + " {")
+			g.openSwitch("switch " + nilable(x.s) + " {")
 		} else {
 			x = g.atomize(x)
 			sel := g.tmp()
@@ -2535,16 +2668,16 @@ func (g *gen) merge(n *ast.Node, k func(val), core func(branch func(*ast.Node)))
 	})
 	if f != "" {
 		g.p("if %s {", f)
-		k(result)
+		k(g.fetched(n, result))
 		g.p("}")
 	} else {
-		k(result)
+		k(g.fetched(n, result))
 	}
 }
 
 // section writes x[i:j], x[i+:n] and x[i-:n].
 func (g *gen) section(n *ast.Node, k func(val)) {
-	m := g.mode(n)
+	m := g.lateMode(n)
 	result := func(fn, base string, v []val) {
 		i, j := v[0], v[1]
 		switch n.Op {
@@ -2562,7 +2695,7 @@ func (g *gen) section(n *ast.Node, k func(val)) {
 		if t == "_" {
 			k(null)
 		} else {
-			k(val{s: t, atom: true})
+			k(g.fetched(n, val{s: t, atom: true}))
 		}
 		g.p("}")
 	}
@@ -2593,6 +2726,23 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 	var args []*ast.Node
 	if n.Args != nil {
 		args = n.Args.ExprList
+	}
+	if n.Args != nil && n.Args.Type == "CoexpList" {
+		// p{e1, e2}: the argument is a list of co-expressions
+		creates := make([]val, len(args))
+		for i, e := range args {
+			creates[i] = g.createOf(n, e, true)
+		}
+		list := g.atomize(call("rt.NewList", creates...))
+		g.dynamic = true
+		g.each(n.Fn, func(f val) {
+			if p := g.userProc(n.Fn); p != nil {
+				p.asValue = true
+				f = val{s: g.procValue(p), atom: true}
+			}
+			g.dynamicCall(n, call("rt.Call", f, list).s, k)
+		})
+		return
 	}
 	if r := g.record(n.Fn); r != "" {
 		g.operands(args, func(v []val) {
@@ -2673,6 +2823,13 @@ func (g *gen) create(n *ast.Node) val {
 	if n.Sem != nil && len(n.Sem.Escapes) > 0 {
 		unsupported(n, "%s inside a co-expression", strings.Join(n.Sem.Escapes, ", "))
 	}
+	return g.createOf(n, n.Expr, g.want(n))
+}
+
+// createOf writes the co-expression of the expression e, which is the
+// operand of the create n or one of the expressions of p{...}.
+func (g *gen) createOf(n, e *ast.Node, want bool) val {
+	n = &ast.Node{Type: "Create", Expr: e, Coord: n.Coord}
 	// the locals it uses, and how often it reads each
 	var names []string
 	reads := map[string]int{}
@@ -2694,7 +2851,7 @@ func (g *gen) create(n *ast.Node) val {
 	find(n.Expr, n)
 
 	t, def := "_", "="
-	if g.want(n) {
+	if want {
 		t, def = g.tmp(), ":="
 	}
 	if len(names) == 0 {
@@ -2785,6 +2942,11 @@ func (g *gen) altOnce(n *ast.Node, k func(val)) {
 		g.each(list[0], k)
 		return
 	}
+	switch unparen(list[0]).Type {
+	case "Break", "Next", "Return", "Fail":
+		g.each(list[0], g.effect) // control leaves: the rest is never reached
+		return
+	}
 	result := null
 	if g.want(n) {
 		result = val{s: g.tmp(), atom: true}
@@ -2815,11 +2977,11 @@ func (g *gen) altOnce(n *ast.Node, k func(val)) {
 		}
 	}
 	if always {
-		k(result)
+		k(g.fetched(n, result))
 		return
 	}
 	g.p("if %s {", f)
-	k(result)
+	k(g.fetched(n, result))
 	g.p("}")
 }
 
@@ -2961,9 +3123,23 @@ func (g *gen) every(n *ast.Node) {
 			for _, name := range scans {
 				g.p("%s.Swap()", name)
 			}
+			if g.usesLevel {
+				if strings.Contains(v.s, "rt.Level") {
+					t := g.tmp()
+					g.p("%s := %s", t, v.s)
+					v = val{s: t, atom: true}
+				}
+				g.p("rt.Level-- // while the caller runs")
+			}
 			g.p("if !yield(%s) {", v.s)
+			if g.usesLevel {
+				g.p("rt.Level++")
+			}
 			g.returnFail() // the caller wants no more
 			g.p("}")
+			if g.usesLevel {
+				g.p("rt.Level++")
+			}
 			for i := len(scans) - 1; i >= 0; i-- {
 				g.p("%s.Swap()", scans[i])
 			}

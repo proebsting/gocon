@@ -29,12 +29,13 @@ An early slice, to try the design on real output.  It translates:
 - `if`, `case`, `while`, `until`, `repeat`, `every`, `break` with or
   without an operand, `next`, `|e`, `e \ n`
 - parameter lists that end in `name[]`
-- co-expressions that produce results (`create e`, `@c`, `^c`, `*c`), as
+- co-expressions that produce results (`create e`, `@c`, `^c`, `*c`,
+  `p{e1, e2}`), as
   pulled Go iterators; a co-expression cannot activate its activator,
   and it shares `&subject` and `&pos` with the rest of the program
 - files: `open`, `close`, `read`, `reads`, `write` and `writes` to a
   file, `seek`, `where`, `flush`, `remove`, `rename`, `!f`, `&input`,
-  `&output`, `&errout`; also `exit`, `getenv`
+  `&output`, `&errout`, pipes; also `exit`, `getenv`, `system`
 - `&level`, `&features`, `&date`, `&clock`, `&dateline`, `&time`, `&host`,
   `&version`, `&progname`, `&e`, `&pi`, `&phi`
 - the generators `to`-`by` and alternation
@@ -47,19 +48,22 @@ An early slice, to try the design on real output.  It translates:
   `integer`, `ior`, `ishift`, `ixor`, `key`, `left`, `list`, `log`,
   `many`, `map`, `match`, `member`, `move`, `numeric`, `ord`, `pop`,
   `pos`, `proc`, `pull`, `push`, `put`, `read`, `real`, `repl`,
-  `reverse`, `right`, `rtod`, `seq`, `set`, `sin`, `sort`, `sqrt`,
+  `reverse`, `right`, `rtod`, `seq`, `serial`, `set`, `sin`, `sort`, `sortf`, `sqrt`,
   `stop`, `string`, `tab`, `table`, `tan`, `trim`, `type`, `upto`,
   `write`, `writes`
 
 Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest thing missing is error
-conversion (`&error`); others are `&trace`, `display`, `p{...}`, pipes,
-and a co-expression that activates its activator.
+conversion (`&error`); others are `&trace`, `display`, `variable`,
+`link`, the traceback of a run-time error, and a co-expression that
+activates its activator.
 
 Of the 60 programs of Jcon's test suite that need no linking or
 graphics, 58 translate.  57 of them give the expected output, and
 `substring` gives Icon 9's output where Jcon's expected output differs
-from it (`s[3+:-8]`).
+from it (`s[3+:-8]`).  Of Jcon's other test programs, the 19 that
+translate give the output that Icon 9 gives, but for what depends on
+the machine.
 
 Where it differs from Icon 9 on purpose: the elements of a table or set
 come in the order in which they were inserted, so `?x` on a table or

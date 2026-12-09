@@ -31,6 +31,24 @@ func NewProc(name string, arity int, call func(args []V) iter.Seq[V]) V {
 	return p
 }
 
+// vars has the variables of the procedures that the program assigns to:
+// the name then means whatever the variable has.
+var vars = map[string]*V{}
+
+// Reassigned says that the program assigns to the procedure called name,
+// whose variable is p.
+func Reassigned(name string, p *V) { vars[name] = p }
+
+// current returns the procedure that name means now.
+func current(name string) (*Proc, bool) {
+	if v, ok := vars[name]; ok {
+		p, ok := (*v).(*Proc)
+		return p, ok
+	}
+	p, ok := procs[name]
+	return p, ok
+}
+
 // Result is the result sequence of a procedure that does not suspend:
 // the value it returned, or nothing if it failed.
 func Result(v V, ok bool) iter.Seq[V] {
@@ -99,7 +117,7 @@ func callable(f V, n int) (*Proc, int) {
 // named finds the procedure, function or operator of n operands that
 // the string s names.
 func named(s string, n int) (*Proc, bool) {
-	if p, ok := procs[s]; ok {
+	if p, ok := current(s); ok {
 		return p, true
 	}
 	if p, ok := funcs[s]; ok {
@@ -130,13 +148,17 @@ func Call(f V, args ...V) iter.Seq[V] {
 	}
 }
 
-// Apply is "f ! l": f called with the elements of the list l.
+// Apply is "f ! l": f called with the elements of the list l, or the
+// fields of the record l.
 func Apply(f, l V) iter.Seq[V] {
-	x, ok := l.(*List)
-	if !ok {
-		fail(108, "list expected", l)
+	switch x := l.(type) {
+	case *List:
+		return Call(f, append([]V(nil), x.e...)...)
+	case *Record:
+		return Call(f, append([]V(nil), x.f...)...)
 	}
-	return Call(f, append([]V(nil), x.e...)...)
+	fail(108, "list expected", l)
+	return nil
 }
 
 // ProcOf is proc(x, i).
@@ -152,8 +174,8 @@ func ProcOf(x, i V) (V, bool) {
 	if i != nil {
 		n = toInt(i)
 	}
-	if p, ok := procs[s]; ok {
-		return p, true
+	if p, ok := current(s); ok && n != 0 {
+		return p, true // proc(s, 0) is the function, whatever the program declares
 	}
 	if p, ok := operators[opKey{s, n}]; ok {
 		return p, true
@@ -254,8 +276,8 @@ func init() {
 	function("real", 1, m1(Real))
 	function("cset", 1, m1(CsetOf))
 	function("list", 2, v2(ListOf))
-	function("put", -1, v1n(Put))
-	function("push", -1, v1n(Push))
+	function("put", -2, v1n(Put))
+	function("push", -2, v1n(Push))
 	function("get", 1, m1(Get))
 	function("pop", 1, m1(Get))
 	function("pull", 1, m1(Pull))
@@ -275,20 +297,24 @@ func init() {
 	function("reverse", 1, v1(Reverse))
 	function("char", 1, v1(Char))
 	function("ord", 1, v1(Ord))
-	function("find", -1, g1n(Find))
-	function("upto", -1, g1n(Upto))
-	function("many", -1, m1n(Many))
-	function("any", -1, m1n(Any))
-	function("match", -1, m1n(Match))
+	function("find", 4, g1n(Find))
+	function("upto", 4, g1n(Upto))
+	function("many", 4, m1n(Many))
+	function("any", 4, m1n(Any))
+	function("match", 4, m1n(Match))
 	function("tab", 1, g1(TabGen))
 	function("move", 1, g1(MoveGen))
 	function("pos", 1, m1(PosIs))
 	function("sort", 2, v2(Sort))
 	function("abs", 1, v1(Abs))
 	function("copy", 1, v1(Copy))
-	function("bal", -1, func(a []V) iter.Seq[V] { return Bal(a...) })
-	function("entab", -1, v1n(Entab))
-	function("detab", -1, v1n(Detab))
+	function("bal", 6, func(a []V) iter.Seq[V] { return Bal(a...) })
+	function("entab", -2, v1n(Entab))
+	function("detab", -2, v1n(Detab))
+	function("system", 1, v1(System))
+	function("sortf", 2, v2(Sortf))
+	function("serial", 1, m1(Serial))
+	function("collect", 2, v2(Collect))
 	function("proc", 2, m2(ProcOf))
 	function("args", 1, v1(ArgsOf))
 	function("iand", 2, v2(Iand))
@@ -345,6 +371,14 @@ func init() {
 		}
 		return ToBy(a[0], a[1], a[2])
 	})
+	op("[:]", 3, func(a []V) iter.Seq[V] { return Result(Section(a[0], a[1], a[2])) })
+	op("[+:]", 3, func(a []V) iter.Seq[V] { return Result(SectionLen(a[0], a[1], a[2])) })
+	op("[-:]", 3, func(a []V) iter.Seq[V] { return Result(SectionLen(a[0], a[1], Neg(a[2]))) })
+	op("!", 2, func(a []V) iter.Seq[V] { return Apply(a[0], a[1]) })
+	op("@", 2, m2(Transmit))
+	op("@", 1, m1(Activate))
+	op("^", 1, v1(Refresh))
+	op(".", 1, v1(func(x V) V { return x }))
 	op("-", 1, v1(Neg))
 	op("+", 1, v1(Num))
 	op("*", 1, v1(Size))

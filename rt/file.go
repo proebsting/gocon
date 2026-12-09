@@ -5,6 +5,7 @@ import (
 	"io"
 	"iter"
 	"os"
+	"os/exec"
 	"strings"
 )
 
@@ -15,15 +16,15 @@ type File struct {
 	r      *bufio.Reader // nil if it is not open for reading
 	w      *bufio.Writer // nil if it is not open for writing
 	closed bool
-	serial int // files sort in the order in which they were opened
+	cmd    *exec.Cmd // a pipe: the command at its other end
+	end    io.Closer // a pipe: our end of it
 }
 
 // Input, Output and Errout are &input, &output and &errout.
 var (
-	input  = &File{name: "&input", f: os.Stdin, r: bufio.NewReader(os.Stdin), serial: 1}
-	output = &File{name: "&output", f: os.Stdout, w: bufio.NewWriter(os.Stdout), serial: 2}
-	errout = &File{name: "&errout", f: os.Stderr, w: bufio.NewWriterSize(os.Stderr, 0), serial: 3}
-	nfiles = 3
+	input  = &File{name: "&input", f: os.Stdin, r: bufio.NewReader(os.Stdin)}
+	output = &File{name: "&output", f: os.Stdout, w: bufio.NewWriter(os.Stdout)}
+	errout = &File{name: "&errout", f: os.Stderr, w: bufio.NewWriterSize(os.Stderr, 0)}
 
 	Input  V = input
 	Output V = output
@@ -81,9 +82,11 @@ func Open(name, mode V) (V, bool) {
 	if mode != nil {
 		m = toStr(mode)
 	}
-	var read, write, appending, create bool
+	var read, write, appending, create, pipe bool
 	for _, c := range m {
 		switch c {
+		case 'p':
+			pipe = true
 		case 'r':
 			read = true
 		case 'w':
@@ -98,6 +101,9 @@ func Open(name, mode V) (V, bool) {
 		default:
 			fail(209, "invalid second argument to open", mode)
 		}
+	}
+	if pipe {
+		return openPipe(path, write)
 	}
 	flag := os.O_RDONLY
 	switch {
@@ -116,8 +122,7 @@ func Open(name, mode V) (V, bool) {
 	if err != nil {
 		return nil, false
 	}
-	nfiles++
-	f := &File{name: path, f: file, serial: nfiles}
+	f := &File{name: path, f: file}
 	if read || !write {
 		f.r = bufio.NewReader(file)
 	}
@@ -136,8 +141,20 @@ func Close(x V) V {
 			f.w.Flush()
 			delete(files, f)
 		}
-		f.f.Close()
 		f.closed = true
+		if f.cmd != nil {
+			// the result of closing a pipe is the status of its command
+			flushAll() // what was written before the command's own output
+			f.end.Close()
+			if err := f.cmd.Wait(); err != nil {
+				if exit, ok := err.(*exec.ExitError); ok {
+					return exit.ExitCode()
+				}
+				return -1
+			}
+			return 0
+		}
+		f.f.Close()
 	}
 	return f
 }
@@ -197,7 +214,7 @@ func (f *File) lines() iter.Seq[V] {
 // Seek is seek(f, i): the position of f becomes i.
 func Seek(x, i V) (V, bool) {
 	f := toFile(x, nil)
-	if f.closed {
+	if f.closed || f.cmd != nil {
 		return nil, false
 	}
 	pos := 1
@@ -207,13 +224,18 @@ func Seek(x, i V) (V, bool) {
 	if f.w != nil {
 		f.w.Flush()
 	}
-	var err error
-	if pos > 0 {
-		_, err = f.f.Seek(int64(pos-1), io.SeekStart)
-	} else {
-		_, err = f.f.Seek(int64(pos), io.SeekEnd)
+	if pos <= 0 {
+		// from the end, as a position in a string is
+		info, err := f.f.Stat()
+		if err != nil {
+			return nil, false
+		}
+		pos += int(info.Size()) + 1
+		if pos < 1 {
+			return nil, false
+		}
 	}
-	if err != nil {
+	if _, err := f.f.Seek(int64(pos-1), io.SeekStart); err != nil {
 		return nil, false
 	}
 	if f.r != nil {
@@ -225,7 +247,7 @@ func Seek(x, i V) (V, bool) {
 // Where is where(f): the position of f.
 func Where(x V) (V, bool) {
 	f := toFile(x, nil)
-	if f.closed {
+	if f.closed || f.cmd != nil {
 		return nil, false
 	}
 	if f.w != nil {
@@ -305,4 +327,50 @@ func Stop(args ...V) V {
 	flushAll()
 	os.Exit(1)
 	return nil
+}
+
+// System is system(s): the shell runs the command s, and the result is
+// its exit status.
+func System(command V) V {
+	flushAll()
+	cmd := exec.Command("sh", "-c", toStr(command))
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	err := cmd.Run()
+	if err == nil {
+		return 0
+	}
+	if exit, ok := err.(*exec.ExitError); ok {
+		return exit.ExitCode()
+	}
+	return -1
+}
+
+// openPipe is open(command, "p"): a pipe from the command, or to it.
+func openPipe(command string, write bool) (V, bool) {
+	flushAll()
+	cmd := exec.Command("sh", "-c", command)
+	cmd.Stderr = os.Stderr
+	f := &File{name: command, cmd: cmd}
+	if write {
+		cmd.Stdout = os.Stdout
+		in, err := cmd.StdinPipe()
+		if err != nil {
+			return nil, false
+		}
+		f.w, f.end = bufio.NewWriter(in), in
+	} else {
+		cmd.Stdin = os.Stdin
+		out, err := cmd.StdoutPipe()
+		if err != nil {
+			return nil, false
+		}
+		f.r, f.end = bufio.NewReader(out), out
+	}
+	if cmd.Start() != nil {
+		return nil, false
+	}
+	if write {
+		files[f] = true
+	}
+	return f, true
 }
