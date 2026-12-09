@@ -338,4 +338,5 @@ translator in another form, and is under Jcon's licence
 
 Icon is the work of Ralph Griswold and many others at the University of
 Arizona.  Jcon is by Gregg Townsend and Todd Proebsting; its translator
-is here in translated form.
+is here in translated form.  Denise Todd contributed to that translator,
+and Bob Alexander wrote its preprocessor.
