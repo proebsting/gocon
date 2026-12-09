@@ -528,7 +528,9 @@ python3 -m http.server -d web       # or any server of files
 
 The directory `web` is then all there is to it, and can be put wherever
 files are served.  (It cannot be opened as a file, since a page that is
-a file may not start a worker.)
+a file may not start a worker.)  `.github/workflows/pages.yml` builds it
+and puts it on GitHub Pages whenever `main` changes, once Pages is set
+to take its pages from GitHub Actions.
 
 - The program is translated as it is typed, so the problems are always
   those of the text that is there, and Run has only to link and run.  A

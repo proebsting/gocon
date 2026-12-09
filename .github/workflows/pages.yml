@@ -1,0 +1,57 @@
+# Puts the page of web (gocon in the browser) on GitHub Pages.
+#
+# The page needs two files that are not kept in the repository, which
+# web/build makes: gocon as WebAssembly, and the script of the Go
+# distribution that runs it.  This builds them, tries the page's script
+# under Node, and publishes the directory web.
+#
+# It runs when main changes, and when it is asked to (Actions, "Run
+# workflow").  In the repository's settings, Pages must have "GitHub
+# Actions" as its source.
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer one waits for the one under way.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - name: Build gocon for the browser
+        run: web/build
+      - name: Try the page's script
+        run: node web/test/page.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
