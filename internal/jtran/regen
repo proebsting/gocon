@@ -7,9 +7,13 @@
 #  jtran.go there is, or from Jcon's own jcont if $JCONT is set: set it if
 #  jtran.go is wrong or gone, with a jtran.go that has only "package
 #  jtran" and "func Main() {}" in its place.
+#
+#  Jcon's sources are those of ../jcon/tran as they are, or of the
+#  directory $JCON_TRAN: a copy of what Jcon has committed, say, with the
+#  do_ops.icn that Jcon's Makefile makes.
 
 cd "$(dirname "$0")/../.." || exit 1
-T=../jcon/tran
+T=${JCON_TRAN:-../jcon/tran}
 D=$(mktemp -d) || exit 1
 trap 'rm -rf $D' 0
 

@@ -8,6 +8,7 @@ import (
 	"gocon/rt"
 )
 
+var preproc_file = rt.NewRecordType("preproc_file", "name", "lno", "lines", "ifdepth")
 var lex_coordinate = rt.NewRecordType("lex_coordinate", "file", "line", "column")
 var lex_TOK = rt.NewRecordType("lex_TOK", "sym", "str", "coord", "src")
 var a_NoOp = rt.NewRecordType("a_NoOp", "coord", "ir", "semantics", "node_id")
@@ -556,33 +557,23 @@ var lex_SWAP rt.V
 var lex_TILDE rt.V
 var lex_UNION rt.V
 var lex_AUGUNION rt.V
-var lex_RHSARG rt.V
-var lex_BEGGLOB rt.V
-var lex_ENDGLOB rt.V
-var lex_NEWSECT rt.V
 var lex_beginner_set rt.V
 var lex_ender_set rt.V
-var preproc_sym_table rt.V
-var preproc_if_stack rt.V
-var preproc_file_stack rt.V
-var preproc_if_state rt.V
-var preproc_file rt.V
-var preproc_filename rt.V
-var preproc_line rt.V
-var preproc_print_line rt.V
-var preproc_word_chars rt.V
-var preproc_nest_level rt.V
-var preproc_include_name rt.V
-var preproc_include_set rt.V
-var preproc_print_filename rt.V
-var preproc_command rt.V
-var preproc_err_count rt.V
 var preproc_main_filename rt.V
-var lex_newline rt.V
+var preproc_err_count rt.V
+var preproc_defs rt.V
+var preproc_inuse rt.V
+var preproc_files rt.V
+var preproc_cur rt.V
+var preproc_ifdepth rt.V
+var preproc_out rt.V
+var preproc_path rt.V
+var preproc_eof rt.V
 var lex_lineno rt.V
-var lex_coord_pos rt.V
 var lex_filename rt.V
 var lex_quoted_src rt.V
+var lex_getline rt.V
+var lex_plain rt.V
 var front_error_hook rt.V
 var ast_json_file rt.V
 var ast_json_names rt.V
@@ -606,6 +597,7 @@ var json_fixups rt.V
 var parse_tok rt.V
 var parse_tok_rec rt.V
 var parse_nid rt.V
+var parse_note rt.V
 var ir_json_names rt.V
 var json_ir_newer rt.V
 var json_ir_names rt.V
@@ -671,7 +663,7 @@ var u_marks rt.V
 var u_nextlab rt.V
 var u_constants rt.V
 var u_constList rt.V
-var u_realtext rt.V
+var u_varList rt.V
 var u_variables rt.V
 var u_u1 rt.V
 var u_u2 rt.V
@@ -1153,14 +1145,6 @@ func initialize() (rt.V, bool) {
 	lex_UNION = rt.NewRecord(lex_TOK, rt.Str("UNION"), rt.Str("++"))
 	// lex_AUGUNION:= lex_TOK("AUGUNION","++:=")
 	lex_AUGUNION = rt.NewRecord(lex_TOK, rt.Str("AUGUNION"), rt.Str("++:="))
-	// lex_RHSARG:= lex_TOK("RHSARG","$")
-	lex_RHSARG = rt.NewRecord(lex_TOK, rt.Str("RHSARG"), rt.Str("$"))
-	// lex_BEGGLOB:= lex_TOK("BEGGLOB","%$(")
-	lex_BEGGLOB = rt.NewRecord(lex_TOK, rt.Str("BEGGLOB"), rt.Str("%$("))
-	// lex_ENDGLOB:= lex_TOK("ENDGLOB","%$)")
-	lex_ENDGLOB = rt.NewRecord(lex_TOK, rt.Str("ENDGLOB"), rt.Str("%$)"))
-	// lex_NEWSECT:= lex_TOK("NEWSECT","%%")
-	lex_NEWSECT = rt.NewRecord(lex_TOK, rt.Str("NEWSECT"), rt.Str("%%"))
 	// lex_beginner_set := set()
 	lex_beginner_set = rt.SetOf(rt.Null)
 	// lex_ender_set := set()
@@ -1241,8 +1225,6 @@ func initialize() (rt.V, bool) {
 	rt.Insert(lex_beginner_set, lex_BAR, rt.Null)
 	// insert(lex_beginner_set, lex_CARET)
 	rt.Insert(lex_beginner_set, lex_CARET, rt.Null)
-	// insert(lex_beginner_set, lex_AUGCARET)
-	rt.Insert(lex_beginner_set, lex_AUGCARET, rt.Null)
 	// insert(lex_beginner_set, lex_CONCAT)
 	rt.Insert(lex_beginner_set, lex_CONCAT, rt.Null)
 	// insert(lex_beginner_set, lex_AND)
@@ -1301,20 +1283,6 @@ func initialize() (rt.V, bool) {
 	rt.Insert(lex_beginner_set, lex_LBRACK, rt.Null)
 	// insert(lex_ender_set, lex_RBRACK)
 	rt.Insert(lex_ender_set, lex_RBRACK, rt.Null)
-	// insert(lex_beginner_set, lex_RHSARG)
-	rt.Insert(lex_beginner_set, lex_RHSARG, rt.Null)
-	// insert(lex_beginner_set, lex_BEGGLOB)
-	rt.Insert(lex_beginner_set, lex_BEGGLOB, rt.Null)
-	// insert(lex_ender_set, lex_ENDGLOB)
-	rt.Insert(lex_ender_set, lex_ENDGLOB, rt.Null)
-	// insert(lex_beginner_set, lex_BEGGLOB)
-	rt.Insert(lex_beginner_set, lex_BEGGLOB, rt.Null)
-	// insert(lex_ender_set, lex_ENDGLOB)
-	rt.Insert(lex_ender_set, lex_ENDGLOB, rt.Null)
-	// insert(lex_beginner_set, lex_NEWSECT)
-	rt.Insert(lex_beginner_set, lex_NEWSECT, rt.Null)
-	// insert(lex_ender_set, lex_NEWSECT)
-	rt.Insert(lex_ender_set, lex_NEWSECT, rt.Null)
 	return rt.Null, false
 }
 
@@ -1565,6 +1533,11 @@ func do_ops() (rt.V, bool) {
 		// { return lex_RBRACE }
 		return rt.Ref(&lex_RBRACE), true
 	}
+	// if ="$<" then { # $<
+	if _, ok := rt.TabMatch(rt.Str("$<")); ok {
+		// { return lex_LBRACK }
+		return rt.Ref(&lex_LBRACK), true
+	}
 	// if ="*" then { # *
 	if _, ok := rt.TabMatch(rt.Str("*")); ok {
 		// if ="*" then { # **
@@ -1620,35 +1593,10 @@ func do_ops() (rt.V, bool) {
 			return rt.Ref(&lex_COLON), true
 		}
 	}
-	// if ="$" then { # $
-	if _, ok := rt.TabMatch(rt.Str("$")); ok {
-		// if =">" then { # $>
-		if _, ok := rt.TabMatch(rt.Str(">")); ok {
-			// { return lex_RBRACK }
-			return rt.Ref(&lex_RBRACK), true
-		}
-		// if ="(" then { # $(
-		if _, ok := rt.TabMatch(rt.Str("(")); ok {
-			// { return lex_LBRACE }
-			return rt.Ref(&lex_LBRACE), true
-		}
-		// if ="<" then { # $<
-		if _, ok := rt.TabMatch(rt.Str("<")); ok {
-			// { return lex_LBRACK }
-			return rt.Ref(&lex_LBRACK), true
-		}
-		// if =")" then { # $)
-		ok12 := false
-		if _, ok := rt.TabMatch(rt.Str(")")); ok {
-			ok12 = true
-		}
-		if ok12 {
-			// { return lex_RBRACE }
-			return rt.Ref(&lex_RBRACE), true
-		} else {
-			// else { return lex_RHSARG }
-			return rt.Ref(&lex_RHSARG), true
-		}
+	// if ="$)" then { # $)
+	if _, ok := rt.TabMatch(rt.Str("$)")); ok {
+		// { return lex_RBRACE }
+		return rt.Ref(&lex_RBRACE), true
 	}
 	// if ="!" then { # !
 	if _, ok := rt.TabMatch(rt.Str("!")); ok {
@@ -1665,11 +1613,11 @@ func do_ops() (rt.V, bool) {
 		// if ="=" then { # >=
 		if _, ok := rt.TabMatch(rt.Str("=")); ok {
 			// if =":=" then { # >=:=
-			ok13 := false
+			ok12 := false
 			if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-				ok13 = true
+				ok12 = true
 			}
-			if ok13 {
+			if ok12 {
 				// { return lex_AUGNMGE }
 				return rt.Ref(&lex_AUGNMGE), true
 			} else {
@@ -1682,11 +1630,11 @@ func do_ops() (rt.V, bool) {
 			// if ="=" then { # >>=
 			if _, ok := rt.TabMatch(rt.Str("=")); ok {
 				// if =":=" then { # >>=:=
-				ok14 := false
+				ok13 := false
 				if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-					ok14 = true
+					ok13 = true
 				}
-				if ok14 {
+				if ok13 {
 					// { return lex_AUGSGE }
 					return rt.Ref(&lex_AUGSGE), true
 				} else {
@@ -1695,11 +1643,11 @@ func do_ops() (rt.V, bool) {
 				}
 			}
 			// if =":=" then { # >>:=
-			ok15 := false
+			ok14 := false
 			if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-				ok15 = true
+				ok14 = true
 			}
-			if ok15 {
+			if ok14 {
 				// { return lex_AUGSGT }
 				return rt.Ref(&lex_AUGSGT), true
 			} else {
@@ -1708,11 +1656,11 @@ func do_ops() (rt.V, bool) {
 			}
 		}
 		// if =":=" then { # >:=
-		ok16 := false
+		ok15 := false
 		if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-			ok16 = true
+			ok15 = true
 		}
-		if ok16 {
+		if ok15 {
 			// { return lex_AUGNMGT }
 			return rt.Ref(&lex_AUGNMGT), true
 		} else {
@@ -1723,11 +1671,11 @@ func do_ops() (rt.V, bool) {
 	// if ="^" then { # ^
 	if _, ok := rt.TabMatch(rt.Str("^")); ok {
 		// if =":=" then { # ^:=
-		ok17 := false
+		ok16 := false
 		if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-			ok17 = true
+			ok16 = true
 		}
-		if ok17 {
+		if ok16 {
 			// { return lex_AUGCARET }
 			return rt.Ref(&lex_AUGCARET), true
 		} else {
@@ -1738,21 +1686,21 @@ func do_ops() (rt.V, bool) {
 	// if ="~" then { # ~
 	if _, ok := rt.TabMatch(rt.Str("~")); ok {
 		// if ="=" then { # ~=
-		ok18 := false
+		ok17 := false
 		if _, ok := rt.TabMatch(rt.Str("=")); ok {
-			ok18 = true
+			ok17 = true
 		}
-		if ok18 {
+		if ok17 {
 			// if ="=" then { # ~==
 			if _, ok := rt.TabMatch(rt.Str("=")); ok {
 				// if ="=" then { # ~===
 				if _, ok := rt.TabMatch(rt.Str("=")); ok {
 					// if =":=" then { # ~===:=
-					ok19 := false
+					ok18 := false
 					if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-						ok19 = true
+						ok18 = true
 					}
-					if ok19 {
+					if ok18 {
 						// { return lex_AUGNEQUIV }
 						return rt.Ref(&lex_AUGNEQUIV), true
 					} else {
@@ -1761,11 +1709,11 @@ func do_ops() (rt.V, bool) {
 					}
 				}
 				// if =":=" then { # ~==:=
-				ok20 := false
+				ok19 := false
 				if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-					ok20 = true
+					ok19 = true
 				}
-				if ok20 {
+				if ok19 {
 					// { return lex_AUGSNE }
 					return rt.Ref(&lex_AUGSNE), true
 				} else {
@@ -1774,11 +1722,11 @@ func do_ops() (rt.V, bool) {
 				}
 			}
 			// if =":=" then { # ~=:=
-			ok21 := false
+			ok20 := false
 			if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-				ok21 = true
+				ok20 = true
 			}
-			if ok21 {
+			if ok20 {
 				// { return lex_AUGNMNE }
 				return rt.Ref(&lex_AUGNMNE), true
 			} else {
@@ -1795,11 +1743,11 @@ func do_ops() (rt.V, bool) {
 		// if =":" then { # +:
 		if _, ok := rt.TabMatch(rt.Str(":")); ok {
 			// if ="=" then { # +:=
-			ok22 := false
+			ok21 := false
 			if _, ok := rt.TabMatch(rt.Str("=")); ok {
-				ok22 = true
+				ok21 = true
 			}
-			if ok22 {
+			if ok21 {
 				// { return lex_AUGPLUS }
 				return rt.Ref(&lex_AUGPLUS), true
 			} else {
@@ -1808,17 +1756,17 @@ func do_ops() (rt.V, bool) {
 			}
 		}
 		// if ="+" then { # ++
-		ok23 := false
+		ok22 := false
 		if _, ok := rt.TabMatch(rt.Str("+")); ok {
-			ok23 = true
+			ok22 = true
 		}
-		if ok23 {
+		if ok22 {
 			// if =":=" then { # ++:=
-			ok24 := false
+			ok23 := false
 			if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-				ok24 = true
+				ok23 = true
 			}
-			if ok24 {
+			if ok23 {
 				// { return lex_AUGUNION }
 				return rt.Ref(&lex_AUGUNION), true
 			} else {
@@ -1852,39 +1800,14 @@ func do_ops() (rt.V, bool) {
 	}
 	// if ="%" then { # %
 	if _, ok := rt.TabMatch(rt.Str("%")); ok {
-		// if ="}" then { # %}
-		if _, ok := rt.TabMatch(rt.Str("}")); ok {
-			// { return lex_ENDGLOB }
-			return rt.Ref(&lex_ENDGLOB), true
-		}
-		// if ="$)" then { # %$)
-		if _, ok := rt.TabMatch(rt.Str("$)")); ok {
-			// { return lex_ENDGLOB }
-			return rt.Ref(&lex_ENDGLOB), true
-		}
-		// if ="{" then { # %{
-		if _, ok := rt.TabMatch(rt.Str("{")); ok {
-			// { return lex_BEGGLOB }
-			return rt.Ref(&lex_BEGGLOB), true
-		}
-		// if ="%" then { # %%
-		if _, ok := rt.TabMatch(rt.Str("%")); ok {
-			// { return lex_NEWSECT }
-			return rt.Ref(&lex_NEWSECT), true
-		}
 		// if =":=" then { # %:=
+		ok24 := false
 		if _, ok := rt.TabMatch(rt.Str(":=")); ok {
+			ok24 = true
+		}
+		if ok24 {
 			// { return lex_AUGMOD }
 			return rt.Ref(&lex_AUGMOD), true
-		}
-		// if ="$(" then { # %$(
-		ok25 := false
-		if _, ok := rt.TabMatch(rt.Str("$(")); ok {
-			ok25 = true
-		}
-		if ok25 {
-			// { return lex_BEGGLOB }
-			return rt.Ref(&lex_BEGGLOB), true
 		} else {
 			// else { return lex_MOD }
 			return rt.Ref(&lex_MOD), true
@@ -1893,11 +1816,11 @@ func do_ops() (rt.V, bool) {
 	// if ="/" then { # /
 	if _, ok := rt.TabMatch(rt.Str("/")); ok {
 		// if =":=" then { # /:=
-		ok26 := false
+		ok25 := false
 		if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-			ok26 = true
+			ok25 = true
 		}
-		if ok26 {
+		if ok25 {
 			// { return lex_AUGSLASH }
 			return rt.Ref(&lex_AUGSLASH), true
 		} else {
@@ -1908,17 +1831,22 @@ func do_ops() (rt.V, bool) {
 	// if ="?" then { # ?
 	if _, ok := rt.TabMatch(rt.Str("?")); ok {
 		// if =":=" then { # ?:=
-		ok27 := false
+		ok26 := false
 		if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-			ok27 = true
+			ok26 = true
 		}
-		if ok27 {
+		if ok26 {
 			// { return lex_AUGQMARK }
 			return rt.Ref(&lex_AUGQMARK), true
 		} else {
 			// else { return lex_QMARK }
 			return rt.Ref(&lex_QMARK), true
 		}
+	}
+	// if ="$>" then { # $>
+	if _, ok := rt.TabMatch(rt.Str("$>")); ok {
+		// { return lex_RBRACK }
+		return rt.Ref(&lex_RBRACK), true
 	}
 	// if ="," then { # ,
 	if _, ok := rt.TabMatch(rt.Str(",")); ok {
@@ -1930,11 +1858,11 @@ func do_ops() (rt.V, bool) {
 		// if ="-" then { # <-
 		if _, ok := rt.TabMatch(rt.Str("-")); ok {
 			// if =">" then { # <->
-			ok28 := false
+			ok27 := false
 			if _, ok := rt.TabMatch(rt.Str(">")); ok {
-				ok28 = true
+				ok27 = true
 			}
-			if ok28 {
+			if ok27 {
 				// { return lex_REVSWAP }
 				return rt.Ref(&lex_REVSWAP), true
 			} else {
@@ -1945,11 +1873,11 @@ func do_ops() (rt.V, bool) {
 		// if ="=" then { # <=
 		if _, ok := rt.TabMatch(rt.Str("=")); ok {
 			// if =":=" then { # <=:=
-			ok29 := false
+			ok28 := false
 			if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-				ok29 = true
+				ok28 = true
 			}
-			if ok29 {
+			if ok28 {
 				// { return lex_AUGNMLE }
 				return rt.Ref(&lex_AUGNMLE), true
 			} else {
@@ -1962,11 +1890,11 @@ func do_ops() (rt.V, bool) {
 			// if ="=" then { # <<=
 			if _, ok := rt.TabMatch(rt.Str("=")); ok {
 				// if =":=" then { # <<=:=
-				ok30 := false
+				ok29 := false
 				if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-					ok30 = true
+					ok29 = true
 				}
-				if ok30 {
+				if ok29 {
 					// { return lex_AUGSLE }
 					return rt.Ref(&lex_AUGSLE), true
 				} else {
@@ -1975,11 +1903,11 @@ func do_ops() (rt.V, bool) {
 				}
 			}
 			// if =":=" then { # <<:=
-			ok31 := false
+			ok30 := false
 			if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-				ok31 = true
+				ok30 = true
 			}
-			if ok31 {
+			if ok30 {
 				// { return lex_AUGSLT }
 				return rt.Ref(&lex_AUGSLT), true
 			} else {
@@ -1988,11 +1916,11 @@ func do_ops() (rt.V, bool) {
 			}
 		}
 		// if =":=" then { # <:=
-		ok32 := false
+		ok31 := false
 		if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-			ok32 = true
+			ok31 = true
 		}
-		if ok32 {
+		if ok31 {
 			// { return lex_AUGNMLT }
 			return rt.Ref(&lex_AUGNMLT), true
 		} else {
@@ -2008,19 +1936,19 @@ func do_ops() (rt.V, bool) {
 	// if ="|" then { # |
 	if _, ok := rt.TabMatch(rt.Str("|")); ok {
 		// if ="|" then { # ||
-		ok33 := false
+		ok32 := false
 		if _, ok := rt.TabMatch(rt.Str("|")); ok {
-			ok33 = true
+			ok32 = true
 		}
-		if ok33 {
+		if ok32 {
 			// if ="|" then { # |||
 			if _, ok := rt.TabMatch(rt.Str("|")); ok {
 				// if =":=" then { # |||:=
-				ok34 := false
+				ok33 := false
 				if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-					ok34 = true
+					ok33 = true
 				}
-				if ok34 {
+				if ok33 {
 					// { return lex_AUGLCONCAT }
 					return rt.Ref(&lex_AUGLCONCAT), true
 				} else {
@@ -2029,11 +1957,11 @@ func do_ops() (rt.V, bool) {
 				}
 			}
 			// if =":=" then { # ||:=
-			ok35 := false
+			ok34 := false
 			if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-				ok35 = true
+				ok34 = true
 			}
-			if ok35 {
+			if ok34 {
 				// { return lex_AUGCONCAT }
 				return rt.Ref(&lex_AUGCONCAT), true
 			} else {
@@ -2050,14 +1978,19 @@ func do_ops() (rt.V, bool) {
 		// { return lex_RPAREN }
 		return rt.Ref(&lex_RPAREN), true
 	}
+	// if ="$(" then { # $(
+	if _, ok := rt.TabMatch(rt.Str("$(")); ok {
+		// { return lex_LBRACE }
+		return rt.Ref(&lex_LBRACE), true
+	}
 	// if ="&" then { # &
 	if _, ok := rt.TabMatch(rt.Str("&")); ok {
 		// if =":=" then { # &:=
-		ok36 := false
+		ok35 := false
 		if _, ok := rt.TabMatch(rt.Str(":=")); ok {
-			ok36 = true
+			ok35 = true
 		}
-		if ok36 {
+		if ok35 {
 			// { return lex_AUGAND }
 			return rt.Ref(&lex_AUGAND), true
 		} else {
@@ -2114,997 +2047,397 @@ func predefs() (rt.V, bool) {
 	return t, true
 }
 
-// procedure preproc(dummy, args)
-func preproc(dummy, args rt.V) iter.Seq[rt.V] {
-	return func(yield func(rt.V) bool) {
-		// suspend preprocessor(args[1], predefs())
-		if t1, ok := rt.IndexVar(&args, rt.Int(1)); ok {
-			if t2, ok := predefs(); ok {
-				for t3 := range preprocessor(rt.Deref(t1), t2) {
-					if !yield(t3) {
-						return
-					}
+// procedure predefs_icon()
+func predefs_icon() (rt.V, bool) {
+	var t, names, f rt.V
+	// names := table()
+	names = rt.TableOf(rt.Null)
+	// names["UNIX"] := "_UNIX"
+	if t1, ok := rt.IndexVar(&names, rt.Str("UNIX")); ok {
+		rt.Assign(t1, rt.Str("_UNIX"))
+	}
+	// names["Macintosh"] := "_MACINTOSH"
+	if t2, ok := rt.IndexVar(&names, rt.Str("Macintosh")); ok {
+		rt.Assign(t2, rt.Str("_MACINTOSH"))
+	}
+	// names["Haiku"] := "_HAIKU"
+	if t3, ok := rt.IndexVar(&names, rt.Str("Haiku")); ok {
+		rt.Assign(t3, rt.Str("_HAIKU"))
+	}
+	// names["MS Windows"] := "_MS_WINDOWS"
+	if t4, ok := rt.IndexVar(&names, rt.Str("MS Windows")); ok {
+		rt.Assign(t4, rt.Str("_MS_WINDOWS"))
+	}
+	// names["Cygwin"] := "_CYGWIN"
+	if t5, ok := rt.IndexVar(&names, rt.Str("Cygwin")); ok {
+		rt.Assign(t5, rt.Str("_CYGWIN"))
+	}
+	// names["ASCII"] := "_ASCII"
+	if t6, ok := rt.IndexVar(&names, rt.Str("ASCII")); ok {
+		rt.Assign(t6, rt.Str("_ASCII"))
+	}
+	// names["co-expressions"] := "_CO_EXPRESSIONS"
+	if t7, ok := rt.IndexVar(&names, rt.Str("co-expressions")); ok {
+		rt.Assign(t7, rt.Str("_CO_EXPRESSIONS"))
+	}
+	// names["dynamic loading"] := "_DYNAMIC_LOADING"
+	if t8, ok := rt.IndexVar(&names, rt.Str("dynamic loading")); ok {
+		rt.Assign(t8, rt.Str("_DYNAMIC_LOADING"))
+	}
+	// names["external values"] := "_EXTERNAL_VALUES"
+	if t9, ok := rt.IndexVar(&names, rt.Str("external values")); ok {
+		rt.Assign(t9, rt.Str("_EXTERNAL_VALUES"))
+	}
+	// names["keyboard functions"] := "_KEYBOARD_FUNCTIONS"
+	if t10, ok := rt.IndexVar(&names, rt.Str("keyboard functions")); ok {
+		rt.Assign(t10, rt.Str("_KEYBOARD_FUNCTIONS"))
+	}
+	// names["large integers"] := "_LARGE_INTEGERS"
+	if t11, ok := rt.IndexVar(&names, rt.Str("large integers")); ok {
+		rt.Assign(t11, rt.Str("_LARGE_INTEGERS"))
+	}
+	// names["pipes"] := "_PIPES"
+	if t12, ok := rt.IndexVar(&names, rt.Str("pipes")); ok {
+		rt.Assign(t12, rt.Str("_PIPES"))
+	}
+	// names["system function"] := "_SYSTEM_FUNCTION"
+	if t13, ok := rt.IndexVar(&names, rt.Str("system function")); ok {
+		rt.Assign(t13, rt.Str("_SYSTEM_FUNCTION"))
+	}
+	// names["graphics"] := "_GRAPHICS"
+	if t14, ok := rt.IndexVar(&names, rt.Str("graphics")); ok {
+		rt.Assign(t14, rt.Str("_GRAPHICS"))
+	}
+	// names["X Windows"] := "_X_WINDOW_SYSTEM"
+	if t15, ok := rt.IndexVar(&names, rt.Str("X Windows")); ok {
+		rt.Assign(t15, rt.Str("_X_WINDOW_SYSTEM"))
+	}
+	// t := table()
+	t = rt.TableOf(rt.Null)
+	// t["_V9"] := "1"
+	if t16, ok := rt.IndexVar(&t, rt.Str("_V9")); ok {
+		rt.Assign(t16, rt.Str("1"))
+	}
+	// every f := &features do
+	for f = range rt.Features() {
+		// t[\names[f]] := "1"
+		if t17, ok := rt.Index(names, f); ok {
+			if !t17.IsNull() {
+				if t18, ok := rt.IndexVar(&t, t17); ok {
+					rt.Assign(t18, rt.Str("1"))
 				}
 			}
 		}
 	}
+	// return t
+	return t, true
 }
 
-var preprocessor_nonpunctuation rt.V // static nonpunctuation
-var preprocessor_started bool        // the initial clause has been entered
-// procedure preprocessor(fname, predefined_syms)
-func preprocessor(fname, predefined_syms rt.V) iter.Seq[rt.V] {
+// procedure preproc(dummy, args)
+func preproc(dummy, args rt.V) iter.Seq[rt.V] {
 	return func(yield func(rt.V) bool) {
-		var line, result rt.V
-		_ = result // never read
-		if !preprocessor_started {
-			preprocessor_started = true
-			// initial {
-			// nonpunctuation := &letters ++ &digits ++ ' \t\f\r'
-			preprocessor_nonpunctuation = rt.Union(rt.Union(rt.Letters, rt.Digits), rt.NewCset("\t\f\r "))
-		}
-		// preproc_new(fname,predefined_syms)
-		preproc_new(fname, predefined_syms)
-		// while line := preproc_read() do line ? {
-		for {
+		// suspend preprocessor(args[1],
+		if t1, ok := rt.IndexVar(&args, rt.Int(1)); ok {
+			var t2 rt.V
 			ok1 := false
-			if t1, ok := preproc_read(); ok {
-				line = t1
-				ok1 = true
-			}
-			if !ok1 {
-				break
-			}
-			scan1 := rt.Scan(line)
-			// if match("#line") then {
-			if _, ok := rt.Match(rt.Str("#line")); ok {
-				// next
-				scan1.End()
-				continue
-			}
-			// preproc_space()
-			for range preproc_space() {
-				break
-			}
 			ok2 := false
-			for range rt.TabMatchGen(rt.Str("$")) {
-				if _, ok := rt.Any(preprocessor_nonpunctuation); ok {
+			for t3 := range rt.Bang(args) {
+				if rt.SEq(t3, rt.Str("-icon")) {
 					ok2 = true
 					break
 				}
 			}
 			if ok2 {
-				// if ="$" & any(nonpunctuation) then {
-				// suspend preproc_scan_directive()
-				if t2, ok := preproc_scan_directive(); ok {
-					scan1.Swap()
-					if !yield(t2) {
+				if t4, ok := predefs_icon(); ok {
+					t2 = t4
+					ok1 = true
+				}
+			} else if t5, ok := predefs(); ok {
+				t2 = t5
+				ok1 = true
+			}
+			if ok1 {
+				for t6 := range preprocessor(rt.Deref(t1), t2) {
+					if !yield(t6) {
 						return
 					}
-					scan1.Swap()
-				}
-			} else {
-				// } else {
-				// &pos := 1
-				if rt.SetPos(rt.Int(1)) {
-				}
-				// suspend preproc_scan_text()
-				for t3 := range preproc_scan_text(rt.Null) {
-					scan1.Swap()
-					if !yield(t3) {
-						return
-					}
-					scan1.Swap()
 				}
 			}
-			scan1.End()
 		}
-		// preproc_line +:= 1
-		preproc_line = rt.Add(preproc_line, rt.Int(1))
-		// suspend preproc_sync_lines()
-		for t4 := range preproc_sync_lines() {
-			if !yield(t4) {
+	}
+}
+
+// procedure preprocessor(fname, predefined_syms)
+func preprocessor(fname, predefined_syms rt.V) iter.Seq[rt.V] {
+	return func(yield func(rt.V) bool) {
+		var line, held, out rt.V
+		// preproc_main_filename := fname
+		preproc_main_filename = fname
+		// preproc_err_count := 0
+		preproc_err_count = rt.Int(0)
+		// preproc_defs := \predefined_syms | table()
+		var t1 rt.V
+		ok1 := false
+		if !predefined_syms.IsNull() {
+			t1 = predefined_syms
+			ok1 = true
+		}
+		if !ok1 {
+			t1 = rt.TableOf(rt.Null)
+		}
+		preproc_defs = t1
+		// preproc_inuse := set()
+		preproc_inuse = rt.SetOf(rt.Null)
+		// preproc_files := []
+		preproc_files = rt.NewList()
+		// preproc_ifdepth := 0
+		preproc_ifdepth = rt.Int(0)
+		// preproc_path := preproc_compute_path(fname)
+		if t2, ok := preproc_compute_path(fname); ok {
+			preproc_path = t2
+		}
+		// preproc_out := []
+		preproc_out = rt.NewList()
+		// preproc_eof := &null
+		preproc_eof = rt.Null
+		// preproc_open(fname) | stop("ERROR:  Could not open file ", image(fname))
+		ok2 := false
+		if _, ok := preproc_open(fname); ok {
+			ok2 = true
+		}
+		if !ok2 {
+			rt.Stop(rt.Str("ERROR:  Could not open file "), rt.ImageOf(fname))
+		}
+		// held := ""			# text of a line cut short by a NUL character
+		held = rt.Str("")
+		// repeat {
+		for {
+			// while out := get(preproc_out) do
+			for {
+				ok3 := false
+				if t3, ok := rt.Get(preproc_out); ok {
+					out = t3
+					ok3 = true
+				}
+				if !ok3 {
+					break
+				}
+				// suspend out
+				if !yield(out) {
+					return
+				}
+			}
+			// if \preproc_eof then
+			if !preproc_eof.IsNull() {
+				// break
+				break
+			}
+			// if line := get(preproc_cur.lines) then {
+			ok4 := false
+			if t4, ok := rt.Get(rt.Field(preproc_cur, "lines")); ok {
+				line = t4
+				ok4 = true
+			}
+			if ok4 {
+				// preproc_cur.lno +:= 1
+				t5 := rt.FieldVar(preproc_cur, "lno")
+				rt.Assign(t5, rt.Add(rt.Deref(t5), rt.Int(1)))
+				// line ? {
+				scan1 := rt.Scan(line)
+				// tab(many(' \t\n\v\f\r'))
+				if t6, ok := rt.Many(rt.NewCset("\t\n\v\f\r ")); ok {
+					rt.Tab(t6)
+				}
+				ok5 := false
+				ok6 := false
+				for range rt.TabMatchGen(rt.Str("$")) {
+					ok7 := false
+					if t7, ok := preproc_punct(); ok {
+						if _, ok := rt.Any(rt.Compl(rt.Deref(t7))); ok {
+							ok7 = true
+						}
+					}
+					if !ok7 {
+						if _, ok := rt.Match(rt.Str(" ")); ok {
+							ok7 = true
+						}
+					}
+					if !ok7 {
+						if _, ok := rt.PosIs(rt.Int(0)); ok {
+							ok7 = true
+						}
+					}
+					if ok7 {
+						ok6 = true
+						break
+					}
+				}
+				if ok6 {
+					for t8 := range rt.TabGen(rt.Int(0)) {
+						if _, ok := preproc_directive(t8, rt.Null); ok {
+							ok5 = true
+							break
+						}
+					}
+				} else {
+					ok8 := false
+					ok9 := false
+					if rt.SetPos(rt.Int(1)) {
+						if _, ok := rt.Match(rt.Str("#line ")); ok {
+							ok9 = true
+						}
+					}
+					if ok9 {
+						if t9, ok := rt.Section(line, rt.Int(2), rt.Int(0)); ok {
+							if _, ok := preproc_directive(t9, rt.Int(1)); ok {
+								ok8 = true
+							}
+						}
+					} else {
+						ok10 := false
+						ok11 := false
+						if rt.SetPos(rt.Int(1)) {
+							for t10 := range rt.Upto(rt.NewCset("\x00")) {
+								if t11, ok := rt.Tab(t10); ok {
+									out = t11
+									ok11 = true
+									break
+								}
+							}
+						}
+						if ok11 {
+							if t12, ok := preproc_expand(out, rt.Int(1)); ok {
+								held = rt.Cat(held, t12)
+								ok10 = true
+							}
+						} else {
+							// held ||:= preproc_expand(line, 1)
+							if t13, ok := preproc_expand(line, rt.Int(1)); ok {
+								held = rt.Cat(held, t13)
+							}
+							// if /preproc_eof | *held > 0 then
+							if preproc_eof.IsNull() || rt.Gt(rt.Size(held), rt.Int(0)) {
+								// put(preproc_out, held)
+								rt.Put(preproc_out, held)
+							}
+							held = rt.Str("")
+							ok10 = true
+						}
+						if ok10 {
+							ok8 = true
+						}
+					}
+					if ok8 {
+						ok5 = true
+					}
+				}
+				if ok5 {
+				}
+				scan1.End()
+			} else {
+				// } else {
+				// if preproc_cur.ifdepth ~= preproc_ifdepth then {
+				if rt.Ne(rt.Field(preproc_cur, "ifdepth"), preproc_ifdepth) {
+					// preproc_error("unterminated $if")
+					preproc_error(rt.Str("unterminated $if"), rt.Null)
+					// preproc_ifdepth := preproc_cur.ifdepth
+					preproc_ifdepth = rt.Field(preproc_cur, "ifdepth")
+				}
+				// pop(preproc_files)
+				rt.Get(preproc_files)
+				// if preproc_cur := preproc_files[1] then
+				ok12 := false
+				if t14, ok := rt.Index(preproc_files, rt.Int(1)); ok {
+					preproc_cur = t14
+					ok12 = true
+				}
+				if ok12 {
+					// preproc_pushline()
+					preproc_pushline()
+				} else {
+					// break
+					break
+				}
+			}
+		}
+		// if *held > 0 then
+		if rt.Gt(rt.Size(held), rt.Int(0)) {
+			// suspend held
+			if !yield(held) {
 				return
 			}
 		}
-		// close(preproc_file)
-		rt.Close(preproc_file)
-		// close(preproc_file)
-		rt.Close(preproc_file)
-		// preproc_done()
-		preproc_done()
-		// if preproc_err_count > 0 then {
+		// if preproc_err_count > 0 then
 		if rt.Gt(preproc_err_count, rt.Int(0)) {
-			// stop()      # force error exit (abruptly)
+			// stop()			# force error exit (abruptly)
 			rt.Stop()
 		}
 	}
 }
 
-// procedure preproc_new(fname, predefined_syms)
-func preproc_new(fname, predefined_syms rt.V) (rt.V, bool) {
-	// preproc_file := open(fname) |
-	var t1 rt.V
+var preproc_punct_punct rt.V   // static punct
+var preproc_punct_started bool // the initial clause has been entered
+// procedure preproc_punct()
+func preproc_punct() (rt.V, bool) {
+	if !preproc_punct_started {
+		preproc_punct_started = true
+		// initial punct := &ascii[34:128] -- &letters -- &digits
+		if t1, ok := rt.Section(rt.Ascii, rt.Int(34), rt.Int(128)); ok {
+			preproc_punct_punct = rt.Diff(rt.Diff(t1, rt.Letters), rt.Digits)
+		}
+	}
+	// return punct
+	return rt.Ref(&preproc_punct_punct), true
+}
+
+// procedure preproc_open(fname)
+func preproc_open(fname rt.V) (rt.V, bool) {
+	var f, text, lines rt.V
+	// if fname == (!preproc_files).name then {
+	for t1 := range rt.Bang(preproc_files) {
+		if rt.SEq(fname, rt.Field(t1, "name")) {
+			// preproc_error("circular include", fname)
+			preproc_error(rt.Str("circular include"), fname)
+			// return
+			return rt.Null, true
+		}
+	}
+	// f := open(fname, "ru") | fail
+	var t2 rt.V
 	ok1 := false
-	if t2, ok := rt.Open(fname, rt.Null); ok {
-		t1 = t2
+	if t3, ok := rt.Open(fname, rt.Str("ru")); ok {
+		t2 = t3
 		ok1 = true
 	}
 	if !ok1 {
-		t1 = rt.Stop(rt.Str("ERROR:  Could not open file "), rt.ImageOf(fname))
-	}
-	preproc_file = t1
-	// preproc_sym_table := \predefined_syms |table()
-	var t3 rt.V
-	ok2 := false
-	if !predefined_syms.IsNull() {
-		t3 = predefined_syms
-		ok2 = true
-	}
-	if !ok2 {
-		t3 = rt.TableOf(rt.Null)
-	}
-	preproc_sym_table = t3
-	// preproc_if_stack := []
-	preproc_if_stack = rt.NewList()
-	// preproc_file_stack := []
-	preproc_file_stack = rt.NewList()
-	// preproc_include_set := set([fname])
-	preproc_include_set = rt.SetOf(rt.NewList(fname))
-	// preproc_if_state := &null
-	preproc_if_state = rt.Null
-	// preproc_word_chars := &letters ++ &digits ++ '_'
-	preproc_word_chars = rt.Union(rt.Union(rt.Letters, rt.Digits), rt.NewCset("_"))
-	// preproc_filename := preproc_include_name := preproc_main_filename := fname
-	preproc_main_filename = fname
-	preproc_include_name = preproc_main_filename
-	preproc_filename = preproc_include_name
-	// preproc_line := preproc_print_line := 0
-	preproc_print_line = rt.Int(0)
-	preproc_line = preproc_print_line
-	// preproc_print_filename := &null
-	preproc_print_filename = rt.Null
-	// preproc_nest_level := 0
-	preproc_nest_level = rt.Int(0)
-	// preproc_err_count := 0
-	preproc_err_count = rt.Int(0)
-	// return
-	return rt.Null, true
-}
-
-// procedure preproc_done()
-func preproc_done() (rt.V, bool) {
-	// preproc_sym_table := preproc_if_stack := preproc_file_stack :=
-	preproc_include_set = rt.Null
-	preproc_file = preproc_include_set
-	preproc_print_filename = preproc_file
-	preproc_filename = preproc_print_filename
-	preproc_file_stack = preproc_filename
-	preproc_if_stack = preproc_file_stack
-	preproc_sym_table = preproc_if_stack
-	// return
-	return rt.Null, true
-}
-
-// procedure preproc_scan_directive()
-func preproc_scan_directive() (rt.V, bool) {
-	var sym, value, new_file, new_filename, new_line, path_list, old rt.V
-	// preproc_space()
-	for range preproc_space() {
-		break
-	}
-	// preproc_command := preproc_word()
-	for preproc_command = range preproc_word() {
-		break
-	}
-	// if \preproc_if_state then {
-	if !preproc_if_state.IsNull() {
-		// if match("if",preproc_command) then {
-		if _, ok := rt.Match(rt.Str("if"), preproc_command); ok {
-			// preproc_command := "$if"
-			preproc_command = rt.Str("$if")
-		}
-	}
-	// preproc_space()
-	for range preproc_space() {
-		break
-	}
-	// case preproc_command of {
-	switch {
-	case rt.Same(preproc_command, rt.Str("define")):
-		// "define": {
-		// if /preproc_if_state then {
-		if preproc_if_state.IsNull() {
-			// if sym := preproc_word() &
-			ok1 := false
-			for sym = range preproc_word() {
-				if t1, ok := preproc_scan_define_value(); ok {
-					value = t1
-					ok1 = true
-					break
-				}
-			}
-			if ok1 {
-				// value := preproc_scan_define_value() then {
-				// if \(old := preproc_sym_table[sym]) ~=== value then {
-				ok2 := false
-				if t2, ok := rt.Index(preproc_sym_table, sym); ok {
-					old = t2
-					if !old.IsNull() {
-						if rt.Differ(old, value) {
-							ok2 = true
-						}
-					}
-				}
-				if ok2 {
-					// preproc_error("redefinition of " || sym || " = " ||
-					preproc_error(rt.Cat(rt.Cat(rt.Cat(rt.Str("redefinition of "), sym), rt.Str(" = ")), old))
-				} else {
-					// } else {
-					// preproc_sym_table[sym] := value
-					if t3, ok := rt.IndexVar(&preproc_sym_table, sym); ok {
-						rt.Assign(t3, value)
-					}
-				}
-			} else {
-				// } else {
-				// preproc_error()
-				preproc_error(rt.Null)
-			}
-		}
-	case rt.Same(preproc_command, rt.Str("undef")):
-		// "undef": {
-		// if /preproc_if_state then {
-		if preproc_if_state.IsNull() {
-			// if sym := preproc_word() &
-			ok3 := false
-			for sym = range preproc_word() {
-				if _, ok := preproc_at_end(); ok {
-					ok3 = true
-					break
-				}
-			}
-			if ok3 {
-				// preproc_at_end() then {
-				// delete(preproc_sym_table,sym)
-				rt.Delete(preproc_sym_table, sym)
-			} else {
-				// } else {
-				// preproc_error()
-				preproc_error(rt.Null)
-			}
-		}
-	case rt.Same(preproc_command, rt.Str("ifdef")), rt.Same(preproc_command, rt.Str("ifndef")):
-		// "ifdef" | "ifndef": {
-		// push(preproc_if_stack,preproc_if_state)
-		rt.Push(preproc_if_stack, preproc_if_state)
-		// if sym := preproc_word() &
-		ok4 := false
-		for sym = range preproc_word() {
-			if _, ok := preproc_at_end(); ok {
-				ok4 = true
-				break
-			}
-		}
-		if ok4 {
-			// preproc_at_end() then {
-			// if /preproc_if_state then {
-			if preproc_if_state.IsNull() {
-				// value := (\preproc_sym_table[sym] & &null) | "false"
-				var t4 rt.V
-				ok5 := false
-				if t5, ok := rt.Index(preproc_sym_table, sym); ok {
-					if !t5.IsNull() {
-						t4 = rt.Null
-						ok5 = true
-					}
-				}
-				if !ok5 {
-					t4 = rt.Str("false")
-				}
-				value = t4
-				// if match("n",preproc_command,3) then {
-				if _, ok := rt.Match(rt.Str("n"), preproc_command, rt.Int(3)); ok {
-					// value := (\value & &null) | "false"
-					var t6 rt.V
-					ok6 := false
-					if !value.IsNull() {
-						t6 = rt.Null
-						ok6 = true
-					}
-					if !ok6 {
-						t6 = rt.Str("false")
-					}
-					value = t6
-				}
-				// preproc_if_state := value
-				preproc_if_state = value
-			} else {
-				// } else {
-				// preproc_if_state := "off"
-				preproc_if_state = rt.Str("off")
-			}
-		} else {
-			// } else {
-			// preproc_if_state := "off"
-			preproc_if_state = rt.Str("off")
-			// preproc_error()
-			preproc_error(rt.Null)
-		}
-	case rt.Same(preproc_command, rt.Str("$if")):
-		// "$if": {    # handles if... command in "if'd-out" code
-		// push(preproc_if_stack,preproc_if_state)
-		rt.Push(preproc_if_stack, preproc_if_state)
-		// preproc_if_state := "off"
-		preproc_if_state = rt.Str("off")
-	case rt.Same(preproc_command, rt.Str("else")):
-		// "else": {
-		// if preproc_at_end() then {
-		ok7 := false
-		if _, ok := preproc_at_end(); ok {
-			ok7 = true
-		}
-		if ok7 {
-			// if *preproc_if_stack <= preproc_nest_level then {
-			if rt.Le(rt.Size(preproc_if_stack), preproc_nest_level) {
-				// preproc_error("no corresponding $if...")
-				preproc_error(rt.Str("no corresponding $if..."))
-			} else {
-				// } else {
-				// preproc_if_state := {
-				var t7 rt.V
-				switch {
-				case rt.Same(preproc_if_state, rt.Str("false")):
-					t7 = rt.Null
-				case rt.Same(preproc_if_state, rt.Str("off")):
-					t7 = rt.Str("off")
-				default:
-					t7 = rt.Str("false")
-				}
-				preproc_if_state = t7
-			}
-		} else {
-			// } else {
-			// preproc_error()
-			preproc_error(rt.Null)
-		}
-	case rt.Same(preproc_command, rt.Str("endif")):
-		// "endif": {
-		// if preproc_at_end() then {
-		ok8 := false
-		if _, ok := preproc_at_end(); ok {
-			ok8 = true
-		}
-		if ok8 {
-			// preproc_if_state := pop(preproc_if_stack)) |
-			ok9 := false
-			if rt.Ge(rt.Size(preproc_if_stack), preproc_nest_level) {
-				if t8, ok := rt.Get(preproc_if_stack); ok {
-					preproc_if_state = t8
-					ok9 = true
-				}
-			}
-			if !ok9 {
-				if _, ok := preproc_error(rt.Str("no corresponding $if...")); ok {
-					ok9 = true
-				}
-			}
-			if ok9 {
-			}
-		} else {
-			// } else {
-			// *preproc_if_stack >= preproc_nest_level &
-			if rt.Ge(rt.Size(preproc_if_stack), preproc_nest_level) {
-				if t9, ok := rt.Get(preproc_if_stack); ok {
-					preproc_if_state = t9
-				}
-			}
-			// preproc_error()
-			preproc_error(rt.Null)
-		}
-	case rt.Same(preproc_command, rt.Str("include")):
-		// "include": {
-		// if /preproc_if_state then {
-		if preproc_if_state.IsNull() {
-			// path_list := preproc_get_path_list()
-			if t10, ok := preproc_get_path_list(); ok {
-				path_list = rt.Deref(t10)
-			}
-			// if sym := preproc_qword() & *sym > 0 &
-			ok10 := false
-			for sym = range preproc_qword() {
-				if rt.Gt(rt.Size(sym), rt.Int(0)) {
-					if _, ok := preproc_at_end(); ok {
-						ok10 = true
-						break
-					}
-				}
-			}
-			if ok10 {
-				// preproc_at_end() then {
-				// if member(preproc_include_set,sym) then {
-				ok11 := false
-				if _, ok := rt.Member(preproc_include_set, sym); ok {
-					ok11 = true
-				}
-				if ok11 {
-					// preproc_error("circular reference to " || image(sym))
-					preproc_error(rt.Cat(rt.Str("circular reference to "), rt.ImageOf(sym)))
-				} else {
-					// } else {
-					// if new_file := open(
-					ok12 := false
-					alt1 := func(yield func(rt.V) bool) {
-						if !yield(sym) {
-							return
-						}
-						for t11 := range rt.Bang(path_list) {
-							if !yield(rt.Cat(rt.Cat(t11, rt.Str("/")), sym)) {
-								return
-							}
-						}
-					}
-					for new_filename = range alt1 {
-						if t12, ok := rt.Open(new_filename, rt.Null); ok {
-							new_file = t12
-							ok12 = true
-							break
-						}
-					}
-					if ok12 {
-						// then {
-						// push(preproc_file_stack,
-						rt.Push(preproc_file_stack, preproc_file, preproc_filename, preproc_include_name, preproc_line, preproc_nest_level)
-						// preproc_filename := new_filename
-						preproc_filename = new_filename
-						// preproc_include_name := sym
-						preproc_include_name = sym
-						// preproc_file := new_file
-						preproc_file = new_file
-						// preproc_line := 0
-						preproc_line = rt.Int(0)
-						// preproc_nest_level := *preproc_if_stack
-						preproc_nest_level = rt.Size(preproc_if_stack)
-						// insert(preproc_include_set,sym)
-						rt.Insert(preproc_include_set, sym, rt.Null)
-					} else {
-						// } else {
-						// preproc_error("cannot open " || image(sym))
-						preproc_error(rt.Cat(rt.Str("cannot open "), rt.ImageOf(sym)))
-					}
-				}
-			} else {
-				// } else {
-				// preproc_error()
-				preproc_error(rt.Null)
-			}
-		}
-	case rt.Same(preproc_command, rt.Str("line")):
-		// "line": {
-		// if new_line := integer(tab(many(&digits))) &
-		ok13 := false
-		if t13, ok := rt.Many(rt.Digits); ok {
-		L1:
-			for t14 := range rt.TabGen(t13) {
-				if t15, ok := rt.Integer(t14); ok {
-					new_line = t15
-					for range preproc_opt_space() {
-						t16 := rt.Limit(rt.Int(1)) // the results still allowed
-						if t16 > 0 {
-							alt2 := func(yield func(rt.V) bool) {
-								for t17 := range preproc_qword() {
-									if !yield(t17) {
-										return
-									}
-								}
-								if !yield(rt.Null) {
-									return
-								}
-							}
-							for new_filename = range alt2 {
-								t18 := rt.Limit(rt.Int(1)) // the results still allowed
-								if t18 > 0 {
-									alt3 := func(yield func(rt.V) bool) {
-										if new_filename.IsNull() {
-											if !yield(new_filename) {
-												return
-											}
-										}
-										if rt.Gt(rt.Size(new_filename), rt.Int(0)) {
-											if !yield(rt.Null) {
-												return
-											}
-										}
-									}
-									for range alt3 {
-										if _, ok := preproc_at_end(); ok {
-											ok13 = true
-											break L1
-										}
-										t18--
-										if t18 == 0 {
-											break
-										}
-									}
-								}
-								t16--
-								if t16 == 0 {
-									break
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-		if ok13 {
-			// preproc_at_end() then {
-			// preproc_filename := \new_filename
-			if !new_filename.IsNull() {
-				preproc_filename = new_filename
-			}
-			// preproc_line := new_line
-			preproc_line = new_line
-		} else {
-			// } else {
-			// preproc_error()
-			preproc_error(rt.Null)
-		}
-	case rt.Same(preproc_command, rt.Str("error")):
-		// "error": {
-		// if /preproc_if_state then {
-		if preproc_if_state.IsNull() {
-			// preproc_space()
-			for range preproc_space() {
-				break
-			}
-			// preproc_error(trim(tab(find("#") | 0),' \t\f\r'))
-			alt4 := func(yield func(rt.V) bool) {
-				for t19 := range rt.Find(rt.Str("#")) {
-					if !yield(t19) {
-						return
-					}
-				}
-				if !yield(rt.Int(0)) {
-					return
-				}
-			}
-		L2:
-			for t20 := range alt4 {
-				for t21 := range rt.TabGen(t20) {
-					if _, ok := preproc_error(rt.Trim(t21, rt.NewCset("\t\f\r "))); ok {
-						break L2
-					}
-				}
-			}
-		}
-	case rt.Same(preproc_command, rt.Str("ITRACE")):
-		// "ITRACE": {
-		// if /preproc_if_state then {
-		if preproc_if_state.IsNull() {
-			// if value := integer(tab(many(&digits ++ "-"))) &
-			ok14 := false
-			if t22, ok := rt.Many(rt.Union(rt.Digits, rt.Str("-"))); ok {
-				for t23 := range rt.TabGen(t22) {
-					if t24, ok := rt.Integer(t23); ok {
-						value = t24
-						if _, ok := preproc_at_end(); ok {
-							ok14 = true
-							break
-						}
-					}
-				}
-			}
-			if ok14 {
-				// preproc_at_end() then {
-				// &trace := value
-				rt.SetTrace(value)
-			} else {
-				// } else {
-				// preproc_error()
-				preproc_error(rt.Null)
-			}
-		}
-	default:
-		// default: {
-		// if /preproc_if_state then {
-		if preproc_if_state.IsNull() {
-			// preproc_error("unknown preprocessor directive")
-			preproc_error(rt.Str("unknown preprocessor directive"))
-		}
-	}
-	// preproc_command := &null
-	preproc_command = rt.Null
-	return rt.Null, false
-}
-
-var preproc_scan_text_interesting_chars rt.V // static interesting_chars
-var preproc_scan_text_started bool           // the initial clause has been entered
-// procedure preproc_scan_text(done_set)
-func preproc_scan_text(done_set rt.V) iter.Seq[rt.V] {
-	return func(yield func(rt.V) bool) {
-		var q, result, p, interesting_in_quotes, ident, value rt.V
-		if !preproc_scan_text_started {
-			preproc_scan_text_started = true
-			// initial {
-			// interesting_chars := '#"\'_' ++ &letters
-			preproc_scan_text_interesting_chars = rt.Union(rt.NewCset("\"#'_"), rt.Letters)
-		}
-		// if /preproc_if_state then {
-		if preproc_if_state.IsNull() {
-			// if *preproc_sym_table > 0 then {
-			if rt.Gt(rt.Size(preproc_sym_table), rt.Int(0)) {
-				// &pos := q := 1
-				q = rt.Int(1)
-				if rt.SetPos(q) {
-				}
-				// result := ""
-				result = rt.Str("")
-				// while tab(upto(interesting_chars)) do {
-				for {
-					ok1 := false
-					for t1 := range rt.Upto(preproc_scan_text_interesting_chars) {
-						if _, ok := rt.Tab(t1); ok {
-							ok1 = true
-							break
-						}
-					}
-					if !ok1 {
-						break
-					}
-					// case move(1) of {
-					if t2, ok := rt.Move(rt.Int(1)); ok {
-						switch {
-						case rt.Same(t2, rt.Str("#")):
-							// "#": {
-							// move(-1)
-							rt.Move(rt.Int(-1))
-							// tab(0)
-							rt.Tab(rt.Int(0))
-						case rt.Same(t2, rt.Str("\"")), rt.Same(t2, rt.Str("'")):
-							// "\"" | "'": {
-							// interesting_in_quotes := '\\' ++ &subject[&pos - 1]
-							if t3, ok := rt.Index(rt.Str(rt.Subject), rt.Sub(rt.Int(rt.Pos), rt.Int(1))); ok {
-								interesting_in_quotes = rt.Union(rt.NewCset("\\"), t3)
-							}
-							// repeat {
-						L1:
-							for {
-								// while tab(upto(interesting_in_quotes)) do {
-								for {
-									ok2 := false
-									for t4 := range rt.Upto(interesting_in_quotes) {
-										if _, ok := rt.Tab(t4); ok {
-											ok2 = true
-											break
-										}
-									}
-									if !ok2 {
-										break
-									}
-									// case move(1) of {
-									if t5, ok := rt.Move(rt.Int(1)); ok {
-										switch {
-										case rt.Same(t5, rt.Str("\\")):
-											// "\\": {
-											// ="^"    # \^c is one character
-											rt.TabMatch(rt.Str("^"))
-											// move(1)
-											rt.Move(rt.Int(1))
-										default:
-											// default: {
-											// break break
-											break L1
-										}
-									}
-								}
-								// if not match("_",,-1) then {
-								ok3 := false
-								if _, ok := rt.Match(rt.Str("_"), rt.Null, rt.Int(-1)); ok {
-									ok3 = true
-								}
-								if !ok3 {
-									// tab(0)
-									rt.Tab(rt.Int(0))
-									// break
-									break
-								}
-								// suspend preproc_sync_lines()
-								for t6 := range preproc_sync_lines() {
-									if !yield(t6) {
-										return
-									}
-								}
-								// suspend if q = 1 then .&subject else
-								var t7 rt.V
-								ok4 := false
-								if rt.Eq(q, rt.Int(1)) {
-									t8 := rt.Str(rt.Subject)
-									t7 = t8
-									ok4 = true
-								} else if t9, ok := rt.Section(rt.Str(rt.Subject), q, rt.Int(0)); ok {
-									t7 = rt.Cat(result, t9)
-									ok4 = true
-								}
-								if ok4 {
-									if !yield(t7) {
-										return
-									}
-								}
-								// &subject := preproc_read() | fail
-								var t10 rt.V
-								ok5 := false
-								if t11, ok := preproc_read(); ok {
-									t10 = t11
-									ok5 = true
-								}
-								if !ok5 {
-									return
-								}
-								rt.SetSubject(t10)
-								// preproc_print_line := preproc_line
-								preproc_print_line = preproc_line
-								// preproc_line +:= 1
-								preproc_line = rt.Add(preproc_line, rt.Int(1))
-								// result := ""
-								result = rt.Str("")
-								// q := 1
-								q = rt.Int(1)
-							}
-						default:
-							// default: {
-							// move(-1)
-							rt.Move(rt.Int(-1))
-							// p := &pos
-							p = rt.Int(rt.Pos)
-							// ident := tab(many(preproc_word_chars))
-							if t12, ok := rt.Many(preproc_word_chars); ok {
-								if t13, ok := rt.Tab(t12); ok {
-									ident = t13
-								}
-							}
-							// if value := \preproc_sym_table[ident] then {
-							if t14, ok := rt.Index(preproc_sym_table, ident); ok {
-								if !t14.IsNull() {
-									value = t14
-									// if /done_set |
-									ok6 := false
-									if done_set.IsNull() {
-										ok6 = true
-									}
-									if !ok6 {
-										// {type(done_set) == "string" &
-										if rt.SEq(rt.Type(done_set), rt.Str("string")) {
-											done_set = rt.SetOf(rt.NewList(done_set))
-										}
-										ok7 := false
-										if _, ok := rt.Member(done_set, ident); ok {
-											ok7 = true
-										}
-										if !ok7 {
-											ok6 = true
-										}
-									}
-									if ok6 {
-										// not member(done_set,ident)} then {
-										// value ? value :=
-										scan1 := rt.Scan(value)
-										alt1 := func(yield func(rt.V) bool) {
-											if !done_set.IsNull() {
-												if !yield(rt.Insert(rt.Copy(done_set), ident, rt.Null)) {
-													return
-												}
-											}
-											if !yield(ident) {
-												return
-											}
-										}
-									L2:
-										for t15 := range alt1 {
-											for value = range preproc_scan_text(t15) {
-												break L2
-											}
-										}
-										scan1.End()
-										// result ||:= &subject[q:p] || value
-										if t16, ok := rt.Section(rt.Str(rt.Subject), q, p); ok {
-											result = rt.Cat(result, rt.Cat(t16, value))
-										}
-										// q := &pos
-										q = rt.Int(rt.Pos)
-									}
-								}
-							}
-						}
-					}
-				}
-				// if /done_set then {
-				if done_set.IsNull() {
-					// suspend preproc_sync_lines()
-					for t17 := range preproc_sync_lines() {
-						if !yield(t17) {
-							return
-						}
-					}
-				}
-				// suspend if q = 1 then .&subject else result || &subject[q:0]
-				var t18 rt.V
-				ok8 := false
-				if rt.Eq(q, rt.Int(1)) {
-					t19 := rt.Str(rt.Subject)
-					t18 = t19
-					ok8 = true
-				} else if t20, ok := rt.Section(rt.Str(rt.Subject), q, rt.Int(0)); ok {
-					t18 = rt.Cat(result, t20)
-					ok8 = true
-				}
-				if ok8 {
-					if !yield(t18) {
-						return
-					}
-				}
-			} else {
-				// else {
-				// suspend preproc_sync_lines()
-				for t21 := range preproc_sync_lines() {
-					if !yield(t21) {
-						return
-					}
-				}
-				// suspend .&subject
-				t22 := rt.Str(rt.Subject)
-				if !yield(t22) {
-					return
-				}
-			}
-			// preproc_print_line := preproc_line
-			preproc_print_line = preproc_line
-		}
-	}
-}
-
-// procedure preproc_read()
-func preproc_read() (rt.V, bool) {
-	var result rt.V
-	// until result := read(preproc_file) do {
-	for {
-		ok1 := false
-		if t1, ok := rt.Read(preproc_file); ok {
-			result = t1
-			ok1 = true
-		}
-		if ok1 {
-			break
-		}
-		// if *preproc_if_stack ~= preproc_nest_level then {
-		if rt.Ne(rt.Size(preproc_if_stack), preproc_nest_level) {
-			// preproc_error("$if(s) without $endif(s): " ||
-			preproc_error(rt.Cat(rt.Str("$if(s) without $endif(s): "), rt.Sub(rt.Size(preproc_if_stack), preproc_nest_level)))
-			// until *preproc_if_stack <= preproc_nest_level do
-			for !rt.Le(rt.Size(preproc_if_stack), preproc_nest_level) {
-				// preproc_if_state := pop(preproc_if_stack)
-				if t2, ok := rt.Get(preproc_if_stack); ok {
-					preproc_if_state = t2
-				}
-			}
-		}
-		// close(preproc_file)
-		rt.Close(preproc_file)
-		// delete(preproc_include_set,preproc_include_name)
-		rt.Delete(preproc_include_set, preproc_include_name)
-		// preproc_file := pop(preproc_file_stack)) | fail
-		ok2 := false
-		if t3, ok := rt.Get(preproc_file_stack); ok {
-			preproc_nest_level = t3
-			if t4, ok := rt.Get(preproc_file_stack); ok {
-				preproc_line = t4
-				if t5, ok := rt.Get(preproc_file_stack); ok {
-					preproc_include_name = t5
-					if t6, ok := rt.Get(preproc_file_stack); ok {
-						preproc_filename = t6
-						if t7, ok := rt.Get(preproc_file_stack); ok {
-							preproc_file = t7
-							ok2 = true
-						}
-					}
-				}
-			}
-		}
-		if !ok2 {
-			return rt.Null, false
-		}
-	}
-	// preproc_line +:= 1
-	preproc_line = rt.Add(preproc_line, rt.Int(1))
-	// return result
-	return result, true
-}
-
-var preproc_word_word_starters rt.V // static word_starters
-var preproc_word_started bool       // the initial clause has been entered
-// procedure preproc_word()
-func preproc_word() iter.Seq[rt.V] {
-	return func(yield func(rt.V) bool) {
-		if !preproc_word_started {
-			preproc_word_started = true
-			// initial {
-			// word_starters := &letters ++ '_'
-			preproc_word_word_starters = rt.Union(rt.Letters, rt.NewCset("_"))
-		}
-		// suspend any(word_starters) & tab(many(preproc_word_chars))
-		if _, ok := rt.Any(preproc_word_word_starters); ok {
-			if t1, ok := rt.Many(preproc_word_chars); ok {
-				for t2 := range rt.TabGen(t1) {
-					if !yield(t2) {
-						return
-					}
-				}
-			}
-		}
-	}
-}
-
-// procedure preproc_qword()
-func preproc_qword() iter.Seq[rt.V] {
-	return func(yield func(rt.V) bool) {
-		var result rt.V
-		// suspend (="\"" &
-		for range rt.TabMatchGen(rt.Str("\"")) {
-			for t1 := range rt.Find(rt.Str("\"")) {
-				for result = range rt.TabGen(t1) {
-					ok1 := false
-					if _, ok := rt.Match(rt.Str("\\"), rt.Null, rt.Sub(rt.Int(rt.Pos), rt.Int(1))); ok {
-						ok1 = true
-					}
-					if !ok1 {
-						for range rt.MoveGen(rt.Int(1)) {
-							if t2, ok := preproc_istring(result); ok {
-								if !yield(t2) {
-									return
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-		for t3 := range preproc_word() {
-			if !yield(t3) {
-				return
-			}
-		}
-	}
-}
-
-var preproc_scan_define_value_interesting_chars rt.V // static interesting_chars
-var preproc_scan_define_value_started bool           // the initial clause has been entered
-// procedure preproc_scan_define_value()
-func preproc_scan_define_value() (rt.V, bool) {
-	var q, interesting_in_quotes rt.V
-	if !preproc_scan_define_value_started {
-		preproc_scan_define_value_started = true
-		// initial interesting_chars := '#"\''
-		preproc_scan_define_value_interesting_chars = rt.NewCset("\"#'")
-	}
-	// if ="(" then {
-	if _, ok := rt.TabMatch(rt.Str("(")); ok {
-		// fail      # "$define name(" is specifically prohibited; needs whitespace
 		return rt.Null, false
 	}
-	// preproc_space()
-	for range preproc_space() {
-		break
+	f = t2
+	// text := ""
+	text = rt.Str("")
+	// while text ||:= reads(f, 65536)
+	for {
+		ok2 := false
+		if t4, ok := rt.Reads(f, rt.Int(65536)); ok {
+			text = rt.Cat(text, t4)
+			ok2 = true
+		}
+		if !ok2 {
+			break
+		}
 	}
-	// q := &pos
-	q = rt.Int(rt.Pos)
-	// }) | tab(0)
-	ok1 := false
-	ok2 := false
-L1:
+	// close(f)
+	rt.Close(f)
+	// lines := []
+	lines = rt.NewList()
+	// text ? {
+	scan1 := rt.Scan(text)
+	// while put(lines, tab(upto('\n'))) do
 	for {
 		ok3 := false
-		for t1 := range rt.Upto(preproc_scan_define_value_interesting_chars) {
-			if _, ok := rt.Tab(t1); ok {
+		for t5 := range rt.Upto(rt.NewCset("\n")) {
+			if t6, ok := rt.Tab(t5); ok {
+				rt.Put(lines, t6)
 				ok3 = true
 				break
 			}
@@ -3112,171 +2445,502 @@ L1:
 		if !ok3 {
 			break
 		}
-		// (while tab(upto(interesting_chars)) do {
-		// case move(1) of {
-		if t2, ok := rt.Move(rt.Int(1)); ok {
-			switch {
-			case rt.Same(t2, rt.Str("#")):
-				// "#": {
-				// move(-1)
-				rt.Move(rt.Int(-1))
-				// break
-				ok2 = true
-				break L1
-			default:
-				// default: {
-				// interesting_in_quotes := '\\' ++ &subject[&pos - 1]
-				if t3, ok := rt.Index(rt.Str(rt.Subject), rt.Sub(rt.Int(rt.Pos), rt.Int(1))); ok {
-					interesting_in_quotes = rt.Union(rt.NewCset("\\"), t3)
-				}
-				// repeat {
-			L2:
-				for {
-					// while tab(upto(interesting_in_quotes)) do {
-					for {
-						ok4 := false
-						for t4 := range rt.Upto(interesting_in_quotes) {
-							if _, ok := rt.Tab(t4); ok {
-								ok4 = true
-								break
-							}
-						}
-						if !ok4 {
-							break
-						}
-						// case move(1) of {
-						if t5, ok := rt.Move(rt.Int(1)); ok {
-							switch {
-							case rt.Same(t5, rt.Str("\\")):
-								// "\\": {
-								// ="^"    # \^c is one character
-								rt.TabMatch(rt.Str("^"))
-								// move(1)
-								rt.Move(rt.Int(1))
-							default:
-								// default: {
-								// break break
-								break L2
-							}
-						}
-					}
-					// fail # end of line inside quotes!!
-					return rt.Null, false
-				}
-			}
+		// move(1)
+		rt.Move(rt.Int(1))
+	}
+	ok4 := false
+	ok5 := false
+	if _, ok := rt.PosIs(rt.Int(0)); ok {
+		ok5 = true
+	}
+	if !ok5 {
+		if t7, ok := rt.Tab(rt.Int(0)); ok {
+			rt.Put(lines, t7)
+			ok4 = true
 		}
 	}
-	if ok2 {
-		ok1 = true
+	if ok4 {
 	}
-	if !ok1 {
-		if _, ok := rt.Tab(rt.Int(0)); ok {
-			ok1 = true
-		}
-	}
-	if ok1 {
-	}
-	// return trim(&subject[q:&pos],' \t\f\r')
-	if t6, ok := rt.Section(rt.Str(rt.Subject), q, rt.Int(rt.Pos)); ok {
-		return rt.Trim(t6, rt.NewCset("\t\f\r ")), true
-	}
-	return rt.Null, false
+	scan1.End()
+	// preproc_cur := preproc_file(fname, 0, lines, preproc_ifdepth)
+	preproc_cur = rt.NewRecord(preproc_file, fname, rt.Int(0), lines, preproc_ifdepth)
+	// push(preproc_files, preproc_cur)
+	rt.Push(preproc_files, preproc_cur)
+	// preproc_pushline()
+	preproc_pushline()
+	// return
+	return rt.Null, true
 }
 
-// procedure preproc_space()
-func preproc_space() iter.Seq[rt.V] {
-	return func(yield func(rt.V) bool) {
-		// suspend tab(many(' \t\f\r'))
-		if t1, ok := rt.Many(rt.NewCset("\t\f\r ")); ok {
-			for t2 := range rt.TabGen(t1) {
-				if !yield(t2) {
-					return
-				}
-			}
-		}
-	}
+// procedure preproc_pushline()
+func preproc_pushline() (rt.V, bool) {
+	// preproc_out := ["#line " || preproc_cur.lno || " \"" ||
+	preproc_out = rt.NewList(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Str("#line "), rt.Field(preproc_cur, "lno")), rt.Str(" \"")), rt.Field(preproc_cur, "name")), rt.Str("\"")))
+	// return
+	return rt.Null, true
 }
 
-// procedure preproc_opt_space()
-func preproc_opt_space() iter.Seq[rt.V] {
-	return func(yield func(rt.V) bool) {
-		var i rt.V
-		// suspend if i := many(' \t\f\r') then tab(i) else ""
-		alt1 := func(yield func(rt.V) bool) {
-			ok1 := false
-			if t1, ok := rt.Many(rt.NewCset("\t\f\r ")); ok {
-				i = t1
-				ok1 = true
-			}
-			if ok1 {
-				for t2 := range rt.TabGen(i) {
-					if !yield(t2) {
-						return
-					}
-				}
-			} else if !yield(rt.Str("")) {
-				return
-			}
-		}
-		for t3 := range alt1 {
-			if !yield(t3) {
-				return
-			}
+// procedure preproc_error(msg, val)
+func preproc_error(msg, val rt.V) (rt.V, bool) {
+	// writes(&errout, "File ", preproc_cur.name, "; Line ", preproc_cur.lno,
+	rt.Writes(rt.Errout, rt.Str("File "), rt.Field(preproc_cur, "name"), rt.Str("; Line "), rt.Field(preproc_cur, "lno"), rt.Str(" # "))
+	// if *\val > 0 then
+	if !val.IsNull() {
+		if rt.Gt(rt.Size(val), rt.Int(0)) {
+			// writes(&errout, "\"", val, "\": ")
+			rt.Writes(rt.Errout, rt.Str("\""), val, rt.Str("\": "))
 		}
 	}
+	// write(&errout, msg)
+	rt.Write(rt.Errout, msg)
+	// preproc_err_count +:= 1
+	preproc_err_count = rt.Add(preproc_err_count, rt.Int(1))
+	// return
+	return rt.Null, true
 }
 
-// procedure preproc_at_end()
-func preproc_at_end() (rt.V, bool) {
-	// preproc_space()
-	for range preproc_space() {
-		break
+// procedure preproc_wskip()
+func preproc_wskip() (rt.V, bool) {
+	// tab(many(' \t\n\v\f\r'))
+	if t1, ok := rt.Many(rt.NewCset("\t\n\v\f\r ")); ok {
+		rt.Tab(t1)
 	}
-	// return pos(0) | match("#")
+	// if match("#") then
+	if _, ok := rt.Match(rt.Str("#")); ok {
+		// tab(0)
+		rt.Tab(rt.Int(0))
+	}
+	// return
+	return rt.Null, true
+}
+
+var preproc_ident_idchars rt.V // static idchars
+var preproc_ident_started bool // the initial clause has been entered
+// procedure preproc_ident()
+func preproc_ident() (rt.V, bool) {
+	if !preproc_ident_started {
+		preproc_ident_started = true
+		// initial idchars := &letters ++ &digits ++ '_'
+		preproc_ident_idchars = rt.Union(rt.Union(rt.Letters, rt.Digits), rt.NewCset("_"))
+	}
+	// return tab(many(idchars)) | ""
 	var t1 rt.V
 	ok1 := false
-	if t2, ok := rt.PosIs(rt.Int(0)); ok {
-		t1 = t2
-		ok1 = true
-	}
-	if !ok1 {
-		if t3, ok := rt.Match(rt.Str("#")); ok {
+	if t2, ok := rt.Many(preproc_ident_idchars); ok {
+		if t3, ok := rt.Tab(t2); ok {
 			t1 = t3
 			ok1 = true
 		}
 	}
-	if ok1 {
-		return t1, true
+	if !ok1 {
+		t1 = rt.Str("")
 	}
+	return t1, true
+}
+
+// procedure preproc_fname()
+func preproc_fname() (rt.V, bool) {
+	var name, c rt.V
+	// if not match("\"") then
+	ok1 := false
+	if _, ok := rt.Match(rt.Str("\"")); ok {
+		ok1 = true
+	}
+	if !ok1 {
+		// return preproc_ident()
+		if t1, ok := preproc_ident(); ok {
+			return t1, true
+		}
+		return rt.Null, false
+	}
+	// name := ""
+	name = rt.Str("")
+	// move(1)
+	rt.Move(rt.Int(1))
+	// while c := move(1) do {
+	for {
+		ok2 := false
+		if t2, ok := rt.Move(rt.Int(1)); ok {
+			c = t2
+			ok2 = true
+		}
+		if !ok2 {
+			break
+		}
+		// if c == "\"" then
+		if rt.SEq(c, rt.Str("\"")) {
+			// return name
+			return name, true
+		}
+		// if c == "\\" then
+		if rt.SEq(c, rt.Str("\\")) {
+			// c := move(1) | break
+			var t3 rt.V
+			ok3 := false
+			if t4, ok := rt.Move(rt.Int(1)); ok {
+				t3 = t4
+				ok3 = true
+			}
+			if !ok3 {
+				break
+			}
+			c = t3
+		}
+		// name ||:= c
+		name = rt.Cat(name, c)
+	}
+	// return ""				# no closing quote
+	return rt.Str(""), true
+}
+
+// procedure preproc_directive(s, sharp)
+func preproc_directive(s, sharp rt.V) (rt.V, bool) {
+	var cmd, msg rt.V
+	// preproc_out := [""]
+	preproc_out = rt.NewList(rt.Str(""))
+	// s ? {
+	scan1 := rt.Scan(s)
+	// preproc_wskip()
+	preproc_wskip()
+	// cmd := preproc_ident()
+	if t1, ok := preproc_ident(); ok {
+		cmd = t1
+	}
+	// preproc_wskip()
+	preproc_wskip()
+	// msg := case cmd of {
+	var t2 rt.V
+	ok1 := false
+	switch {
+	case rt.Same(cmd, rt.Str("define")):
+		if t3, ok := preproc_define(); ok {
+			t2 = t3
+			ok1 = true
+		}
+	case rt.Same(cmd, rt.Str("undef")):
+		if t4, ok := preproc_undef(); ok {
+			t2 = t4
+			ok1 = true
+		}
+	case rt.Same(cmd, rt.Str("ifdef")):
+		if t5, ok := preproc_ifxdef(rt.Int(1)); ok {
+			t2 = t5
+			ok1 = true
+		}
+	case rt.Same(cmd, rt.Str("ifndef")):
+		if t6, ok := preproc_ifxdef(rt.Null); ok {
+			t2 = t6
+			ok1 = true
+		}
+	case rt.Same(cmd, rt.Str("else")):
+		if t7, ok := preproc_else(); ok {
+			t2 = t7
+			ok1 = true
+		}
+	case rt.Same(cmd, rt.Str("endif")):
+		if t8, ok := preproc_endif(); ok {
+			t2 = t8
+			ok1 = true
+		}
+	case rt.Same(cmd, rt.Str("include")):
+		if t9, ok := preproc_include(); ok {
+			t2 = t9
+			ok1 = true
+		}
+	case rt.Same(cmd, rt.Str("line")):
+		if t10, ok := preproc_setline(); ok {
+			t2 = t10
+			ok1 = true
+		}
+	case rt.Same(cmd, rt.Str("error")):
+		for t11 := range rt.TabGen(rt.Int(0)) {
+			if _, ok := preproc_error(rt.Str("explicit $error"), t11); ok {
+				t2 = rt.Null
+				ok1 = true
+				break
+			}
+		}
+	default:
+		// preproc_error("invalid preprocessing directive", cmd)
+		preproc_error(rt.Str("invalid preprocessing directive"), cmd)
+		t2 = rt.Null
+		ok1 = true
+	}
+	if ok1 {
+		msg = t2
+	}
+	ok2 := false
+	if !msg.IsNull() && !(rt.SEq(cmd, rt.Str("line")) && !sharp.IsNull()) {
+		if _, ok := preproc_error(msg, rt.Null); ok {
+			ok2 = true
+		}
+	}
+	if ok2 {
+	}
+	scan1.End()
+	// return
+	return rt.Null, true
+}
+
+// procedure preproc_define()
+func preproc_define() (rt.V, bool) {
+	var name, val, q, c rt.V
+	// any(&letters ++ '_') | return "$define: missing name"
+	ok1 := false
+	if _, ok := rt.Any(rt.Union(rt.Letters, rt.NewCset("_"))); ok {
+		ok1 = true
+	}
+	if !ok1 {
+		return rt.Str("$define: missing name"), true
+	}
+	// name := preproc_ident()
+	if t1, ok := preproc_ident(); ok {
+		name = t1
+	}
+	// if match("(") then
+	if _, ok := rt.Match(rt.Str("(")); ok {
+		// return "$define: \"(\" after name requires preceding space"
+		return rt.Str("$define: \"(\" after name requires preceding space"), true
+	}
+	// preproc_wskip()
+	preproc_wskip()
+	// q := &pos
+	q = rt.Int(rt.Pos)
+	// while c := move(1) do {
+	for {
+		ok2 := false
+		if t2, ok := rt.Move(rt.Int(1)); ok {
+			c = t2
+			ok2 = true
+		}
+		if !ok2 {
+			break
+		}
+		// if c == "#" then {
+		if rt.SEq(c, rt.Str("#")) {
+			// move(-1)
+			rt.Move(rt.Int(-1))
+			// break
+			break
+		}
+		// if any('"\”, c) then
+		if _, ok := rt.Any(rt.NewCset("\"'"), c); ok {
+			// preproc_matchq(c) | return "$define: unterminated literal"
+			ok3 := false
+			if _, ok := preproc_matchq(c); ok {
+				ok3 = true
+			}
+			if !ok3 {
+				return rt.Str("$define: unterminated literal"), true
+			}
+		}
+	}
+	// val := trim(&subject[q:&pos], ' \t\n\v\f\r')
+	if t3, ok := rt.Section(rt.Str(rt.Subject), q, rt.Int(rt.Pos)); ok {
+		val = rt.Trim(t3, rt.NewCset("\t\n\v\f\r "))
+	}
+	// preproc_install(name, val)
+	preproc_install(name, val)
+	// return
+	return rt.Null, true
+}
+
+// procedure preproc_matchq(q)
+func preproc_matchq(q rt.V) (rt.V, bool) {
+	var c rt.V
+	// while c := move(1) do {
+	for {
+		ok1 := false
+		if t1, ok := rt.Move(rt.Int(1)); ok {
+			c = t1
+			ok1 = true
+		}
+		if !ok1 {
+			break
+		}
+		// if c == q then
+		if rt.SEq(c, q) {
+			// return
+			return rt.Null, true
+		}
+		// if c == "\\" then
+		if rt.SEq(c, rt.Str("\\")) {
+			// move(1) | fail
+			ok2 := false
+			if _, ok := rt.Move(rt.Int(1)); ok {
+				ok2 = true
+			}
+			if !ok2 {
+				return rt.Null, false
+			}
+		}
+	}
+	// fail
 	return rt.Null, false
 }
 
-var preproc_error_non_shell_word_chars rt.V // static non_shell_word_chars
-var preproc_error_started bool              // the initial clause has been entered
-// procedure preproc_error(msg)
-func preproc_error(msg rt.V) (rt.V, bool) {
-	var filename rt.V
-	if !preproc_error_started {
-		preproc_error_started = true
-		// initial non_shell_word_chars := ~(&letters ++ &digits ++ '_.-')
-		preproc_error_non_shell_word_chars = rt.Compl(rt.Union(rt.Union(rt.Letters, rt.Digits), rt.NewCset("-._")))
+// procedure preproc_install(name, val)
+func preproc_install(name, val rt.V) (rt.V, bool) {
+	// if /preproc_defs[name] then
+	ok1 := false
+	if t1, ok := rt.Index(preproc_defs, name); ok {
+		if t1.IsNull() {
+			ok1 = true
+		}
 	}
-	// /msg := "syntax error"
-	if msg.IsNull() {
-		msg = rt.Str("syntax error")
+	if ok1 {
+		// preproc_defs[name] := val
+		if t2, ok := rt.IndexVar(&preproc_defs, name); ok {
+			rt.Assign(t2, val)
+		}
+	} else if t3, ok := rt.Index(preproc_defs, name); ok {
+		if rt.SNe(t3, val) {
+			// preproc_error("value redefined", name)
+			preproc_error(rt.Str("value redefined"), name)
+		}
 	}
-	// filename := preproc_filename
-	filename = preproc_filename
-	// if upto(non_shell_word_chars,filename) then {
-	for range rt.Upto(preproc_error_non_shell_word_chars, filename) {
-		// filename := image(filename)
-		filename = rt.ImageOf(filename)
-		break
+	// return
+	return rt.Null, true
+}
+
+// procedure preproc_undef()
+func preproc_undef() (rt.V, bool) {
+	var name rt.V
+	// any(&letters ++ '_') | return "$undef: missing name"
+	ok1 := false
+	if _, ok := rt.Any(rt.Union(rt.Letters, rt.NewCset("_"))); ok {
+		ok1 = true
 	}
-	// write(&errout,"File ",filename,"; Line ",preproc_line," # ",
+	if !ok1 {
+		return rt.Str("$undef: missing name"), true
+	}
+	// name := preproc_ident()
+	if t1, ok := preproc_ident(); ok {
+		name = t1
+	}
+	// preproc_wskip()
+	preproc_wskip()
+	// pos(0) | return "$undef: too many arguments"
+	ok2 := false
+	if _, ok := rt.PosIs(rt.Int(0)); ok {
+		ok2 = true
+	}
+	if !ok2 {
+		return rt.Str("$undef: too many arguments"), true
+	}
+	// delete(preproc_defs, name)
+	rt.Delete(preproc_defs, name)
+	// return
+	return rt.Null, true
+}
+
+// procedure preproc_include()
+func preproc_include() (rt.V, bool) {
+	var fname, path rt.V
+	// fname := preproc_fname()
+	if t1, ok := preproc_fname(); ok {
+		fname = t1
+	}
+	// if *fname = 0 then
+	if rt.Eq(rt.Size(fname), rt.Int(0)) {
+		// return "$include: invalid file name"
+		return rt.Str("$include: invalid file name"), true
+	}
+	// preproc_wskip()
+	preproc_wskip()
+	// pos(0) | return "$include: too many arguments"
+	ok1 := false
+	if _, ok := rt.PosIs(rt.Int(0)); ok {
+		ok1 = true
+	}
+	if !ok1 {
+		return rt.Str("$include: too many arguments"), true
+	}
+	// path := preproc_find(fname) | {
+	var t2 rt.V
+	ok2 := false
+	if t3, ok := preproc_find(fname); ok {
+		t2 = t3
+		ok2 = true
+	}
+	if !ok2 {
+		// preproc_error("cannot open", fname)
+		preproc_error(rt.Str("cannot open"), fname)
+		return rt.Null, true
+	}
+	path = t2
+	// preproc_open(path) | preproc_error("cannot open", fname)
+	ok3 := false
+	if _, ok := preproc_open(path); ok {
+		ok3 = true
+	}
+	if !ok3 {
+		if _, ok := preproc_error(rt.Str("cannot open"), fname); ok {
+			ok3 = true
+		}
+	}
+	if ok3 {
+	}
+	// return
+	return rt.Null, true
+}
+
+// procedure preproc_find(fname)
+func preproc_find(fname rt.V) (rt.V, bool) {
+	var f, name rt.V
+	// every name := fname | (!preproc_path || "/" || fname) do
 	alt1 := func(yield func(rt.V) bool) {
-		if !preproc_command.IsNull() {
-			if !yield(rt.Cat(rt.Cat(rt.Str("$"), preproc_command), rt.Str(": "))) {
+		if !yield(fname) {
+			return
+		}
+		for t1 := range rt.Bang(preproc_path) {
+			if !yield(rt.Cat(rt.Cat(t1, rt.Str("/")), fname)) {
+				return
+			}
+		}
+	}
+	for name = range alt1 {
+		// if f := open(name) then {
+		if t2, ok := rt.Open(name, rt.Null); ok {
+			f = t2
+			// close(f)
+			rt.Close(f)
+			// return name
+			return name, true
+		}
+	}
+	// fail
+	return rt.Null, false
+}
+
+// procedure preproc_compute_path(fname)
+func preproc_compute_path(fname rt.V) (rt.V, bool) {
+	var path, dir rt.V
+	// path := []
+	path = rt.NewList()
+	// fname ? {
+	scan1 := rt.Scan(fname)
+	ok1 := false
+	if t1, ok := preproc_lastslash(); ok {
+		if t2, ok := rt.Tab(t1); ok {
+			dir = t2
+			var t3 rt.V
+			if rt.Eq(rt.Size(dir), rt.Int(0)) {
+				t3 = rt.Str("/")
+			} else {
+				t3 = dir
+			}
+			rt.Put(path, t3)
+			ok1 = true
+		}
+	}
+	if ok1 {
+	}
+	scan1.End()
+	// (getenv("LPATH") | "") ? {
+	alt1 := func(yield func(rt.V) bool) {
+		if t4, ok := rt.Getenv(rt.Str("LPATH")); ok {
+			if !yield(t4) {
 				return
 			}
 		}
@@ -3284,354 +2948,710 @@ func preproc_error(msg rt.V) (rt.V, bool) {
 			return
 		}
 	}
-	for t1 := range alt1 {
-		rt.Write(rt.Errout, rt.Str("File "), filename, rt.Str("; Line "), preproc_line, rt.Str(" # "), t1, msg)
-		break
-	}
-	// preproc_err_count +:= 1
-	preproc_err_count = rt.Add(preproc_err_count, rt.Int(1))
-	// return
-	return rt.Null, true
-}
-
-var preproc_get_path_list_the_list rt.V // static the_list
-var preproc_get_path_list_started bool  // the initial clause has been entered
-// procedure preproc_get_path_list()
-func preproc_get_path_list() (rt.V, bool) {
-	if !preproc_get_path_list_started {
-		preproc_get_path_list_started = true
-		// initial {
-		// the_list := preproc_compute_path_list()
-		if t1, ok := preproc_compute_path_list(); ok {
-			preproc_get_path_list_the_list = t1
-		}
-	}
-	// return the_list
-	return rt.Ref(&preproc_get_path_list_the_list), true
-}
-
-// procedure preproc_compute_path_list()
-func preproc_compute_path_list() (rt.V, bool) {
-	var result, path_string, path_sep rt.V
-	// result := []    # FIX ME: compute path list
-	result = rt.NewList()
-	// if path_string := "" ~== getenv("LPATH") then {
-	if t1, ok := rt.Getenv(rt.Str("LPATH")); ok {
-		if rt.SNe(rt.Str(""), t1) {
-			path_string = rt.StrOf(t1)
-			// path_sep := getenv("PATHSEP") | " "
-			var t2 rt.V
-			ok1 := false
-			if t3, ok := rt.Getenv(rt.Str("PATHSEP")); ok {
-				t2 = t3
-				ok1 = true
-			}
-			if !ok1 {
-				t2 = rt.Str(" ")
-			}
-			path_sep = t2
-			// path_string ? {
-			scan1 := rt.Scan(path_string)
-			// while put(result,tab(find(path_sep))) do {
-			for {
-				ok2 := false
-				for t4 := range rt.Find(path_sep) {
-					if t5, ok := rt.Tab(t4); ok {
-						rt.Put(result, t5)
-						ok2 = true
-						break
-					}
+	for t5 := range alt1 {
+		scan2 := rt.Scan(t5)
+		ok2 := false
+		for {
+			ok3 := false
+			ok4 := false
+			if t6, ok := rt.Many(rt.NewCset(" :")); ok {
+				if _, ok := rt.Tab(t6); ok {
+					ok4 = true
 				}
-				if !ok2 {
-					break
+			}
+			if !ok4 {
+				ok5 := false
+				if _, ok := rt.PosIs(rt.Int(0)); ok {
+					ok5 = true
 				}
-				// move(1)
-				rt.Move(rt.Int(1))
+				if !ok5 {
+					ok4 = true
+				}
 			}
-			if t6, ok := rt.Tab(rt.Int(0)); ok {
-				rt.Put(result, t6)
+			if ok4 {
+				ok3 = true
 			}
-			scan1.End()
-		}
-	}
-	// return result
-	return result, true
-}
-
-// procedure preproc_sync_lines()
-func preproc_sync_lines() iter.Seq[rt.V] {
-	return func(yield func(rt.V) bool) {
-		var delta rt.V
-		// if preproc_filename ~=== preproc_print_filename then {
-		if rt.Differ(preproc_filename, preproc_print_filename) {
-			// suspend "#line " || preproc_line - 1 || " " || image(preproc_filename)
-			if !yield(rt.Cat(rt.Cat(rt.Cat(rt.Str("#line "), rt.Sub(preproc_line, rt.Int(1))), rt.Str(" ")), rt.ImageOf(preproc_filename))) {
-				return
+			if !ok3 {
+				break
 			}
-			// preproc_print_filename := preproc_filename
-			preproc_print_filename = preproc_filename
-		} else {
-			// else {
-			// delta := preproc_line - preproc_print_line
-			delta = rt.Sub(preproc_line, preproc_print_line)
-			// if delta ~= 1 then {
-			if rt.Ne(delta, rt.Int(1)) {
-				// if delta < 20 then {
-				if rt.Lt(delta, rt.Int(20)) {
-					// suspend 2 to delta & ""
-					for range rt.To(rt.Int(2), delta) {
-						if !yield(rt.Str("")) {
-							return
-						}
-					}
-				} else {
-					// } else {
-					// suspend "#line " || preproc_line - 1 || " " ||
-					if !yield(rt.Cat(rt.Cat(rt.Cat(rt.Str("#line "), rt.Sub(preproc_line, rt.Int(1))), rt.Str(" ")), rt.ImageOf(preproc_filename))) {
+			// put(path, "" ~== tab(upto(' :') | 0))
+			alt2 := func(yield func(rt.V) bool) {
+				for t7 := range rt.Upto(rt.NewCset(" :")) {
+					if !yield(t7) {
 						return
 					}
 				}
+				if !yield(rt.Int(0)) {
+					return
+				}
+			}
+		L1:
+			for t8 := range alt2 {
+				for t9 := range rt.TabGen(t8) {
+					if rt.SNe(rt.Str(""), t9) {
+						rt.Put(path, rt.StrOf(t9))
+						break L1
+					}
+				}
 			}
 		}
-		// preproc_print_line := preproc_line
-		preproc_print_line = preproc_line
+		scan2.End()
+		if ok2 {
+		}
 	}
+	// return path
+	return path, true
 }
 
-// procedure preproc_istring(s)
-func preproc_istring(s rt.V) (rt.V, bool) {
-	var r, c rt.V
-	// r := ""
-	r = rt.Str("")
-	// s ? {
-	scan1 := rt.Scan(s)
-	// while r ||:= tab(upto('\\')) do {
-L1:
-	for {
-		ok1 := false
-		for t1 := range rt.Upto(rt.NewCset("\\")) {
-			if t2, ok := rt.Tab(t1); ok {
-				r = rt.Cat(r, t2)
+// procedure preproc_lastslash()
+func preproc_lastslash() (rt.V, bool) {
+	var i rt.V
+	// every i := upto('/')
+	for i = range rt.Upto(rt.NewCset("/")) {
+	}
+	// return \i
+	if !i.IsNull() {
+		return i, true
+	}
+	return rt.Null, false
+}
+
+// procedure preproc_setline()
+func preproc_setline() (rt.V, bool) {
+	var n, fname rt.V
+	// n := integer(tab(many(&digits))) | return "$line: no line number"
+	var t1 rt.V
+	ok1 := false
+	if t2, ok := rt.Many(rt.Digits); ok {
+		for t3 := range rt.TabGen(t2) {
+			if t4, ok := rt.Integer(t3); ok {
+				t1 = t4
 				ok1 = true
 				break
 			}
 		}
-		if !ok1 {
-			break
+	}
+	if !ok1 {
+		return rt.Str("$line: no line number"), true
+	}
+	n = t1
+	// preproc_wskip()
+	preproc_wskip()
+	// if any(&letters ++ '_"') then {
+	if _, ok := rt.Any(rt.Union(rt.Letters, rt.NewCset("\"_"))); ok {
+		// fname := preproc_fname()
+		if t5, ok := preproc_fname(); ok {
+			fname = t5
 		}
-		// move(1)
-		rt.Move(rt.Int(1))
-		// r ||:= case c := map(move(1)) of {
-		var t3 rt.V
-		ok2 := false
-		if t4, ok := rt.Move(rt.Int(1)); ok {
-			c = rt.Map(t4, rt.Null, rt.Null)
-			switch {
-			case rt.Same(c, rt.Str("b")):
-				t3 = rt.Str("\b")
-				ok2 = true
-			case rt.Same(c, rt.Str("d")):
-				t3 = rt.Str("\x7f")
-				ok2 = true
-			case rt.Same(c, rt.Str("e")):
-				t3 = rt.Str("\x1b")
-				ok2 = true
-			case rt.Same(c, rt.Str("f")):
-				t3 = rt.Str("\f")
-				ok2 = true
-			case rt.Same(c, rt.Str("l")):
-				t3 = rt.Str("\n")
-				ok2 = true
-			case rt.Same(c, rt.Str("n")):
-				t3 = rt.Str("\n")
-				ok2 = true
-			case rt.Same(c, rt.Str("r")):
-				t3 = rt.Str("\r")
-				ok2 = true
-			case rt.Same(c, rt.Str("t")):
-				t3 = rt.Str("\t")
-				ok2 = true
-			case rt.Same(c, rt.Str("v")):
-				t3 = rt.Str("\v")
-				ok2 = true
-			case rt.Same(c, rt.Str("x")):
-				if t5, ok := preproc_istring_radix(rt.Int(16), rt.Int(2)); ok {
-					t3 = t5
-					ok2 = true
-				}
-			case rt.Same(c, rt.Str("^")):
-				var t6 rt.V
-				ok3 := false
-				for t7 := range rt.MoveGen(rt.Int(1)) {
-					t6 = rt.Char(rt.Mod(rt.Ord(t7), rt.Int(32)))
-					ok3 = true
-					break
-				}
-				if !ok3 {
-					break L1
-				}
-				t3 = t6
-				ok2 = true
-			default:
-				var t8 rt.V
-				ok4 := false
-				var t9 rt.V
-				ok5 := false
-				ok6 := false
-				if _, ok := rt.Any(rt.NewCset("01234567"), c); ok {
-					ok6 = true
-				}
-				if ok6 {
-					// move(-1)
-					rt.Move(rt.Int(-1))
-					if t10, ok := preproc_istring_radix(rt.Int(8), rt.Int(3)); ok {
-						t9 = t10
-						ok5 = true
-					}
-				} else {
-					t9 = c
-					ok5 = true
-				}
-				if ok5 {
-					t8 = t9
-					ok4 = true
-				}
-				if !ok4 {
-					break L1
-				}
-				t3 = t8
-				ok2 = true
-			}
-		}
-		if ok2 {
-			r = rt.Cat(r, t3)
+		// if *fname = 0 then
+		if rt.Eq(rt.Size(fname), rt.Int(0)) {
+			// return "$line: invalid file name"
+			return rt.Str("$line: invalid file name"), true
 		}
 	}
-	if t11, ok := rt.Tab(rt.Int(0)); ok {
-		r = rt.Cat(r, t11)
+	// preproc_wskip()
+	preproc_wskip()
+	// pos(0) | return "$line: too many arguments"
+	ok2 := false
+	if _, ok := rt.PosIs(rt.Int(0)); ok {
+		ok2 = true
 	}
-	scan1.End()
-	// return r
-	return r, true
+	if !ok2 {
+		return rt.Str("$line: too many arguments"), true
+	}
+	// preproc_cur.lno := n
+	t6 := rt.FieldVar(preproc_cur, "lno")
+	rt.Assign(t6, n)
+	// preproc_cur.name := \fname
+	t7 := rt.FieldVar(preproc_cur, "name")
+	if !fname.IsNull() {
+		rt.Assign(t7, fname)
+	}
+	// preproc_pushline()
+	preproc_pushline()
+	// return
+	return rt.Null, true
 }
 
-// procedure preproc_istring_radix(r, max)
-func preproc_istring_radix(r, max_ rt.V) (rt.V, bool) {
-	var n, d, i, c rt.V
-	// d := "0123456789abcdef"[1:r + 1]
-	if t1, ok := rt.Section(rt.Str("0123456789abcdef"), rt.Int(1), rt.Add(r, rt.Int(1))); ok {
-		d = t1
+// procedure preproc_ifxdef(f)
+func preproc_ifxdef(f rt.V) (rt.V, bool) {
+	var name rt.V
+	// preproc_ifdepth +:= 1
+	preproc_ifdepth = rt.Add(preproc_ifdepth, rt.Int(1))
+	// any(&letters ++ '_') | return "$ifdef/$ifndef: missing name"
+	ok1 := false
+	if _, ok := rt.Any(rt.Union(rt.Letters, rt.NewCset("_"))); ok {
+		ok1 = true
 	}
-	// n := 0
-	n = rt.Int(0)
-	// every 1 to max do {
-	for range rt.To(rt.Int(1), max_) {
-		// c := move(1) | break
-		var t2 rt.V
+	if !ok1 {
+		return rt.Str("$ifdef/$ifndef: missing name"), true
+	}
+	// name := preproc_ident()
+	if t1, ok := preproc_ident(); ok {
+		name = t1
+	}
+	// preproc_wskip()
+	preproc_wskip()
+	// pos(0) | return "$ifdef/$ifndef: too many arguments"
+	ok2 := false
+	if _, ok := rt.PosIs(rt.Int(0)); ok {
+		ok2 = true
+	}
+	if !ok2 {
+		return rt.Str("$ifdef/$ifndef: too many arguments"), true
+	}
+	// if (/preproc_defs[name] & \f) | (\preproc_defs[name] & /f) then
+	ok3 := false
+	if t2, ok := rt.Index(preproc_defs, name); ok {
+		if t2.IsNull() {
+			if !f.IsNull() {
+				ok3 = true
+			}
+		}
+	}
+	if !ok3 {
+		if t3, ok := rt.Index(preproc_defs, name); ok {
+			if !t3.IsNull() {
+				if f.IsNull() {
+					ok3 = true
+				}
+			}
+		}
+	}
+	if ok3 {
+		// preproc_skipcode(1, 1)
+		preproc_skipcode(rt.Int(1), rt.Int(1))
+	}
+	// return
+	return rt.Null, true
+}
+
+// procedure preproc_else()
+func preproc_else() (rt.V, bool) {
+	// if preproc_ifdepth <= preproc_cur.ifdepth then
+	if rt.Le(preproc_ifdepth, rt.Field(preproc_cur, "ifdepth")) {
+		// return "unexpected $else"
+		return rt.Str("unexpected $else"), true
+	}
+	// if not pos(0) then
+	ok1 := false
+	if _, ok := rt.PosIs(rt.Int(0)); ok {
+		ok1 = true
+	}
+	if !ok1 {
+		// preproc_error("extraneous arguments on $else/$endif", tab(0))
+		for t1 := range rt.TabGen(rt.Int(0)) {
+			if _, ok := preproc_error(rt.Str("extraneous arguments on $else/$endif"), t1); ok {
+				break
+			}
+		}
+	}
+	// preproc_skipcode(&null, 1)
+	preproc_skipcode(rt.Null, rt.Int(1))
+	// return
+	return rt.Null, true
+}
+
+// procedure preproc_endif()
+func preproc_endif() (rt.V, bool) {
+	// if preproc_ifdepth <= preproc_cur.ifdepth then
+	if rt.Le(preproc_ifdepth, rt.Field(preproc_cur, "ifdepth")) {
+		// return "unexpected $endif"
+		return rt.Str("unexpected $endif"), true
+	}
+	// if not pos(0) then
+	ok1 := false
+	if _, ok := rt.PosIs(rt.Int(0)); ok {
+		ok1 = true
+	}
+	if !ok1 {
+		// preproc_error("extraneous arguments on $else/$endif", tab(0))
+		for t1 := range rt.TabGen(rt.Int(0)) {
+			if _, ok := preproc_error(rt.Str("extraneous arguments on $else/$endif"), t1); ok {
+				break
+			}
+		}
+	}
+	// preproc_ifdepth -:= 1
+	preproc_ifdepth = rt.Sub(preproc_ifdepth, rt.Int(1))
+	// return
+	return rt.Null, true
+}
+
+// procedure preproc_skipcode(doelse, report)
+func preproc_skipcode(doelse, report rt.V) (rt.V, bool) {
+	var line, cmd rt.V
+	// while line := get(preproc_cur.lines) do {
+	for {
 		ok1 := false
-		if t3, ok := rt.Move(rt.Int(1)); ok {
-			t2 = t3
+		if t1, ok := rt.Get(rt.Field(preproc_cur, "lines")); ok {
+			line = t1
 			ok1 = true
 		}
 		if !ok1 {
 			break
 		}
-		c = t2
-		// if not (i := find(map(c),d) - 1) then {
+		// preproc_cur.lno +:= 1
+		t2 := rt.FieldVar(preproc_cur, "lno")
+		rt.Assign(t2, rt.Add(rt.Deref(t2), rt.Int(1)))
+		// line ? {
+		scan1 := rt.Scan(line)
+		// if match("#line ") then {
+		if _, ok := rt.Match(rt.Str("#line ")); ok {
+			// preproc_directive(line[2:0], 1)
+			if t3, ok := rt.Section(line, rt.Int(2), rt.Int(0)); ok {
+				preproc_directive(t3, rt.Int(1))
+			}
+			// next
+			scan1.End()
+			continue
+		}
+		// tab(many(' \t\n\v\f\r'))
+		if t4, ok := rt.Many(rt.NewCset("\t\n\v\f\r ")); ok {
+			rt.Tab(t4)
+		}
+		// (="$" & (any(~preproc_punct()) | match(" ") | pos(0))) | next
 		ok2 := false
-		for t4 := range rt.Find(rt.Map(c, rt.Null, rt.Null), d) {
-			i = rt.Sub(t4, rt.Int(1))
+		for range rt.TabMatchGen(rt.Str("$")) {
+			ok3 := false
+			if t5, ok := preproc_punct(); ok {
+				if _, ok := rt.Any(rt.Compl(rt.Deref(t5))); ok {
+					ok3 = true
+				}
+			}
+			if !ok3 {
+				if _, ok := rt.Match(rt.Str(" ")); ok {
+					ok3 = true
+				}
+			}
+			if !ok3 {
+				if _, ok := rt.PosIs(rt.Int(0)); ok {
+					ok3 = true
+				}
+			}
+			if ok3 {
+				ok2 = true
+				break
+			}
+		}
+		if !ok2 {
+			scan1.End()
+			continue
+		}
+		// preproc_wskip()
+		preproc_wskip()
+		// cmd := preproc_ident()
+		if t6, ok := preproc_ident(); ok {
+			cmd = t6
+		}
+		// preproc_wskip()
+		preproc_wskip()
+		ok4 := false
+		ok5 := false
+		if _, ok := rt.Match(rt.Str("if"), cmd); ok {
+			ok5 = true
+		}
+		if ok5 {
+			// preproc_ifdepth +:= 1
+			preproc_ifdepth = rt.Add(preproc_ifdepth, rt.Int(1))
+			if _, ok := preproc_skipcode(rt.Null, rt.Null); ok {
+				ok4 = true
+			}
+		} else {
+			ok6 := false
+			if rt.SEq(cmd, rt.Str("line")) {
+				if _, ok := preproc_setline(); ok {
+					ok6 = true
+				}
+			} else if rt.SEq(cmd, rt.Str("endif")) || !doelse.IsNull() && rt.SEq(cmd, rt.Str("else")) {
+				// if not pos(0) then
+				ok7 := false
+				if _, ok := rt.PosIs(rt.Int(0)); ok {
+					ok7 = true
+				}
+				if !ok7 {
+					// preproc_error("extraneous arguments on $else/$endif",
+					for t7 := range rt.TabGen(rt.Int(0)) {
+						if _, ok := preproc_error(rt.Str("extraneous arguments on $else/$endif"), t7); ok {
+							break
+						}
+					}
+				}
+				// if cmd == "endif" then
+				if rt.SEq(cmd, rt.Str("endif")) {
+					// preproc_ifdepth -:= 1
+					preproc_ifdepth = rt.Sub(preproc_ifdepth, rt.Int(1))
+				}
+				// if \report then
+				if !report.IsNull() {
+					// preproc_pushline()
+					preproc_pushline()
+				}
+				// return
+				scan1.End()
+				return rt.Null, true
+			}
+			if ok6 {
+				ok4 = true
+			}
+		}
+		if ok4 {
+		}
+		scan1.End()
+	}
+	// return
+	return rt.Null, true
+}
+
+var preproc_expand_idstart rt.V // static idstart
+var preproc_expand_idchars rt.V // static idchars
+var preproc_expand_special rt.V // static special
+var preproc_expand_started bool // the initial clause has been entered
+// procedure preproc_expand(s, top)
+func preproc_expand(s, top rt.V) (rt.V, bool) {
+	var out, id, c, q, fresh rt.V
+	if !preproc_expand_started {
+		preproc_expand_started = true
+		// initial {
+		// idstart := &letters ++ '_'
+		preproc_expand_idstart = rt.Union(rt.Letters, rt.NewCset("_"))
+		// idchars := idstart ++ &digits
+		preproc_expand_idchars = rt.Union(preproc_expand_idstart, rt.Digits)
+		// special := idstart ++ &digits ++ '#"\''
+		preproc_expand_special = rt.Union(rt.Union(preproc_expand_idstart, rt.Digits), rt.NewCset("\"#'"))
+	}
+	// if *preproc_defs = 0 & not upto('\xFF', s) then
+	if rt.Eq(rt.Size(preproc_defs), rt.Int(0)) {
+		ok1 := false
+		for range rt.Upto(rt.NewCset("\xff"), s) {
+			ok1 = true
+			break
+		}
+		if !ok1 {
+			// return s
+			return s, true
+		}
+	}
+	// out := ""
+	out = rt.Str("")
+	// fresh := 1
+	fresh = rt.Int(1)
+	// s ? {
+	scan1 := rt.Scan(s)
+	ok2 := false
+	for {
+		ok3 := false
+		ok4 := false
+		if _, ok := rt.PosIs(rt.Int(0)); ok {
+			ok4 = true
+		}
+		if !ok4 {
+			ok3 = true
+		}
+		if !ok3 {
+			break
+		}
+		// while not pos(0) do {
+		// if \preproc_eof then
+		if !preproc_eof.IsNull() {
+			// break
 			ok2 = true
 			break
 		}
-		if !ok2 {
-			// move(-1)
-			rt.Move(rt.Int(-1))
-			// break
+		// if \fresh & match("\xFF") then {
+		if !fresh.IsNull() {
+			if _, ok := rt.Match(rt.Str("\xff")); ok {
+				// preproc_eof := 1
+				preproc_eof = rt.Int(1)
+				// break
+				ok2 = true
+				break
+			}
+		}
+		// fresh := &null
+		fresh = rt.Null
+		// out ||:= tab(upto(special) | 0)
+		alt1 := func(yield func(rt.V) bool) {
+			for t1 := range rt.Upto(preproc_expand_special) {
+				if !yield(t1) {
+					return
+				}
+			}
+			if !yield(rt.Int(0)) {
+				return
+			}
+		}
+		for t2 := range alt1 {
+			if t3, ok := rt.Tab(t2); ok {
+				out = rt.Cat(out, t3)
+				break
+			}
+		}
+		// c := move(1) | break
+		var t4 rt.V
+		ok5 := false
+		if t5, ok := rt.Move(rt.Int(1)); ok {
+			t4 = t5
+			ok5 = true
+		}
+		if !ok5 {
+			ok2 = true
 			break
 		}
-		// n := n * r + i
-		n = rt.Add(rt.Mul(n, r), i)
+		c = t4
+		// if any(idstart, c) then {
+		ok6 := false
+		if _, ok := rt.Any(preproc_expand_idstart, c); ok {
+			ok6 = true
+		}
+		if ok6 {
+			// id := c || (tab(many(idchars)) | "")
+			var t6 rt.V
+			ok7 := false
+			if t7, ok := rt.Many(preproc_expand_idchars); ok {
+				if t8, ok := rt.Tab(t7); ok {
+					t6 = t8
+					ok7 = true
+				}
+			}
+			if !ok7 {
+				t6 = rt.Str("")
+			}
+			id = rt.Cat(c, t6)
+			// if /preproc_defs[id] | member(preproc_inuse, id) then
+			ok8 := false
+			ok9 := false
+			if t9, ok := rt.Index(preproc_defs, id); ok {
+				if t9.IsNull() {
+					ok9 = true
+				}
+			}
+			if !ok9 {
+				if _, ok := rt.Member(preproc_inuse, id); ok {
+					ok9 = true
+				}
+			}
+			if ok9 {
+				ok8 = true
+			}
+			if ok8 {
+				// out ||:= id
+				out = rt.Cat(out, id)
+			} else {
+				// else {
+				// insert(preproc_inuse, id)
+				rt.Insert(preproc_inuse, id, rt.Null)
+				// out ||:= preproc_expand(preproc_defs[id])
+				if t10, ok := rt.Index(preproc_defs, id); ok {
+					if t11, ok := preproc_expand(t10, rt.Null); ok {
+						out = rt.Cat(out, t11)
+					}
+				}
+				// delete(preproc_inuse, id)
+				rt.Delete(preproc_inuse, id)
+			}
+			// fresh := 1
+			fresh = rt.Int(1)
+		} else {
+			ok10 := false
+			if _, ok := rt.Any(rt.Digits, c); ok {
+				ok10 = true
+			}
+			if ok10 {
+				// q := &pos - 1
+				q = rt.Sub(rt.Int(rt.Pos), rt.Int(1))
+				// tab(many(&digits))
+				if t12, ok := rt.Many(rt.Digits); ok {
+					rt.Tab(t12)
+				}
+				// if tab(any('rR')) then
+				ok11 := false
+				if t13, ok := rt.Any(rt.NewCset("Rr")); ok {
+					if _, ok := rt.Tab(t13); ok {
+						ok11 = true
+					}
+				}
+				if ok11 {
+					// tab(many(&letters ++ &digits))
+					if t14, ok := rt.Many(rt.Union(rt.Letters, rt.Digits)); ok {
+						rt.Tab(t14)
+					}
+				} else {
+					// else {
+					// if ="." then
+					if _, ok := rt.TabMatch(rt.Str(".")); ok {
+						// tab(many(&digits))
+						if t15, ok := rt.Many(rt.Digits); ok {
+							rt.Tab(t15)
+						}
+					}
+					// if tab(any('eE')) then {
+					if t16, ok := rt.Any(rt.NewCset("Ee")); ok {
+						if _, ok := rt.Tab(t16); ok {
+							// tab(any('+-'))
+							if t17, ok := rt.Any(rt.NewCset("+-")); ok {
+								rt.Tab(t17)
+							}
+							// tab(many(&digits))
+							if t18, ok := rt.Many(rt.Digits); ok {
+								rt.Tab(t18)
+							}
+						}
+					}
+				}
+				// out ||:= &subject[q:&pos]
+				if t19, ok := rt.Section(rt.Str(rt.Subject), q, rt.Int(rt.Pos)); ok {
+					out = rt.Cat(out, t19)
+				}
+			} else {
+				if rt.SEq(c, rt.Str("#")) {
+					// out ||:= c || tab(0)
+					if t20, ok := rt.Tab(rt.Int(0)); ok {
+						out = rt.Cat(out, rt.Cat(c, t20))
+					}
+				} else {
+					// else {
+					// q := &pos - 1
+					q = rt.Sub(rt.Int(rt.Pos), rt.Int(1))
+					// preproc_matchq(c)
+					preproc_matchq(c)
+					// out ||:= &subject[q:&pos]
+					if t21, ok := rt.Section(rt.Str(rt.Subject), q, rt.Int(rt.Pos)); ok {
+						out = rt.Cat(out, t21)
+					}
+				}
+			}
+		}
 	}
-	// return char(n)
-	return rt.Char(n), true
+	if ok2 {
+	}
+	scan1.End()
+	// return out
+	return out, true
 }
 
-var yylex_last_token rt.V // static last_token
-var yylex_started bool    // the initial clause has been entered
+var yylex_started bool // the initial clause has been entered
 // procedure yylex(getline)
 func yylex(getline rt.V) iter.Seq[rt.V] {
 	return func(yield func(rt.V) bool) {
-		var last_pos, t, ptok rt.V
+		var t, newline, semi, lastend rt.V
 		if !yylex_started {
 			yylex_started = true
 			// initial {
 			// initialize()
 			initialize()
 		}
-		// lex_newline := &null
-		lex_newline = rt.Null
+		// lex_getline := getline
+		lex_getline = getline
 		// lex_lineno := 0
 		lex_lineno = rt.Int(0)
 		// lex_filename := "<<stdin>>"
 		lex_filename = rt.Str("<<stdin>>")
 		// "" ? {
 		scan1 := rt.Scan(rt.Str(""))
-		// every t := lex_yylex0(getline) do {
-		for t = range lex_yylex0(getline) {
-			// if \lex_newline then {
-			if !lex_newline.IsNull() {
-				// lex_newline := &null
-				lex_newline = rt.Null
-				// if member(lex_ender_set,\last_token) &
-				if !yylex_last_token.IsNull() {
-					if _, ok := rt.Member(lex_ender_set, yylex_last_token); ok {
-						if !t.IsNull() {
-							if _, ok := rt.Member(lex_beginner_set, t); ok {
-								// member(lex_beginner_set,\t) then {
-								// lex_SEMICOL.coord := lex_coordinate(lex_filename,
-								t1 := rt.FieldVar(lex_SEMICOL, "coord")
-								rt.Assign(t1, rt.NewRecord(lex_coordinate, lex_filename, rt.Sub(lex_lineno, rt.Int(1)), last_pos))
-								// suspend lex_SEMICOL
-								t2 := rt.Ref(&lex_SEMICOL)
-								scan1.Swap()
-								if !yield(t2) {
-									return
-								}
-								scan1.Swap()
-								// last_token := lex_SEMICOL
-								yylex_last_token = lex_SEMICOL
-							}
+		// repeat {
+		for {
+			// newline := lex_skip() | break
+			var t1 rt.V
+			ok1 := false
+			if t2, ok := lex_skip(); ok {
+				t1 = t2
+				ok1 = true
+			}
+			if !ok1 {
+				break
+			}
+			newline = t1
+			// t := lex_token()
+			if t3, ok := lex_token(); ok {
+				t = t3
+			}
+			// if \newline & \lastend & member(lex_beginner_set, t) then {
+			if !newline.IsNull() {
+				if !lastend.IsNull() {
+					if _, ok := rt.Member(lex_beginner_set, t); ok {
+						// lex_SEMICOL.coord := semi
+						t4 := rt.FieldVar(lex_SEMICOL, "coord")
+						rt.Assign(t4, semi)
+						// suspend lex_SEMICOL
+						t5 := rt.Ref(&lex_SEMICOL)
+						scan1.Swap()
+						if !yield(t5) {
+							return
 						}
+						scan1.Swap()
 					}
 				}
 			}
-			// t.coord := lex_coordinate(lex_filename, lex_lineno, lex_coord_pos)
-			t3 := rt.FieldVar(t, "coord")
-			rt.Assign(t3, rt.NewRecord(lex_coordinate, lex_filename, lex_lineno, lex_coord_pos))
-			// last_pos := &pos
-			last_pos = rt.Int(rt.Pos)
 			// suspend t
 			scan1.Swap()
 			if !yield(t) {
 				return
 			}
 			scan1.Swap()
-			// last_token := t
-			yylex_last_token = t
+			// lastend := if member(lex_ender_set, t) then 1 else &null
+			var t6 rt.V
+			ok2 := false
+			if _, ok := rt.Member(lex_ender_set, t); ok {
+				ok2 = true
+			}
+			if ok2 {
+				t6 = rt.Int(1)
+			} else {
+				t6 = rt.Null
+			}
+			lastend = t6
+			// semi := lex_coordinate(lex_filename, lex_lineno,
+			var t7 rt.V
+			ok3 := false
+			ok4 := false
+			alt1 := func(yield func(rt.V) bool) {
+				_ = yield(lex_STRINGLIT) && yield(lex_CSETLIT) && yield(lex_RBRACE) && yield(lex_RBRACK) && yield(lex_RPAREN)
+			}
+			for t8 := range alt1 {
+				if rt.Same(t, t8) {
+					ok4 = true
+					break
+				}
+			}
+			if ok4 {
+				if t9, ok := lex_column(rt.Sub(rt.Int(rt.Pos), rt.Int(1))); ok {
+					t7 = t9
+					ok3 = true
+				}
+			} else {
+				var t10 rt.V
+				ok5 := false
+				ok6 := false
+				if _, ok := rt.Match(rt.Str("\n")); ok {
+					ok6 = true
+				}
+				if ok6 {
+					t10 = rt.Int(0)
+					ok5 = true
+				} else if t11, ok := lex_column(rt.Int(rt.Pos)); ok {
+					t10 = t11
+					ok5 = true
+				}
+				if ok5 {
+					t7 = t10
+					ok3 = true
+				}
+			}
+			if ok3 {
+				semi = rt.NewRecord(lex_coordinate, lex_filename, lex_lineno, t7)
+			}
 		}
-		// ptok := lex_EOFX
-		ptok = lex_EOFX
-		// ptok.str := "end-of-file"	# used in diagnostics
-		t4 := rt.FieldVar(ptok, "str")
-		rt.Assign(t4, rt.Str("end-of-file"))
-		// ptok.coord := lex_coordinate(lex_filename, lex_lineno, lex_coord_pos)
-		t5 := rt.FieldVar(ptok, "coord")
-		rt.Assign(t5, rt.NewRecord(lex_coordinate, lex_filename, lex_lineno, lex_coord_pos))
-		// last_pos := &pos
-		last_pos = rt.Int(rt.Pos)
+		// t := lex_EOFX
+		t = lex_EOFX
+		// t.str := "end-of-file"		# used in diagnostics
+		t12 := rt.FieldVar(t, "str")
+		rt.Assign(t12, rt.Str("end-of-file"))
+		// t.coord := lex_coordinate(lex_filename, lex_lineno, 0)
+		t13 := rt.FieldVar(t, "coord")
+		rt.Assign(t13, rt.NewRecord(lex_coordinate, lex_filename, lex_lineno, rt.Int(0)))
 		scan1.Swap()
-		if !yield(ptok) {
+		if !yield(t) {
 			return
 		}
 		scan1.Swap()
@@ -3639,662 +3659,762 @@ func yylex(getline rt.V) iter.Seq[rt.V] {
 	}
 }
 
-var lex_yylex0_let_und rt.V     // static let_und
-var lex_yylex0_let_und_dig rt.V // static let_und_dig
-var lex_yylex0_let_dig rt.V     // static let_dig
-var lex_yylex0_started bool     // the initial clause has been entered
-// procedure lex_yylex0(getline)
-func lex_yylex0(getline rt.V) iter.Seq[rt.V] {
-	return func(yield func(rt.V) bool) {
-		var sym, str, op, ptok rt.V
-		if !lex_yylex0_started {
-			lex_yylex0_started = true
-			// initial {
-			// let_und := &letters ++ '_'
-			lex_yylex0_let_und = rt.Union(rt.Letters, rt.NewCset("_"))
-			// let_und_dig := &letters ++ '_' ++ &digits
-			lex_yylex0_let_und_dig = rt.Union(rt.Union(rt.Letters, rt.NewCset("_")), rt.Digits)
-			// let_dig := &letters ++ &digits
-			lex_yylex0_let_dig = rt.Union(rt.Letters, rt.Digits)
+// procedure lex_skip()
+func lex_skip() (rt.V, bool) {
+	var newline rt.V
+	// repeat {
+	for {
+		// tab(many(' \t\v\f\r'))
+		if t1, ok := rt.Many(rt.NewCset("\t\v\f\r ")); ok {
+			rt.Tab(t1)
 		}
-		// repeat {
-	L2:
-		for {
-			// if pos(1) then {
-			if _, ok := rt.PosIs(rt.Int(1)); ok {
-				// lex_newline := 1
-				lex_newline = rt.Int(1)
-				// if ="#line " then {
-				if _, ok := rt.TabMatch(rt.Str("#line ")); ok {
-					// tab(upto(&digits)) &
-				L1:
-					for t1 := range rt.Upto(rt.Digits) {
-						for range rt.TabGen(t1) {
-							if t2, ok := rt.Many(rt.Digits); ok {
-								for t3 := range rt.TabGen(t2) {
-									if t4, ok := rt.Integer(t3); ok {
-										lex_lineno = t4
-										for t5 := range rt.Upto(rt.NewCset("\"")) {
-											for range rt.TabGen(t5) {
-												for range rt.MoveGen(rt.Int(1)) {
-													for t6 := range rt.Upto(rt.NewCset("\"")) {
-														if t7, ok := rt.Tab(t6); ok {
-															lex_filename = t7
-															break L1
-														}
-													}
-												}
-											}
-										}
-									}
-								}
-							}
-						}
-					}
-					// tab(0)
-					rt.Tab(rt.Int(0))
-				}
+		// if pos(0) | ="\n" then {
+		ok1 := false
+		ok2 := false
+		if _, ok := rt.PosIs(rt.Int(0)); ok {
+			ok2 = true
+		}
+		if !ok2 {
+			if _, ok := rt.TabMatch(rt.Str("\n")); ok {
+				ok2 = true
 			}
-			// tab(many(' \t\f\r'))
-			if t8, ok := rt.Many(rt.NewCset("\t\f\r ")); ok {
-				rt.Tab(t8)
+		}
+		if ok2 {
+			ok1 = true
+		}
+		if ok1 {
+			// lex_nextline() | fail
+			ok3 := false
+			if _, ok := lex_nextline(); ok {
+				ok3 = true
 			}
-			// lex_coord_pos := &pos
-			lex_coord_pos = rt.Int(rt.Pos)
-			// if pos(0) then {
-			if _, ok := rt.PosIs(rt.Int(0)); ok {
-				// &subject := lex_nextline(getline) | fail
-				var t9 rt.V
-				ok1 := false
-				if t10, ok := lex_nextline(getline); ok {
-					t9 = t10
-					ok1 = true
-				}
-				if !ok1 {
-					return
-				}
-				rt.SetSubject(t9)
-				// next
-				continue
+			if !ok3 {
+				return rt.Null, false
 			}
-			// if ="#" then {
-			if _, ok := rt.TabMatch(rt.Str("#")); ok {
-				// tab(0)
-				rt.Tab(rt.Int(0))
-				// next
-				continue
+			// newline := 1
+			newline = rt.Int(1)
+			// if ="#line" then
+			if _, ok := rt.TabMatch(rt.Str("#line")); ok {
+				// lex_line_comment()
+				lex_line_comment()
 			}
-			// if str := tab(many(let_und)) then {
-			if t11, ok := rt.Many(lex_yylex0_let_und); ok {
-				if t12, ok := rt.Tab(t11); ok {
-					str = t12
-					// str ||:= tab(many(let_und_dig))
-					if t13, ok := rt.Many(lex_yylex0_let_und_dig); ok {
-						if t14, ok := rt.Tab(t13); ok {
-							str = rt.Cat(str, t14)
-						}
-					}
-					// if ptok := do_reserveds(str) then {
-					if t15, ok := do_reserveds(str); ok {
-						ptok = rt.Deref(t15)
-						// suspend ptok
-						if !yield(ptok) {
-							return
-						}
-						// next
-						continue
-					}
-					// ptok := lex_IDENT
-					ptok = lex_IDENT
-					// ptok.str := str
-					t16 := rt.FieldVar(ptok, "str")
-					rt.Assign(t16, str)
-					// suspend ptok
-					if !yield(ptok) {
-						return
-					}
-					// next
-					continue
-				}
+		} else {
+			ok4 := false
+			if _, ok := rt.Match(rt.Str("#")); ok {
+				ok4 = true
 			}
-			// if str := tab(many(&digits)) then {
-			if t17, ok := rt.Many(rt.Digits); ok {
-				if t18, ok := rt.Tab(t17); ok {
-					str = t18
-					// sym := lex_INTLIT
-					sym = lex_INTLIT
-					// if str ||:= =("r"|"R") then { # radix
-					alt1 := func(yield func(rt.V) bool) {
-						_ = yield(rt.Str("r")) && yield(rt.Str("R"))
-					}
-					for t19 := range alt1 {
-						if t20, ok := rt.TabMatch(t19); ok {
-							str = rt.Cat(str, t20)
-							// str ||:= tab(many(let_dig))
-							if t21, ok := rt.Many(lex_yylex0_let_dig); ok {
-								if t22, ok := rt.Tab(t21); ok {
-									str = rt.Cat(str, t22)
-								}
-							}
-							// if not integer(str) then {  # validates digits vs base
-							ok2 := false
-							if _, ok := rt.Integer(str); ok {
-								ok2 = true
-							}
-							if !ok2 {
-								// lex_error("invalid integer literal")
-								lex_error(rt.Str("invalid integer literal"))
-							}
-							// ptok := sym
-							ptok = sym
-							// ptok.str := ptok.src := str
-							t23 := rt.FieldVar(ptok, "str")
-							t24 := rt.FieldVar(ptok, "src")
-							rt.Assign(t24, str)
-							rt.Assign(t23, rt.Deref(t24))
-							// suspend ptok
-							if !yield(ptok) {
-								return
-							}
-							// next
-							continue L2
-						}
-					}
-					// if str ||:= ="." then {
-					if t25, ok := rt.TabMatch(rt.Str(".")); ok {
-						str = rt.Cat(str, t25)
-						// str ||:= tab(many(&digits))
-						if t26, ok := rt.Many(rt.Digits); ok {
-							if t27, ok := rt.Tab(t26); ok {
-								str = rt.Cat(str, t27)
-							}
-						}
-						// sym := lex_REALLIT
-						sym = lex_REALLIT
-					}
-					// if str ||:= =("e"|"E") then { # exponent lit
-					alt2 := func(yield func(rt.V) bool) {
-						_ = yield(rt.Str("e")) && yield(rt.Str("E"))
-					}
-					for t28 := range alt2 {
-						if t29, ok := rt.TabMatch(t28); ok {
-							str = rt.Cat(str, t29)
-							// str ||:= =("+"|"-")
-							alt3 := func(yield func(rt.V) bool) {
-								_ = yield(rt.Str("+")) && yield(rt.Str("-"))
-							}
-							for t30 := range alt3 {
-								if t31, ok := rt.TabMatch(t30); ok {
-									str = rt.Cat(str, t31)
-									break
-								}
-							}
-							// str ||:= tab(many(&digits)) | lex_error("invalid real literal")
-							var t32 rt.V
-							ok3 := false
-							if t33, ok := rt.Many(rt.Digits); ok {
-								if t34, ok := rt.Tab(t33); ok {
-									t32 = t34
-									ok3 = true
-								}
-							}
-							if !ok3 {
-								if t35, ok := lex_error(rt.Str("invalid real literal")); ok {
-									t32 = t35
-									ok3 = true
-								}
-							}
-							if ok3 {
-								str = rt.Cat(str, t32)
-							}
-							// sym := lex_REALLIT
-							sym = lex_REALLIT
-							break
-						}
-					}
-					// ptok := sym
-					ptok = sym
-					// ptok.str := ptok.src := str
-					t36 := rt.FieldVar(ptok, "str")
-					t37 := rt.FieldVar(ptok, "src")
-					rt.Assign(t37, str)
-					rt.Assign(t36, rt.Deref(t37))
-					// suspend ptok
-					if !yield(ptok) {
-						return
-					}
-					// next
-					continue
-				}
-			}
-			// if str <- ="." & str ||:= tab(many(&digits)) then {
-			for t38 := range rt.TabMatchGen(rt.Str(".")) {
-				for range rt.RevAssign(rt.Ref(&str), t38) {
-					if t39, ok := rt.Many(rt.Digits); ok {
-						if t40, ok := rt.Tab(t39); ok {
-							str = rt.Cat(str, t40)
-							// sym := lex_REALLIT
-							sym = lex_REALLIT
-							// if str ||:= =("e"|"E") then { # exponent lit
-							alt4 := func(yield func(rt.V) bool) {
-								_ = yield(rt.Str("e")) && yield(rt.Str("E"))
-							}
-							for t41 := range alt4 {
-								if t42, ok := rt.TabMatch(t41); ok {
-									str = rt.Cat(str, t42)
-									// str ||:= =("+"|"-")
-									alt5 := func(yield func(rt.V) bool) {
-										_ = yield(rt.Str("+")) && yield(rt.Str("-"))
-									}
-									for t43 := range alt5 {
-										if t44, ok := rt.TabMatch(t43); ok {
-											str = rt.Cat(str, t44)
-											break
-										}
-									}
-									// str ||:= tab(many(&digits)) | lex_error("invalid real literal")
-									var t45 rt.V
-									ok4 := false
-									if t46, ok := rt.Many(rt.Digits); ok {
-										if t47, ok := rt.Tab(t46); ok {
-											t45 = t47
-											ok4 = true
-										}
-									}
-									if !ok4 {
-										if t48, ok := lex_error(rt.Str("invalid real literal")); ok {
-											t45 = t48
-											ok4 = true
-										}
-									}
-									if ok4 {
-										str = rt.Cat(str, t45)
-									}
-									break
-								}
-							}
-							// ptok := sym
-							ptok = sym
-							// ptok.str := ptok.src := str
-							t49 := rt.FieldVar(ptok, "str")
-							t50 := rt.FieldVar(ptok, "src")
-							rt.Assign(t50, str)
-							rt.Assign(t49, rt.Deref(t50))
-							// suspend ptok
-							if !yield(ptok) {
-								return
-							}
-							// next
-							continue L2
-						}
-					}
-				}
-			}
-			// if op := do_ops() then {
-			if t51, ok := do_ops(); ok {
-				op = rt.Deref(t51)
-				// suspend op
-				if !yield(op) {
-					return
-				}
-				// next
-				continue
-			}
-			// if str := lex_quoted("\"", getline) then {
-			if t52, ok := lex_quoted(rt.Str("\""), getline); ok {
-				str = t52
-				// ptok := lex_STRINGLIT
-				ptok = lex_STRINGLIT
-				// ptok.str := str
-				t53 := rt.FieldVar(ptok, "str")
-				rt.Assign(t53, str)
-				// ptok.src := lex_quoted_src
-				t54 := rt.FieldVar(ptok, "src")
-				rt.Assign(t54, lex_quoted_src)
-				// suspend ptok
-				if !yield(ptok) {
-					return
-				}
-				// next
-				continue
-			}
-			// if str := lex_quoted("'", getline) then {
-			if t55, ok := lex_quoted(rt.Str("'"), getline); ok {
-				str = t55
-				// ptok := lex_CSETLIT
-				ptok = lex_CSETLIT
-				// ptok.str := str
-				t56 := rt.FieldVar(ptok, "str")
-				rt.Assign(t56, str)
-				// ptok.src := lex_quoted_src
-				t57 := rt.FieldVar(ptok, "src")
-				rt.Assign(t57, lex_quoted_src)
-				// suspend ptok
-				if !yield(ptok) {
-					return
-				}
-				// next
-				continue
-			}
-			// lex_error("invalid character: " || image(&subject[&pos]))
-			if t58, ok := rt.Index(rt.Str(rt.Subject), rt.Int(rt.Pos)); ok {
-				lex_error(rt.Cat(rt.Str("invalid character: "), rt.ImageOf(t58)))
+			if ok4 {
+				// tab(-1)
+				rt.Tab(rt.Int(-1))
+			} else {
+				// return newline
+				return newline, true
 			}
 		}
 	}
 }
 
-// procedure lex_error(msg)
-func lex_error(msg rt.V) (rt.V, bool) {
-	// if \parse_tok_rec then {
-	if !parse_tok_rec.IsNull() {
-		// front_error("File " || lex_filename || ": " || "Line " || lex_lineno ||
-		front_error(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Str("File "), lex_filename), rt.Str(": ")), rt.Str("Line ")), lex_lineno), rt.Str(" # ")), msg))
-	} else {
-		// } else {
-		// front_error(msg)
-		front_error(msg)
+// procedure lex_line_comment()
+func lex_line_comment() (rt.V, bool) {
+	// tab(many(' \t'))
+	if t1, ok := rt.Many(rt.NewCset("\t ")); ok {
+		rt.Tab(t1)
 	}
-	return rt.Null, false
+	// lex_lineno := integer(tab(many(&digits))) | {
+	var t2 rt.V
+	ok1 := false
+	if t3, ok := rt.Many(rt.Digits); ok {
+		for t4 := range rt.TabGen(t3) {
+			if t5, ok := rt.Integer(t4); ok {
+				t2 = t5
+				ok1 = true
+				break
+			}
+		}
+	}
+	if !ok1 {
+		// tab(-1)
+		rt.Tab(rt.Int(-1))
+		// lex_error("no line number in #line directive")
+		lex_error(rt.Str("no line number in #line directive"))
+		return rt.Null, true
+	}
+	lex_lineno = t2
+	// tab(many(' \t'))
+	if t6, ok := rt.Many(rt.NewCset("\t ")); ok {
+		rt.Tab(t6)
+	}
+	// if not match("\n") then {
+	ok2 := false
+	if _, ok := rt.Match(rt.Str("\n")); ok {
+		ok2 = true
+	}
+	if !ok2 {
+		// if ="\"" & lex_filename := tab(upto('"\n')) & ="\"" then
+		ok3 := false
+	L1:
+		for range rt.TabMatchGen(rt.Str("\"")) {
+			for t7 := range rt.Upto(rt.NewCset("\n\"")) {
+				for lex_filename = range rt.TabGen(t7) {
+					if _, ok := rt.TabMatch(rt.Str("\"")); ok {
+						ok3 = true
+						break L1
+					}
+				}
+			}
+		}
+		if ok3 {
+			// &null
+		} else {
+			// else {
+			// tab(-1)
+			rt.Tab(rt.Int(-1))
+			// lex_error("'\"' missing from file name in #line directive")
+			lex_error(rt.Str("'\"' missing from file name in #line directive"))
+		}
+	}
+	// tab(-1)
+	rt.Tab(rt.Int(-1))
+	// return
+	return rt.Null, true
 }
 
-// procedure lex_nextline(getline)
-func lex_nextline(getline rt.V) (rt.V, bool) {
-	var s rt.V
-	// s := @getline | fail
+// procedure lex_nextline()
+func lex_nextline() (rt.V, bool) {
+	// &subject := (@lex_getline || "\n") | fail
 	var t1 rt.V
 	ok1 := false
-	if t2, ok := rt.Activate(getline); ok {
-		t1 = t2
+	if t2, ok := rt.Activate(lex_getline); ok {
+		t1 = rt.Cat(t2, rt.Str("\n"))
 		ok1 = true
 	}
 	if !ok1 {
 		return rt.Null, false
 	}
-	s = t1
+	rt.SetSubject(t1)
 	// lex_lineno +:= 1
 	lex_lineno = rt.Add(lex_lineno, rt.Int(1))
-	// return s
-	return s, true
+	// lex_plain := if upto('\t\b') then &null else 1
+	var t3 rt.V
+	ok2 := false
+	for range rt.Upto(rt.NewCset("\b\t")) {
+		ok2 = true
+		break
+	}
+	if ok2 {
+		t3 = rt.Null
+	} else {
+		t3 = rt.Int(1)
+	}
+	lex_plain = t3
+	// return
+	return rt.Null, true
 }
 
-var lex_quoted_lookup rt.V  // static lookup
-var lex_quoted_started bool // the initial clause has been entered
-// procedure lex_quoted(delim, getline)
-func lex_quoted(delim, getline rt.V) (rt.V, bool) {
-	var str, dset, hex, h, ch, octal, o, src, start rt.V
-	if !lex_quoted_started {
-		lex_quoted_started = true
-		// initial {
-		// lookup := table()
-		lex_quoted_lookup = rt.TableOf(rt.Null)
-		// lookup["b"] := "\b"
-		if t1, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("b")); ok {
-			rt.Assign(t1, rt.Str("\b"))
-		}
-		// lookup["d"] := "\d"
-		if t2, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("d")); ok {
-			rt.Assign(t2, rt.Str("\x7f"))
-		}
-		// lookup["e"] := "\e"
-		if t3, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("e")); ok {
-			rt.Assign(t3, rt.Str("\x1b"))
-		}
-		// lookup["f"] := "\f"
-		if t4, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("f")); ok {
-			rt.Assign(t4, rt.Str("\f"))
-		}
-		// lookup["l"] := "\l"
-		if t5, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("l")); ok {
-			rt.Assign(t5, rt.Str("\n"))
-		}
-		// lookup["n"] := "\n"
-		if t6, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("n")); ok {
-			rt.Assign(t6, rt.Str("\n"))
-		}
-		// lookup["r"] := "\r"
-		if t7, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("r")); ok {
-			rt.Assign(t7, rt.Str("\r"))
-		}
-		// lookup["t"] := "\t"
-		if t8, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("t")); ok {
-			rt.Assign(t8, rt.Str("\t"))
-		}
-		// lookup["v"] := "\v"
-		if t9, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("v")); ok {
-			rt.Assign(t9, rt.Str("\v"))
-		}
-		// lookup["'"] := "\'"
-		if t10, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("'")); ok {
-			rt.Assign(t10, rt.Str("'"))
-		}
-		// lookup["\""] := "\""
-		if t11, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("\"")); ok {
-			rt.Assign(t11, rt.Str("\""))
-		}
-		// lookup["\\"] := "\\"
-		if t12, ok := rt.IndexVar(&lex_quoted_lookup, rt.Str("\\")); ok {
-			rt.Assign(t12, rt.Str("\\"))
+// procedure lex_column(p)
+func lex_column(p rt.V) (rt.V, bool) {
+	var col, c rt.V
+	// if \lex_plain then
+	if !lex_plain.IsNull() {
+		// return p
+		return p, true
+	}
+	// col := 0
+	col = rt.Int(0)
+	// every c := !&subject[1:p+1] do
+	if t1, ok := rt.Section(rt.Str(rt.Subject), rt.Int(1), rt.Add(p, rt.Int(1))); ok {
+		for c = range rt.Bang(t1) {
+			// case c of {
+			switch {
+			case rt.Same(c, rt.Str("\t")):
+				// "\t":    col := col + 8 - col % 8
+				col = rt.Sub(rt.Add(col, rt.Int(8)), rt.Mod(col, rt.Int(8)))
+			case rt.Same(c, rt.Str("\b")):
+				// "\b":    col := 0 < col - 1
+				t2 := rt.Sub(col, rt.Int(1))
+				if rt.Lt(rt.Int(0), t2) {
+					col = rt.Coerced(rt.Int(0), t2)
+				}
+			default:
+				// default: col +:= 1
+				col = rt.Add(col, rt.Int(1))
+			}
 		}
 	}
-	// if =delim then {
-	if _, ok := rt.TabMatch(delim); ok {
-		// str := ""
-		str = rt.Str("")
-		// src := ""		# source text from lines already consumed
-		src = rt.Str("")
-		// start := &pos - 1	# where the literal's text starts on this line
-		start = rt.Sub(rt.Int(rt.Pos), rt.Int(1))
-		// dset := '\\' ++ delim
-		dset = rt.Union(rt.NewCset("\\"), delim)
-		// repeat {
-	L1:
-		for {
-			// if str ||:= tab(upto(dset)) then {
-			ok1 := false
-			for t13 := range rt.Upto(dset) {
-				if t14, ok := rt.Tab(t13); ok {
-					str = rt.Cat(str, t14)
-					ok1 = true
-					break
+	// return col
+	return col, true
+}
+
+var lex_token_let_und rt.V     // static let_und
+var lex_token_let_und_dig rt.V // static let_und_dig
+var lex_token_started bool     // the initial clause has been entered
+// procedure lex_token()
+func lex_token() (rt.V, bool) {
+	var t, str, coord rt.V
+	if !lex_token_started {
+		lex_token_started = true
+		// initial {
+		// let_und := &letters ++ '_'
+		lex_token_let_und = rt.Union(rt.Letters, rt.NewCset("_"))
+		// let_und_dig := &letters ++ '_' ++ &digits
+		lex_token_let_und_dig = rt.Union(rt.Union(rt.Letters, rt.NewCset("_")), rt.Digits)
+	}
+	// coord := lex_coordinate(lex_filename, lex_lineno, lex_column(&pos))
+	if t1, ok := lex_column(rt.Int(rt.Pos)); ok {
+		coord = rt.NewRecord(lex_coordinate, lex_filename, lex_lineno, t1)
+	}
+	// if str := tab(many(let_und)) then {
+	ok1 := false
+	if t2, ok := rt.Many(lex_token_let_und); ok {
+		if t3, ok := rt.Tab(t2); ok {
+			str = t3
+			ok1 = true
+		}
+	}
+	if ok1 {
+		// str ||:= tab(many(let_und_dig))
+		if t4, ok := rt.Many(lex_token_let_und_dig); ok {
+			if t5, ok := rt.Tab(t4); ok {
+				str = rt.Cat(str, t5)
+			}
+		}
+		// if not (t := do_reserveds(str)) then {
+		ok2 := false
+		if t6, ok := do_reserveds(str); ok {
+			t = rt.Deref(t6)
+			ok2 = true
+		}
+		if !ok2 {
+			// t := lex_IDENT
+			t = lex_IDENT
+			// t.str := str
+			t7 := rt.FieldVar(t, "str")
+			rt.Assign(t7, str)
+		}
+	} else {
+		ok3 := false
+		ok4 := false
+		if _, ok := rt.Any(rt.Digits); ok {
+			ok4 = true
+		}
+		if !ok4 {
+			for range rt.TabMatchGen(rt.Str(".")) {
+				if _, ok := rt.Any(rt.Digits); ok {
+					if _, ok := rt.Move(rt.Int(-1)); ok {
+						ok4 = true
+						break
+					}
 				}
 			}
-			if ok1 {
-				// if =delim then {
-				if _, ok := rt.TabMatch(delim); ok {
-					// lex_quoted_src := src || &subject[start:&pos]
-					if t15, ok := rt.Section(rt.Str(rt.Subject), start, rt.Int(rt.Pos)); ok {
-						lex_quoted_src = rt.Cat(src, t15)
-					}
-					// return str
-					return str, true
-				}
-				// ="\\" | runerr(500, lex_lineno)
-				ok2 := false
-				if _, ok := rt.TabMatch(rt.Str("\\")); ok {
-					ok2 = true
-				}
-				if !ok2 {
-					rt.Runerr(rt.Int(500), lex_lineno)
-				}
-				// if ="x" | ="X" then {
-				ok3 := false
-				ok4 := false
-				if _, ok := rt.TabMatch(rt.Str("x")); ok {
-					ok4 = true
-				}
-				if !ok4 {
-					if _, ok := rt.TabMatch(rt.Str("X")); ok {
-						ok4 = true
-					}
-				}
-				if ok4 {
-					ok3 = true
-				}
-				if ok3 {
-					// if hex:= tab(many('0123456789abcdefABCDEF',,,&pos+2|0)) then {
-					ok5 := false
-					alt1 := func(yield func(rt.V) bool) {
-						_ = yield(rt.Add(rt.Int(rt.Pos), rt.Int(2))) && yield(rt.Int(0))
-					}
-					for t16 := range alt1 {
-						if t17, ok := rt.Many(rt.NewCset("0123456789ABCDEFabcdef"), rt.Null, rt.Null, t16); ok {
-							if t18, ok := rt.Tab(t17); ok {
-								hex = t18
-								ok5 = true
-								break
-							}
-						}
-					}
-					if ok5 {
-						// h := "16r" || hex
-						h = rt.Cat(rt.Str("16r"), hex)
-						// str ||:= char(h)
-						str = rt.Cat(str, rt.Char(h))
-						// next
-						continue
-					} else {
-						// } else {
-						// str ||:= "\\x"
-						str = rt.Cat(str, rt.Str("\\x"))
-						// next
-						continue
-					}
-				} else {
-					ok6 := false
-					if _, ok := rt.TabMatch(rt.Str("^")); ok {
-						ok6 = true
-					}
-					if ok6 {
-						// if ch := move(1) then {
-						ok7 := false
-						if t19, ok := rt.Move(rt.Int(1)); ok {
-							ch = t19
-							ok7 = true
-						}
-						if ok7 {
-							// str ||:= char(iand(ord(ch),16r1f))
-							str = rt.Cat(str, rt.Char(rt.Iand(rt.Ord(ch), rt.Int(31))))
-							// next
-							continue
-						} else {
-							// } else {
-							// str ||:= "\\^"
-							str = rt.Cat(str, rt.Str("\\^"))
-							// next
-							continue
-						}
-					} else {
-						ok8 := false
-						alt2 := func(yield func(rt.V) bool) {
-							_ = yield(rt.Add(rt.Int(rt.Pos), rt.Int(3))) && yield(rt.Int(0))
-						}
-						for t20 := range alt2 {
-							if t21, ok := rt.Many(rt.NewCset("01234567"), rt.Null, rt.Null, t20); ok {
-								if t22, ok := rt.Tab(t21); ok {
-									octal = t22
-									ok8 = true
-									break
-								}
-							}
-						}
-						if ok8 {
-							// o := "8r" || octal
-							o = rt.Cat(rt.Str("8r"), octal)
-							// str ||:= char(o)
-							str = rt.Cat(str, rt.Char(o))
-							// next
-							continue
-						} else {
-							ok9 := false
-							if t23, ok := rt.Move(rt.Int(1)); ok {
-								ch = t23
-								ok9 = true
-							}
-							if ok9 {
-								// str ||:= (\lookup[ch] | ch)
-								var t24 rt.V
-								ok10 := false
-								if t25, ok := rt.Index(lex_quoted_lookup, ch); ok {
-									if !t25.IsNull() {
-										t24 = t25
-										ok10 = true
-									}
-								}
-								if !ok10 {
-									t24 = ch
-								}
-								str = rt.Cat(str, t24)
-								// next
-								continue
-							} else {
-								// } else {
-								// lex_error("unclosed quote")
-								lex_error(rt.Str("unclosed quote"))
-							}
-						}
-					}
-				}
+		}
+		if ok4 {
+			ok3 = true
+		}
+		if ok3 {
+			// t := lex_number()
+			if t8, ok := lex_number(); ok {
+				t = t8
+			}
+		} else {
+			ok5 := false
+			if t9, ok := do_ops(); ok {
+				t = rt.Deref(t9)
+				ok5 = true
+			}
+			if ok5 {
+				// &null
 			} else {
-				// } else {
-				// while str ||:= tab(upto('_')) do {
-				for {
-					ok11 := false
-					for t26 := range rt.Upto(rt.NewCset("_")) {
-						if t27, ok := rt.Tab(t26); ok {
-							str = rt.Cat(str, t27)
-							ok11 = true
+				ok6 := false
+				if t10, ok := lex_quoted(rt.Str("\"")); ok {
+					str = t10
+					ok6 = true
+				}
+				if ok6 {
+					// t := lex_STRINGLIT
+					t = lex_STRINGLIT
+					// t.str := str
+					t11 := rt.FieldVar(t, "str")
+					rt.Assign(t11, str)
+					// t.src := lex_quoted_src
+					t12 := rt.FieldVar(t, "src")
+					rt.Assign(t12, lex_quoted_src)
+				} else {
+					ok7 := false
+					if t13, ok := lex_quoted(rt.Str("'")); ok {
+						str = t13
+						ok7 = true
+					}
+					if ok7 {
+						// t := lex_CSETLIT
+						t = lex_CSETLIT
+						// t.str := str
+						t14 := rt.FieldVar(t, "str")
+						rt.Assign(t14, str)
+						// t.src := lex_quoted_src
+						t15 := rt.FieldVar(t, "src")
+						rt.Assign(t15, lex_quoted_src)
+					} else {
+						// lex_error("invalid character")
+						lex_error(rt.Str("invalid character"))
+					}
+				}
+			}
+		}
+	}
+	// t.coord := coord
+	t16 := rt.FieldVar(t, "coord")
+	rt.Assign(t16, coord)
+	// return t
+	return t, true
+}
+
+var lex_number_let_dig rt.V // static let_dig
+var lex_number_started bool // the initial clause has been entered
+// procedure lex_number()
+func lex_number() (rt.V, bool) {
+	var t, start, r, c rt.V
+	if !lex_number_started {
+		lex_number_started = true
+		// initial let_dig := &letters ++ &digits
+		lex_number_let_dig = rt.Union(rt.Letters, rt.Digits)
+	}
+	// start := &pos
+	start = rt.Int(rt.Pos)
+	// t := lex_INTLIT
+	t = lex_INTLIT
+	// if tab(many(&digits)) then {
+	ok1 := false
+	if t1, ok := rt.Many(rt.Digits); ok {
+		if _, ok := rt.Tab(t1); ok {
+			ok1 = true
+		}
+	}
+	if ok1 {
+		// if tab(any('rR')) then {
+		ok2 := false
+		if t2, ok := rt.Any(rt.NewCset("Rr")); ok {
+			if _, ok := rt.Tab(t2); ok {
+				ok2 = true
+			}
+		}
+		if ok2 {
+			// r := integer(&subject[start:&pos-1]) % 4294967296
+			if t3, ok := rt.Section(rt.Str(rt.Subject), start, rt.Sub(rt.Int(rt.Pos), rt.Int(1))); ok {
+				if t4, ok := rt.Integer(t3); ok {
+					r = rt.Mod(t4, rt.Int(4294967296))
+				}
+			}
+			// if r < 2 | r > 36 then
+			if rt.Lt(r, rt.Int(2)) || rt.Gt(r, rt.Int(36)) {
+				// lex_error("invalid radix for integer literal")
+				lex_error(rt.Str("invalid radix for integer literal"))
+			}
+			// (c := tab(any(let_dig)) & lex_digit(c) < r) |
+			ok3 := false
+			if t5, ok := rt.Any(lex_number_let_dig); ok {
+				for c = range rt.TabGen(t5) {
+					if t6, ok := lex_digit(c); ok {
+						if rt.Lt(t6, r) {
+							ok3 = true
 							break
 						}
 					}
-					if !ok11 {
-						break
+				}
+			}
+			if !ok3 {
+				if _, ok := lex_error(rt.Str("invalid integer literal")); ok {
+					ok3 = true
+				}
+			}
+			if ok3 {
+			}
+			// while c := tab(any(let_dig)) do
+			for {
+				ok4 := false
+				if t7, ok := rt.Any(lex_number_let_dig); ok {
+					if t8, ok := rt.Tab(t7); ok {
+						c = t8
+						ok4 = true
 					}
-					// if pos(-1) then {
-					ok12 := false
-					if _, ok := rt.PosIs(rt.Int(-1)); ok {
-						ok12 = true
+				}
+				if !ok4 {
+					break
+				}
+				// if lex_digit(c) >= r then
+				if t9, ok := lex_digit(c); ok {
+					if rt.Ge(t9, r) {
+						// lex_error("invalid digit in integer literal")
+						lex_error(rt.Str("invalid digit in integer literal"))
 					}
-					if ok12 {
-						// src ||:= &subject[start:0] || "\n"
-						if t28, ok := rt.Section(rt.Str(rt.Subject), start, rt.Int(0)); ok {
-							src = rt.Cat(src, rt.Cat(t28, rt.Str("\n")))
-						}
-						// start := 1
-						start = rt.Int(1)
-						// &subject := lex_nextline(getline) | fail
-						var t29 rt.V
-						ok13 := false
-						if t30, ok := lex_nextline(getline); ok {
-							t29 = t30
-							ok13 = true
-						}
-						if !ok13 {
-							return rt.Null, false
-						}
-						rt.SetSubject(t29)
-						// tab(many(' \t\f'))
-						if t31, ok := rt.Many(rt.NewCset("\t\f ")); ok {
-							rt.Tab(t31)
-						}
-						// break next
-						continue L1
-					} else {
-						// } else {
-						// str ||:= move(1)
-						if t32, ok := rt.Move(rt.Int(1)); ok {
-							str = rt.Cat(str, t32)
+				}
+			}
+		} else if _, ok := rt.TabMatch(rt.Str(".")); ok {
+			// t := lex_REALLIT
+			t = lex_REALLIT
+			// tab(many(&digits))
+			if t10, ok := rt.Many(rt.Digits); ok {
+				rt.Tab(t10)
+			}
+		}
+	} else {
+		// else {				# a real literal that starts with "."
+		// t := lex_REALLIT
+		t = lex_REALLIT
+		// move(1)
+		rt.Move(rt.Int(1))
+		// tab(many(&digits))
+		if t11, ok := rt.Many(rt.Digits); ok {
+			rt.Tab(t11)
+		}
+	}
+	// if /r & tab(any('eE')) then {
+	if r.IsNull() {
+		if t12, ok := rt.Any(rt.NewCset("Ee")); ok {
+			if _, ok := rt.Tab(t12); ok {
+				// t := lex_REALLIT
+				t = lex_REALLIT
+				// tab(any('+-'))
+				if t13, ok := rt.Any(rt.NewCset("+-")); ok {
+					rt.Tab(t13)
+				}
+				// tab(many(&digits)) | lex_error("invalid real literal")
+				ok5 := false
+				if t14, ok := rt.Many(rt.Digits); ok {
+					if _, ok := rt.Tab(t14); ok {
+						ok5 = true
+					}
+				}
+				if !ok5 {
+					if _, ok := lex_error(rt.Str("invalid real literal")); ok {
+						ok5 = true
+					}
+				}
+				if ok5 {
+				}
+			}
+		}
+	}
+	// t.str := t.src := &subject[start:&pos]
+	t15 := rt.FieldVar(t, "str")
+	t16 := rt.FieldVar(t, "src")
+	if t17, ok := rt.Section(rt.Str(rt.Subject), start, rt.Int(rt.Pos)); ok {
+		rt.Assign(t16, t17)
+		rt.Assign(t15, rt.Deref(t16))
+	}
+	// return t
+	return t, true
+}
+
+// procedure lex_digit(c)
+func lex_digit(c rt.V) (rt.V, bool) {
+	// return integer(c) | (iand(ord(c), 31) + 9)
+	var t1 rt.V
+	ok1 := false
+	if t2, ok := rt.Integer(c); ok {
+		t1 = t2
+		ok1 = true
+	}
+	if !ok1 {
+		t1 = rt.Add(rt.Iand(rt.Ord(c), rt.Int(31)), rt.Int(9))
+	}
+	return t1, true
+}
+
+// procedure lex_error(msg)
+func lex_error(msg rt.V) (rt.V, bool) {
+	// front_error("File " || lex_filename || "; Line " || lex_lineno ||
+	front_error(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Str("File "), lex_filename), rt.Str("; Line ")), lex_lineno), rt.Str(" # ")), msg))
+	return rt.Null, false
+}
+
+// procedure lex_getc()
+func lex_getc() (rt.V, bool) {
+	var c rt.V
+	// if pos(0) then
+	if _, ok := rt.PosIs(rt.Int(0)); ok {
+		// lex_nextline() | fail
+		ok1 := false
+		if _, ok := lex_nextline(); ok {
+			ok1 = true
+		}
+		if !ok1 {
+			return rt.Null, false
+		}
+	}
+	// c := move(1)
+	if t1, ok := rt.Move(rt.Int(1)); ok {
+		c = t1
+	}
+	// lex_quoted_src ||:= c
+	lex_quoted_src = rt.Cat(lex_quoted_src, c)
+	// return c
+	return c, true
+}
+
+var lex_quoted_esc rt.V     // static esc
+var lex_quoted_plain rt.V   // static plain
+var lex_quoted_space rt.V   // static space
+var lex_quoted_octal rt.V   // static octal
+var lex_quoted_hex rt.V     // static hex
+var lex_quoted_started bool // the initial clause has been entered
+// procedure lex_quoted(delim)
+func lex_quoted(delim rt.V) (rt.V, bool) {
+	var str, c, sav, chunk, n rt.V
+	if !lex_quoted_started {
+		lex_quoted_started = true
+		// initial {
+		// esc := table()
+		lex_quoted_esc = rt.TableOf(rt.Null)
+		// every c := !"bB" do esc[c] := "\b"
+		for c = range rt.Bang(rt.Str("bB")) {
+			if t1, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
+				rt.Assign(t1, rt.Str("\b"))
+			}
+		}
+		// every c := !"dD" do esc[c] := "\d"
+		for c = range rt.Bang(rt.Str("dD")) {
+			if t2, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
+				rt.Assign(t2, rt.Str("\x7f"))
+			}
+		}
+		// every c := !"eE" do esc[c] := "\e"
+		for c = range rt.Bang(rt.Str("eE")) {
+			if t3, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
+				rt.Assign(t3, rt.Str("\x1b"))
+			}
+		}
+		// every c := !"fF" do esc[c] := "\f"
+		for c = range rt.Bang(rt.Str("fF")) {
+			if t4, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
+				rt.Assign(t4, rt.Str("\f"))
+			}
+		}
+		// every c := !"lLnN" do esc[c] := "\n"
+		for c = range rt.Bang(rt.Str("lLnN")) {
+			if t5, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
+				rt.Assign(t5, rt.Str("\n"))
+			}
+		}
+		// every c := !"rR" do esc[c] := "\r"
+		for c = range rt.Bang(rt.Str("rR")) {
+			if t6, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
+				rt.Assign(t6, rt.Str("\r"))
+			}
+		}
+		// every c := !"tT" do esc[c] := "\t"
+		for c = range rt.Bang(rt.Str("tT")) {
+			if t7, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
+				rt.Assign(t7, rt.Str("\t"))
+			}
+		}
+		// every c := !"vV" do esc[c] := "\v"
+		for c = range rt.Bang(rt.Str("vV")) {
+			if t8, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
+				rt.Assign(t8, rt.Str("\v"))
+			}
+		}
+		// esc["8"] := "\b"		# as in icont
+		if t9, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("8")); ok {
+			rt.Assign(t9, rt.Str("\b"))
+		}
+		// esc["9"] := "\t"
+		if t10, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("9")); ok {
+			rt.Assign(t10, rt.Str("\t"))
+		}
+		// space := ' \t\n\v\f\r'
+		lex_quoted_space = rt.NewCset("\t\n\v\f\r ")
+		// octal := '01234567'
+		lex_quoted_octal = rt.NewCset("01234567")
+		// hex := &digits ++ 'abcdefABCDEF'
+		lex_quoted_hex = rt.Union(rt.Digits, rt.NewCset("ABCDEFabcdef"))
+	}
+	// =delim | fail
+	ok1 := false
+	if _, ok := rt.TabMatch(delim); ok {
+		ok1 = true
+	}
+	if !ok1 {
+		return rt.Null, false
+	}
+	// lex_quoted_src := delim
+	lex_quoted_src = delim
+	// str := ""
+	str = rt.Str("")
+	// repeat {
+L1:
+	for {
+		// if /sav & chunk := tab(upto('_\\\n' ++ delim)) then {
+		if sav.IsNull() {
+			for t11 := range rt.Upto(rt.Union(rt.NewCset("\n\\_"), delim)) {
+				if t12, ok := rt.Tab(t11); ok {
+					chunk = t12
+					// str ||:= chunk
+					str = rt.Cat(str, chunk)
+					// lex_quoted_src ||:= chunk
+					lex_quoted_src = rt.Cat(lex_quoted_src, chunk)
+					break
+				}
+			}
+		}
+		// c := lex_getc() | break
+		var t13 rt.V
+		ok2 := false
+		if t14, ok := lex_getc(); ok {
+			t13 = t14
+			ok2 = true
+		}
+		if !ok2 {
+			break
+		}
+		c = t13
+		// if c == delim then
+		if rt.SEq(c, delim) {
+			// return str
+			return str, true
+		}
+		// if c == "\n" then
+		if rt.SEq(c, rt.Str("\n")) {
+			// break
+			break
+		}
+		// if c == "_" then
+		if rt.SEq(c, rt.Str("_")) {
+			// sav := *str
+			sav = rt.Size(str)
+		} else {
+			ok3 := false
+			if _, ok := rt.Any(lex_quoted_space, c); ok {
+				ok3 = true
+			}
+			if !ok3 {
+				// sav := &null
+				sav = rt.Null
+			}
+		}
+		// if c == "\\" then {
+		if rt.SEq(c, rt.Str("\\")) {
+			// c := lex_getc() | break
+			var t15 rt.V
+			ok4 := false
+			if t16, ok := lex_getc(); ok {
+				t15 = t16
+				ok4 = true
+			}
+			if !ok4 {
+				break
+			}
+			c = t15
+			// if any(octal, c) then {
+			ok5 := false
+			if _, ok := rt.Any(lex_quoted_octal, c); ok {
+				ok5 = true
+			}
+			if ok5 {
+				// n := integer(c)
+				if t17, ok := rt.Integer(c); ok {
+					n = t17
+				}
+				// every 1 to 2 do
+				for t18 := 1; t18 <= 2; t18++ {
+					// if any(octal) then
+					if _, ok := rt.Any(lex_quoted_octal); ok {
+						// n := n * 8 + lex_getc()
+						t19 := rt.Mul(n, rt.Int(8))
+						if t20, ok := lex_getc(); ok {
+							n = rt.Add(t19, t20)
 						}
 					}
 				}
-				// lex_error("unclosed quote")
-				lex_error(rt.Str("unclosed quote"))
+				// c := char(iand(n, 255))
+				c = rt.Char(rt.Iand(n, rt.Int(255)))
+			} else if rt.SEq(c, rt.Str("x")) {
+				// n := 0
+				n = rt.Int(0)
+				// every 1 to 2 do
+				for t21 := 1; t21 <= 2; t21++ {
+					// if any(hex) then
+					if _, ok := rt.Any(lex_quoted_hex); ok {
+						// n := n * 16 + integer("16r" || lex_getc())
+						t22 := rt.Mul(n, rt.Int(16))
+						if t23, ok := lex_getc(); ok {
+							if t24, ok := rt.Integer(rt.Cat(rt.Str("16r"), t23)); ok {
+								n = rt.Add(t22, t24)
+							}
+						}
+					}
+				}
+				// c := char(n)
+				c = rt.Char(n)
+			} else if rt.SEq(c, rt.Str("^")) {
+				// c := char(iand(ord(lex_getc() | break), 31))
+				esc1 := 0 // where to go after alt1, if it is left
+				alt1 := func(yield func(rt.V) bool) {
+					if t25, ok := lex_getc(); ok {
+						if !yield(t25) {
+							return
+						}
+					}
+					esc1 = 1
+					return
+				}
+				for t26 := range alt1 {
+					c = rt.Char(rt.Iand(rt.Ord(t26), rt.Int(31)))
+					break
+				}
+				if esc1 == 1 {
+					break
+				}
+			} else {
+				// c := \esc[c]
+				if t27, ok := rt.Index(lex_quoted_esc, c); ok {
+					if !t27.IsNull() {
+						c = t27
+					}
+				}
 			}
-			// runerr(500, lex_lineno)
-			rt.Runerr(rt.Int(500), lex_lineno)
+		}
+		// str ||:= c
+		str = rt.Cat(str, c)
+		// if \sav & match("\n") then {
+		if !sav.IsNull() {
+			if _, ok := rt.Match(rt.Str("\n")); ok {
+				// str := str[1:sav + 1]
+				if t28, ok := rt.Section(str, rt.Int(1), rt.Add(sav, rt.Int(1))); ok {
+					str = t28
+				}
+				// repeat {
+				for {
+					// c := lex_getc() | break break
+					var t29 rt.V
+					ok6 := false
+					if t30, ok := lex_getc(); ok {
+						t29 = t30
+						ok6 = true
+					}
+					if !ok6 {
+						break L1
+					}
+					c = t29
+					// any(space, c) | break
+					ok7 := false
+					if _, ok := rt.Any(lex_quoted_space, c); ok {
+						ok7 = true
+					}
+					if !ok7 {
+						break
+					}
+				}
+				// move(-1)
+				rt.Move(rt.Int(-1))
+				// lex_quoted_src := lex_quoted_src[1:-1]
+				if t31, ok := rt.Section(lex_quoted_src, rt.Int(1), rt.Int(-1)); ok {
+					lex_quoted_src = t31
+				}
+			}
 		}
 	}
-	// fail
+	// lex_error("unclosed quote")
+	lex_error(rt.Str("unclosed quote"))
 	return rt.Null, false
 }
 
@@ -8389,6 +8509,8 @@ func parse(lex rt.V) iter.Seq[rt.V] {
 		}
 		// parse_nid := 0
 		parse_nid = rt.Int(0)
+		// parse_note := table()
+		parse_note = rt.TableOf(rt.Null)
 		// every d := parse_program() do {
 		for d = range parse_program() {
 			// parse_number(d)
@@ -8399,6 +8521,58 @@ func parse(lex rt.V) iter.Seq[rt.V] {
 			}
 		}
 	}
+}
+
+// procedure parse_empty(p)
+func parse_empty(p rt.V) (rt.V, bool) {
+	// return case type(p) of {
+	var t1 rt.V
+	ok1 := false
+	t2 := rt.Type(p)
+	switch {
+	case rt.Same(t2, rt.Str("null")):
+		t1 = rt.Null
+		ok1 = true
+	case rt.Same(t2, rt.Str("a_Mutual")):
+		var t3 rt.V
+		ok2 := false
+		t4 := rt.Size(rt.Field(p, "exprList"))
+		if rt.Eq(t4, rt.Int(0)) {
+			t3 = rt.Coerced(t4, rt.Int(0))
+			ok2 = true
+		}
+		if !ok2 {
+			if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
+				if t5, ok := rt.Index(parse_note, p); ok {
+					if t5.IsNull() {
+						if t6, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
+							if t7, ok := parse_empty(t6); ok {
+								t3 = t7
+								ok2 = true
+							}
+						}
+					}
+				}
+			}
+		}
+		if ok2 {
+			t1 = t3
+			ok1 = true
+		}
+	case rt.Same(t2, rt.Str("a_Compound")):
+		if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
+			if t8, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
+				if t9, ok := parse_empty(t8); ok {
+					t1 = t9
+					ok1 = true
+				}
+			}
+		}
+	}
+	if ok1 {
+		return t1, true
+	}
+	return rt.Null, false
 }
 
 // procedure parse_number(p)
@@ -8556,11 +8730,17 @@ func parse_compound() (rt.V, bool) {
 	}
 	// while parse_tok_rec === lex_SEMICOL do {
 	for rt.Same(parse_tok_rec, lex_SEMICOL) {
+		// /parse_note[l] := parse_tok_rec.coord
+		if t2, ok := rt.IndexVar(&parse_note, l); ok {
+			if rt.Deref(t2).IsNull() {
+				rt.Assign(t2, rt.Field(parse_tok_rec, "coord"))
+			}
+		}
 		// parse_eat_token()
 		parse_eat_token()
 		// e := parse_nexpr()
-		if t2, ok := parse_nexpr(); ok {
-			e = t2
+		if t3, ok := parse_nexpr(); ok {
+			e = t3
 		}
 		// put(l, e)
 		rt.Put(l, e)
@@ -8604,8 +8784,8 @@ func parse_decl() (rt.V, bool) {
 		}
 		return rt.Null, false
 	default:
-		// default   : parse_error("Expecting parse_declaration")
-		parse_error(rt.Str("Expecting parse_declaration"))
+		// default   : parse_error("Expecting declaration")
+		parse_error(rt.Str("Expecting declaration"))
 	}
 	return rt.Null, false
 }
@@ -8640,13 +8820,15 @@ func parse_do_every() (rt.V, bool) {
 
 // procedure parse_expr()
 func parse_expr() (rt.V, bool) {
-	var ret, op, right rt.V
+	var ret, op, right, coord rt.V
 	// ret := parse_expr1a()
 	if t1, ok := parse_expr1a(); ok {
 		ret = t1
 	}
 	// while parse_tok_rec === lex_AND do {
 	for rt.Same(parse_tok_rec, lex_AND) {
+		// coord := parse_tok_rec.coord
+		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
 		if t2, ok := parse_eat_token(); ok {
 			op = t2
@@ -8655,8 +8837,8 @@ func parse_expr() (rt.V, bool) {
 		if t3, ok := parse_expr1a(); ok {
 			right = t3
 		}
-		// ret := a_Binop(op, ret, right, ret.coord)
-		ret = rt.NewRecord(a_Binop, op, ret, right, rt.Field(ret, "coord"))
+		// ret := a_Binop(op, ret, right, coord)
+		ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 	}
 	// return ret
 	return ret, true
@@ -8716,16 +8898,16 @@ var parse_expr10_expr10_set3 rt.V // static expr10_set3
 var parse_expr10_started bool     // the initial clause has been entered
 // procedure parse_expr10()
 func parse_expr10() (rt.V, bool) {
-	var op, operand, tmp_tok, coord rt.V
+	var op, operand, ops, coord rt.V
 	if !parse_expr10_started {
 		parse_expr10_started = true
 		// initial {
 		// expr10_set1 := set([lex_AND, lex_BREAK, lex_CASE, lex_CREATE,
 		parse_expr10_expr10_set1 = rt.SetOf(rt.NewList(lex_AND, lex_BREAK, lex_CASE, lex_CREATE, lex_CSETLIT, lex_EVERY, lex_FAIL, lex_IDENT, lex_IF, lex_INTLIT, lex_LBRACE, lex_LBRACK, lex_LPAREN, lex_NEXT, lex_REALLIT, lex_REPEAT, lex_RETURN, lex_STRINGLIT, lex_SUSPEND, lex_UNTIL, lex_WHILE))
 		// expr10_set2 := set([lex_AT, lex_NOT, lex_BAR, lex_DOT, lex_BANG,
-		parse_expr10_expr10_set2 = rt.SetOf(rt.NewList(lex_AT, lex_NOT, lex_BAR, lex_DOT, lex_BANG, lex_PLUS, lex_STAR, lex_SLASH, lex_CARET, lex_TILDE, lex_MINUS, lex_NMEQ, lex_NMNE, lex_SEQ, lex_SNE, lex_EQUIV, lex_QMARK, lex_NEQUIV, lex_BACKSLASH))
+		parse_expr10_expr10_set2 = rt.SetOf(rt.NewList(lex_AT, lex_NOT, lex_BAR, lex_DOT, lex_BANG, lex_PLUS, lex_STAR, lex_SLASH, lex_CARET, lex_TILDE, lex_MINUS, lex_NMEQ, lex_QMARK, lex_BACKSLASH))
 		// expr10_set3 := set([lex_CONCAT, lex_LCONCAT, lex_UNION, lex_INTER,
-		parse_expr10_expr10_set3 = rt.SetOf(rt.NewList(lex_CONCAT, lex_LCONCAT, lex_UNION, lex_INTER, lex_DIFF))
+		parse_expr10_expr10_set3 = rt.SetOf(rt.NewList(lex_CONCAT, lex_LCONCAT, lex_UNION, lex_INTER, lex_DIFF, lex_NMNE, lex_SEQ, lex_SNE, lex_EQUIV, lex_NEQUIV))
 	}
 	// if member(expr10_set1, parse_tok_rec) then {
 	ok1 := false
@@ -8772,39 +8954,33 @@ func parse_expr10() (rt.V, bool) {
 				ok3 = true
 			}
 			if ok3 {
-				// tmp_tok := parse_tok_rec
-				tmp_tok = parse_tok_rec
 				// coord := parse_tok_rec.coord
 				coord = rt.Field(parse_tok_rec, "coord")
-				// op := parse_eat_token()
+				// ops := parse_eat_token()
 				if t4, ok := parse_eat_token(); ok {
-					op = t4
+					ops = t4
 				}
 				// operand := parse_expr10()
 				if t5, ok := parse_expr10(); ok {
 					operand = t5
 				}
-				// case tmp_tok of {
-				switch {
-				case rt.Same(tmp_tok, lex_CONCAT):
-					// lex_CONCAT  : return a_RepAlt(operand, coord)
-					return rt.NewRecord(a_RepAlt, operand, coord), true
-				case rt.Same(tmp_tok, lex_LCONCAT):
-					// lex_LCONCAT : return a_RepAlt(operand, coord)
-					return rt.NewRecord(a_RepAlt, operand, coord), true
-				case rt.Same(tmp_tok, lex_UNION):
-					// lex_UNION     : return a_Unop("+", operand, coord)
-					return rt.NewRecord(a_Unop, rt.Str("+"), operand, coord), true
-				case rt.Same(tmp_tok, lex_INTER):
-					// lex_INTER     : return a_Unop("*",a_Unop("*", operand, coord), coord)
-					return rt.NewRecord(a_Unop, rt.Str("*"), rt.NewRecord(a_Unop, rt.Str("*"), operand, coord), coord), true
-				case rt.Same(tmp_tok, lex_DIFF):
-					// lex_DIFF      : return a_Unop("-",a_Unop("-", operand, coord), coord)
-					return rt.NewRecord(a_Unop, rt.Str("-"), rt.NewRecord(a_Unop, rt.Str("-"), operand, coord), coord), true
-				default:
-					// default     : runerr(500)
-					rt.Runerr(rt.Int(500), rt.Null)
+				// if ops[1] == "|" then
+				if t6, ok := rt.Index(ops, rt.Int(1)); ok {
+					if rt.SEq(t6, rt.Str("|")) {
+						// return a_RepAlt(operand, coord)
+						return rt.NewRecord(a_RepAlt, operand, coord), true
+					}
 				}
+				// every op := ops[*ops to 1 by -1] do
+				for t7 := rt.Len(ops); t7 >= 1; t7-- {
+					if t8, ok := rt.Index(ops, rt.Int(t7)); ok {
+						op = t8
+						// operand := a_Unop(op, operand, coord)
+						operand = rt.NewRecord(a_Unop, op, operand, coord)
+					}
+				}
+				// return operand
+				return operand, true
 			} else {
 				// } else {
 				// parse_error("\""||parse_tok_rec.str||"\": invalid argument")
@@ -8936,8 +9112,20 @@ func parse_expr11() (rt.V, bool) {
 		}
 		// parse_match_token(lex_RBRACE)
 		parse_match_token(lex_RBRACE)
-		// return a_Compound(e, coord)
-		return rt.NewRecord(a_Compound, e, coord), true
+		// id := a_Compound(e, coord)
+		id = rt.NewRecord(a_Compound, e, coord)
+		// parse_note[id] := \parse_note[e]
+		if t14, ok := rt.IndexVar(&parse_note, id); ok {
+			if t15, ok := rt.Index(parse_note, e); ok {
+				if !t15.IsNull() {
+					rt.Assign(t14, t15)
+				}
+			}
+		}
+		// delete(parse_note, e)
+		rt.Delete(parse_note, e)
+		// return id
+		return id, true
 	case rt.Same(parse_tok_rec, lex_LBRACK):
 		// {
 		// coord := parse_tok_rec.coord
@@ -8945,11 +9133,20 @@ func parse_expr11() (rt.V, bool) {
 		// parse_eat_token()
 		parse_eat_token()
 		// e := parse_exprlist()
-		if t14, ok := parse_exprlist(); ok {
-			e = t14
+		if t16, ok := parse_exprlist(); ok {
+			e = t16
 		}
 		// parse_match_token(lex_RBRACK)
 		parse_match_token(lex_RBRACK)
+		// if *e = 1 & parse_empty(e[1]) then	# dubious: [{}] is []
+		if rt.Eq(rt.Size(e), rt.Int(1)) {
+			if t17, ok := rt.Index(e, rt.Int(1)); ok {
+				if _, ok := parse_empty(t17); ok {
+					// e := []
+					e = rt.NewList()
+				}
+			}
+		}
 		// return a_ListConstructor(e, coord)
 		return rt.NewRecord(a_ListConstructor, e, coord), true
 	case rt.Same(parse_tok_rec, lex_AND):
@@ -8963,15 +9160,15 @@ func parse_expr11() (rt.V, bool) {
 		case rt.Same(parse_tok_rec, lex_FAIL):
 			// lex_FAIL : {
 			// return a_Key(parse_eat_token(), coord)
-			if t15, ok := parse_eat_token(); ok {
-				return rt.NewRecord(a_Key, t15, coord), true
+			if t18, ok := parse_eat_token(); ok {
+				return rt.NewRecord(a_Key, t18, coord), true
 			}
 			return rt.Null, false
 		case rt.Same(parse_tok_rec, lex_IDENT):
 			// lex_IDENT : {
 			// return a_Key(parse_eat_token(), coord)
-			if t16, ok := parse_eat_token(); ok {
-				return rt.NewRecord(a_Key, t16, coord), true
+			if t19, ok := parse_eat_token(); ok {
+				return rt.NewRecord(a_Key, t19, coord), true
 			}
 			return rt.Null, false
 		default:
@@ -8981,8 +9178,8 @@ func parse_expr11() (rt.V, bool) {
 		}
 	default:
 		// default : {
-		// parse_error("Expecting parse_expression")
-		parse_error(rt.Str("Expecting parse_expression"))
+		// parse_error("Expecting expression")
+		parse_error(rt.Str("Expecting expression"))
 	}
 	return rt.Null, false
 }
@@ -9029,7 +9226,6 @@ var parse_expr11suffix_started bool           // the initial clause has been ent
 // procedure parse_expr11suffix(lhs)
 func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 	var left, right, l, op, id, coord, x, idcoord rt.V
-	_ = x // never read
 	if !parse_expr11suffix_started {
 		parse_expr11suffix_started = true
 		// initial {
@@ -9077,6 +9273,32 @@ func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 		}
 		// parse_match_token(lex_RPAREN)
 		parse_match_token(lex_RPAREN)
+		// if *l = 1 & parse_empty(l[1]) then	# dubious: f({}) is f()
+		if rt.Eq(rt.Size(l), rt.Int(1)) {
+			if t3, ok := rt.Index(l, rt.Int(1)); ok {
+				if _, ok := parse_empty(t3); ok {
+					// l := []
+					l = rt.NewList()
+				}
+			}
+		}
+		// if parse_empty(lhs) then {		# dubious: {}(a,b) is (a,b)
+		if _, ok := parse_empty(lhs); ok {
+			// x := if *l = 0 then a_Key("fail", coord) else a_Mutual(l, coord)
+			var t4 rt.V
+			if rt.Eq(rt.Size(l), rt.Int(0)) {
+				t4 = rt.NewRecord(a_Key, rt.Str("fail"), coord)
+			} else {
+				t4 = rt.NewRecord(a_Mutual, l, coord)
+			}
+			x = t4
+			// parse_note[x] := l
+			if t5, ok := rt.IndexVar(&parse_note, x); ok {
+				rt.Assign(t5, l)
+			}
+			// return x
+			return x, true
+		}
 		// return a_Call(lhs, a_Arglist(l), coord)
 		return rt.NewRecord(a_Call, lhs, rt.NewRecord(a_Arglist, l), coord), true
 	case rt.Same(parse_tok_rec, lex_DOT):
@@ -9084,14 +9306,14 @@ func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 		// coord := parse_tok_rec.coord
 		coord = rt.Field(parse_tok_rec, "coord")
 		// x := parse_eat_token()
-		if t3, ok := parse_eat_token(); ok {
-			x = t3
+		if t6, ok := parse_eat_token(); ok {
+			x = t6
 		}
 		// idcoord := parse_tok_rec.coord
 		idcoord = rt.Field(parse_tok_rec, "coord")
 		// id := parse_match_token(lex_IDENT)
-		if t4, ok := parse_match_token(lex_IDENT); ok {
-			id = t4
+		if t7, ok := parse_match_token(lex_IDENT); ok {
+			id = t7
 		}
 		// return a_Field(lhs, a_Ident(id, idcoord), coord)
 		return rt.NewRecord(a_Field, lhs, rt.NewRecord(a_Ident, id, idcoord), coord), true
@@ -9102,8 +9324,8 @@ func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 		// parse_eat_token()
 		parse_eat_token()
 		// left := parse_nexpr()
-		if t5, ok := parse_nexpr(); ok {
-			left = t5
+		if t8, ok := parse_nexpr(); ok {
+			left = t8
 		}
 		// if member(expr11suffix_set2, parse_tok_rec) then {
 		ok2 := false
@@ -9111,15 +9333,20 @@ func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 			ok2 = true
 		}
 		if ok2 {
+			// if /left then
+			if left.IsNull() {
+				// parse_error("\"" || parse_tok_rec.str ||
+				parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid subscript")))
+			}
 			// coord := parse_tok_rec.coord
 			coord = rt.Field(parse_tok_rec, "coord")
 			// op := "[" || parse_eat_token() || "]"
-			if t6, ok := parse_eat_token(); ok {
-				op = rt.Cat(rt.Cat(rt.Str("["), t6), rt.Str("]"))
+			if t9, ok := parse_eat_token(); ok {
+				op = rt.Cat(rt.Cat(rt.Str("["), t9), rt.Str("]"))
 			}
 			// right := parse_expr()
-			if t7, ok := parse_expr(); ok {
-				right = t7
+			if t10, ok := parse_expr(); ok {
+				right = t10
 			}
 			// lhs := a_Sectionop(op, lhs, left, right, coord)
 			lhs = rt.NewRecord(a_Sectionop, op, lhs, left, right, coord)
@@ -9132,8 +9359,8 @@ func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 				// parse_match_token(lex_COMMA)
 				parse_match_token(lex_COMMA)
 				// left := parse_nexpr()
-				if t8, ok := parse_nexpr(); ok {
-					left = t8
+				if t11, ok := parse_nexpr(); ok {
+					left = t11
 				}
 				// lhs := a_Binop("[]", lhs, left, coord)
 				lhs = rt.NewRecord(a_Binop, rt.Str("[]"), lhs, left, coord)
@@ -9198,6 +9425,8 @@ func parse_expr2() (rt.V, bool) {
 		if t2, ok := parse_expr3(); ok {
 			e2 = t2
 		}
+		// e3 := &null
+		e3 = rt.Null
 		// if parse_tok_rec === lex_BY then {
 		if rt.Same(parse_tok_rec, lex_BY) {
 			// parse_match_token(lex_BY)
@@ -9564,6 +9793,11 @@ func parse_do_if() (rt.V, bool) {
 		if t3, ok := parse_expr(); ok {
 			elseparse_expr = t3
 		}
+		// if parse_empty(elseparse_expr) then	# dubious: else {} is no else
+		if _, ok := parse_empty(elseparse_expr); ok {
+			// elseparse_expr := &null
+			elseparse_expr = rt.Null
+		}
 	}
 	// return a_If(ex, theparse_nexpr, elseparse_expr, coord)
 	return rt.NewRecord(a_If, ex, theparse_nexpr, elseparse_expr, coord), true
@@ -9625,6 +9859,12 @@ func parse_invocop() (rt.V, bool) {
 	// case parse_tok_rec of {
 	switch {
 	case rt.Same(parse_tok_rec, lex_IDENT):
+		// {
+		// if parse_tok_rec.str ~== "all" then
+		if rt.SNe(rt.Field(parse_tok_rec, "str"), rt.Str("all")) {
+			// parse_error("\"" || parse_tok_rec.str ||
+			parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid operand to invocable")))
+		}
 		// return a_Ident(parse_eat_token(), coord)
 		if t1, ok := parse_eat_token(); ok {
 			return rt.NewRecord(a_Ident, t1, coord), true
@@ -9692,7 +9932,7 @@ func parse_do_link() (rt.V, bool) {
 
 // procedure parse_literal()
 func parse_literal() (rt.V, bool) {
-	var coord, src rt.V
+	var coord, src, str, lit rt.V
 	// coord := parse_tok_rec.coord
 	coord = rt.Field(parse_tok_rec, "coord")
 	// src := parse_tok_rec.src
@@ -9736,16 +9976,24 @@ func parse_literal() (rt.V, bool) {
 		}
 		return rt.Null, false
 	case rt.Same(parse_tok_rec, lex_CSETLIT):
-		// return a_Csetlit(cset(parse_eat_token()), coord, , src)
+		// {
+		// str := parse_eat_token()
 		if t8, ok := parse_eat_token(); ok {
-			if t9, ok := rt.CsetOf(t8); ok {
-				return rt.NewRecord(a_Csetlit, t9, coord, rt.Null, src), true
-			}
+			str = t8
 		}
-		return rt.Null, false
+		// lit := a_Csetlit(cset(str), coord, , src)
+		if t9, ok := rt.CsetOf(str); ok {
+			lit = rt.NewRecord(a_Csetlit, t9, coord, rt.Null, src)
+		}
+		// parse_note[lit] := str
+		if t10, ok := rt.IndexVar(&parse_note, lit); ok {
+			rt.Assign(t10, str)
+		}
+		// return lit
+		return lit, true
 	default:
-		// parse_error("Expecting parse_literal")
-		parse_error(rt.Str("Expecting parse_literal"))
+		// parse_error("Expecting literal")
+		parse_error(rt.Str("Expecting literal"))
 	}
 	return rt.Null, false
 }
@@ -9847,13 +10095,21 @@ func parse_pdcolist() (rt.V, bool) {
 	if t1, ok := parse_nexpr(); ok {
 		l = rt.NewList(t1)
 	}
+	// parse_note[l] := []
+	if t2, ok := rt.IndexVar(&parse_note, l); ok {
+		rt.Assign(t2, rt.NewList())
+	}
 	// while parse_tok_rec === lex_COMMA do {
 	for rt.Same(parse_tok_rec, lex_COMMA) {
+		// put(parse_note[l], parse_tok_rec.coord)
+		if t3, ok := rt.Index(parse_note, l); ok {
+			rt.Put(t3, rt.Field(parse_tok_rec, "coord"))
+		}
 		// parse_eat_token()
 		parse_eat_token()
 		// e := parse_nexpr()
-		if t2, ok := parse_nexpr(); ok {
-			e = t2
+		if t4, ok := parse_nexpr(); ok {
+			e = t4
 		}
 		// put(l, e)
 		rt.Put(l, e)
@@ -9975,8 +10231,8 @@ func parse_program() iter.Seq[rt.V] {
 		}
 		// if parse_tok_rec ~=== lex_EOFX then {
 		if rt.Differ(parse_tok_rec, lex_EOFX) {
-			// parse_error("\""||parse_tok_rec.str||"\": invalid parse_declaration")
-			parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid parse_declaration")))
+			// parse_error("\""||parse_tok_rec.str||"\": invalid declaration")
+			parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid declaration")))
 		}
 	}
 }
@@ -10059,8 +10315,8 @@ func parse_do_return() (rt.V, bool) {
 		}
 		// doparse_expr := &null
 		doparse_expr = rt.Null
-		// if parse_tok_rec === lex_DO then {
-		if rt.Same(parse_tok_rec, lex_DO) {
+		// if \e & parse_tok_rec === lex_DO then {
+		if !e.IsNull() && rt.Same(parse_tok_rec, lex_DO) {
 			// parse_eat_token()
 			parse_eat_token()
 			// doparse_expr := parse_expr()
@@ -15069,7 +15325,7 @@ func ir_a_Key(p, st, inuse, target, bounded, rval rt.V) iter.Seq[rt.V] {
 // procedure ir_a_Arglist(p, st, inuse, target, bounded, rval)
 func ir_a_Arglist(p, st, inuse, target, bounded, rval rt.V) (rt.V, bool) {
 	// stop("FATAL ERROR: a_Arglist should be handled in ir_a_Call(), file ",
-	rt.Stop(rt.Str("FATAL ERROR: a_Arglist should be handled in ir_a_Call(), file "), rt.ImageOf(rt.Str("jtran.icn")), rt.Str(", line "), rt.ImageOf(rt.Int(6347)))
+	rt.Stop(rt.Str("FATAL ERROR: a_Arglist should be handled in ir_a_Call(), file "), rt.ImageOf(rt.Str("jtran.icn")), rt.Str(", line "), rt.ImageOf(rt.Int(6346)))
 	return rt.Null, false
 }
 
@@ -22004,72 +22260,169 @@ func u_emit(i rt.V) (rt.V, bool) {
 	}
 }
 
-// procedure u_reset_coord()
-func u_reset_coord() (rt.V, bool) {
-	// u_lastline := u_lastfile := u_lastcolm := &null
-	u_lastcolm = rt.Null
-	u_lastfile = u_lastcolm
-	u_lastline = u_lastfile
-	return rt.Null, false
-}
-
 // procedure u_coord(s, p)
 func u_coord(s, p rt.V) (rt.V, bool) {
-	// \p.coord | return
+	var c, line, colm rt.V
+	// c := u_iloc(p)
+	if t1, ok := u_iloc(p); ok {
+		c = rt.Deref(t1)
+	}
+	// if \u_lastfile ~== (\c).file | (/u_lastfile & \c) then {
 	ok1 := false
-	t1 := rt.Field(p, "coord")
-	if !t1.IsNull() {
-		ok1 = true
+	if !u_lastfile.IsNull() {
+		if !c.IsNull() {
+			if rt.SNe(u_lastfile, rt.Field(c, "file")) {
+				ok1 = true
+			}
+		}
 	}
 	if !ok1 {
-		return rt.Null, true
-	}
-	// if not (\u_lastfile == p.coord.file) then {
-	ok2 := false
-	if !u_lastfile.IsNull() {
-		if rt.SEq(u_lastfile, rt.Field(rt.Field(p, "coord"), "file")) {
-			ok2 = true
+		if u_lastfile.IsNull() {
+			if !c.IsNull() {
+				ok1 = true
+			}
 		}
+	}
+	if ok1 {
+		// put(s, u_filen(c.file))
+		rt.Put(s, rt.NewRecord(u_filen, rt.Field(c, "file")))
+		// u_lastfile := c.file
+		u_lastfile = rt.Field(c, "file")
+	}
+	// line := (\c).line | 0
+	var t2 rt.V
+	ok2 := false
+	if !c.IsNull() {
+		t2 = rt.Field(c, "line")
+		ok2 = true
 	}
 	if !ok2 {
-		// put(s, u_filen(p.coord.file))
-		rt.Put(s, rt.NewRecord(u_filen, rt.Field(rt.Field(p, "coord"), "file")))
-		// u_lastfile := p.coord.file
-		u_lastfile = rt.Field(rt.Field(p, "coord"), "file")
+		t2 = rt.Int(0)
 	}
-	// if (not (\u_lastline == p.coord.line)) |
+	line = t2
+	// colm := (\c).column | 0
+	var t3 rt.V
 	ok3 := false
-	ok4 := false
-	if !u_lastline.IsNull() {
-		if rt.SEq(u_lastline, rt.Field(rt.Field(p, "coord"), "line")) {
-			ok4 = true
-		}
-	}
-	if !ok4 {
+	if !c.IsNull() {
+		t3 = rt.Field(c, "column")
 		ok3 = true
 	}
 	if !ok3 {
-		ok5 := false
-		if !u_lastcolm.IsNull() {
-			if rt.SEq(u_lastcolm, rt.Field(rt.Field(p, "coord"), "column")) {
-				ok5 = true
+		t3 = rt.Int(0)
+	}
+	colm = t3
+	// if line ~= u_lastline | colm ~= u_lastcolm then {
+	if rt.Ne(line, u_lastline) || rt.Ne(colm, u_lastcolm) {
+		// put(s, u_line(line))
+		rt.Put(s, rt.NewRecord(u_line, line))
+		// put(s, u_colm(colm))
+		rt.Put(s, rt.NewRecord(u_colm, colm))
+		// u_lastline := line
+		u_lastline = line
+		// u_lastcolm := colm
+		u_lastcolm = colm
+	}
+	return rt.Null, false
+}
+
+// procedure u_iloc(p)
+func u_iloc(p rt.V) (rt.V, bool) {
+	// case type(p) of {
+	t1 := rt.Type(p)
+	switch {
+	case rt.Same(t1, rt.Str("null")):
+		// "null":          return
+		return rt.Null, true
+	case rt.Same(t1, rt.Str("lex_coordinate")):
+		// "lex_coordinate": return p
+		return p, true
+	case rt.Same(t1, rt.Str("a_Limitation")), rt.Same(t1, rt.Str("a_Not")), rt.Same(t1, rt.Str("a_RepAlt")):
+		// return u_iloc(p.expr)
+		if t2, ok := u_iloc(rt.Field(p, "expr")); ok {
+			return t2, true
+		}
+		return rt.Null, false
+	case rt.Same(t1, rt.Str("a_Mutual")):
+		// return case *p.exprList of {
+		var t3 rt.V
+		ok1 := false
+		t4 := rt.Size(rt.Field(p, "exprList"))
+		switch {
+		case rt.Same(t4, rt.Int(0)):
+			t3 = rt.Null
+			ok1 = true
+		case rt.Same(t4, rt.Int(1)):
+			if t5, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
+				if t6, ok := u_iloc(t5); ok {
+					t3 = rt.Deref(t6)
+					ok1 = true
+				}
 			}
+		default:
+			t3 = rt.Field(p, "coord")
+			ok1 = true
 		}
-		if !ok5 {
-			ok3 = true
+		if ok1 {
+			return t3, true
 		}
+		return rt.Null, false
+	case rt.Same(t1, rt.Str("a_Compound")):
+		// return if *p.exprList = 1 then u_iloc(p.exprList[1])
+		var t7 rt.V
+		ok2 := false
+		if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
+			if t8, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
+				if t9, ok := u_iloc(t8); ok {
+					t7 = t9
+					ok2 = true
+				}
+			}
+		} else {
+			var t10 rt.V
+			ok3 := false
+			if t11, ok := rt.IndexVar(&parse_note, p); ok {
+				if !rt.Deref(t11).IsNull() {
+					t10 = t11
+					ok3 = true
+				}
+			}
+			if !ok3 {
+				t10 = rt.FieldVar(p, "coord")
+			}
+			t7 = t10
+			ok2 = true
+		}
+		if ok2 {
+			return t7, true
+		}
+		return rt.Null, false
+	default:
+		// return p.coord
+		return rt.FieldVar(p, "coord"), true
 	}
-	if ok3 {
-		// (not (\u_lastcolm == p.coord.column)) then {
-		// put(s, u_line(p.coord.line))
-		rt.Put(s, rt.NewRecord(u_line, rt.Field(rt.Field(p, "coord"), "line")))
-		// u_lastline := p.coord.line
-		u_lastline = rt.Field(rt.Field(p, "coord"), "line")
-		// put(s, u_colm(p.coord.column))
-		rt.Put(s, rt.NewRecord(u_colm, rt.Field(rt.Field(p, "coord"), "column")))
-		// u_lastcolm := p.coord.column
-		u_lastcolm = rt.Field(rt.Field(p, "coord"), "column")
+}
+
+// procedure u_empty(p)
+func u_empty(p rt.V) (rt.V, bool) {
+	// return parse_empty(p)
+	if t1, ok := parse_empty(p); ok {
+		return t1, true
 	}
+	return rt.Null, false
+}
+
+// procedure u_gen_nocall(s, p, L)
+func u_gen_nocall(s, p, L rt.V) (rt.V, bool) {
+	// put(s, u_pushn1())
+	rt.Put(s, rt.NewRecord(u_pushn1))
+	// every u_gen(s, !L)
+	for t1 := range rt.Bang(L) {
+		u_gen(s, t1)
+	}
+	// u_coord(s, p.coord)
+	u_coord(s, rt.Field(p, "coord"))
+	// put(s, u_invoke(*L))
+	rt.Put(s, rt.NewRecord(u_invoke, rt.Size(L)))
 	return rt.Null, false
 }
 
@@ -22221,18 +22574,77 @@ func u_gen_a_RepAlt(s, p rt.V) (rt.V, bool) {
 
 // procedure u_gen_a_Call(s, p)
 func u_gen_a_Call(s, p rt.V) (rt.V, bool) {
-	// u_gen(s, p.fn)
-	u_gen(s, rt.Field(p, "fn"))
-	// u_gen(s, p.args)
-	u_gen(s, rt.Field(p, "args"))
-	// u_coord(s, p)
-	u_coord(s, p)
+	var L, i, commas rt.V
+	// if u_empty(p.fn) then {
+	ok1 := false
+	if _, ok := u_empty(rt.Field(p, "fn")); ok {
+		ok1 = true
+	}
+	if ok1 {
+		// put(s, u_pushn1())
+		rt.Put(s, rt.NewRecord(u_pushn1))
+	} else {
+		// } else {
+		// u_gen(s, p.fn)
+		u_gen(s, rt.Field(p, "fn"))
+	}
 	// if type(p.args) == "a_CoexpList" then {
 	if rt.SEq(rt.Type(rt.Field(p, "args")), rt.Str("a_CoexpList")) {
+		// put(s, u_pnull())
+		rt.Put(s, rt.NewRecord(u_pnull))
+		// L := p.args.exprList
+		L = rt.Field(rt.Field(p, "args"), "exprList")
+		// commas := \parse_note[L] | []
+		var t1 rt.V
+		ok2 := false
+		if t2, ok := rt.Index(parse_note, L); ok {
+			if !t2.IsNull() {
+				t1 = t2
+				ok2 = true
+			}
+		}
+		if !ok2 {
+			t1 = rt.NewList()
+		}
+		commas = t1
+		// every i := 1 to *L do {
+		for t3, t4 := 1, rt.Len(L); t3 <= t4; t3++ {
+			i = rt.Int(t3)
+			// u_gen_a_Create(s, a_Create(L[i]),
+			if t5, ok := rt.Index(L, i); ok {
+				t6 := rt.NewRecord(a_Create, t5)
+				var t7 rt.V
+				ok3 := false
+				if rt.Eq(i, rt.Int(1)) {
+					if t8, ok := rt.Index(L, i); ok {
+						if t9, ok := u_iloc(t8); ok {
+							t7 = rt.Deref(t9)
+							ok3 = true
+						}
+					}
+				} else if t10, ok := rt.Index(commas, rt.Sub(i, rt.Int(1))); ok {
+					t7 = t10
+					ok3 = true
+				}
+				if ok3 {
+					u_gen_a_Create(s, t6, t7)
+				}
+			}
+		}
+		// u_coord(s, p)
+		u_coord(s, p)
+		// put(s, u_llist(*L))
+		rt.Put(s, rt.NewRecord(u_llist, rt.Size(L)))
+		// u_coord(s, p)
+		u_coord(s, p)
 		// put(s, u_invoke(1))
 		rt.Put(s, rt.NewRecord(u_invoke, rt.Int(1)))
 	} else {
 		// } else {
+		// u_gen(s, p.args)
+		u_gen(s, rt.Field(p, "args"))
+		// u_coord(s, p)
+		u_coord(s, p)
 		// put(s, u_invoke(*p.args.exprList))
 		rt.Put(s, rt.NewRecord(u_invoke, rt.Size(rt.Field(rt.Field(p, "args"), "exprList"))))
 	}
@@ -22374,14 +22786,17 @@ func u_gen_a_Every(s, p rt.V) (rt.V, bool) {
 	u_gen(s, rt.Field(p, "expr"))
 	// put(s, u_pop())
 	rt.Put(s, rt.NewRecord(u_pop))
-	// if \p.body then {
-	t4 := rt.Field(p, "body")
-	if !t4.IsNull() {
+	// if not u_empty(p.body) then {
+	ok1 := false
+	if _, ok := u_empty(rt.Field(p, "body")); ok {
+		ok1 = true
+	}
+	if !ok1 {
 		// put(s, u_mark0())
 		rt.Put(s, rt.NewRecord(u_mark0))
 		// p.ir.everyflag := &null
-		t5 := rt.FieldVar(rt.Field(p, "ir"), "everyflag")
-		rt.Assign(t5, rt.Null)
+		t4 := rt.FieldVar(rt.Field(p, "ir"), "everyflag")
+		rt.Assign(t4, rt.Null)
 		// u_marks +:= 1
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// u_gen(s, p.body)
@@ -22884,12 +23299,15 @@ func u_gen_a_If(s, p rt.V) (rt.V, bool) {
 // procedure u_gen_a_Initial(s, p)
 func u_gen_a_Initial(s, p rt.V) (rt.V, bool) {
 	var lab rt.V
-	// if \p.expr then {
-	t1 := rt.Field(p, "expr")
-	if !t1.IsNull() {
+	// if not u_empty(p.expr) then {
+	ok1 := false
+	if _, ok := u_empty(rt.Field(p, "expr")); ok {
+		ok1 = true
+	}
+	if !ok1 {
 		// lab := @u_nextlab
-		if t2, ok := rt.Activate(u_nextlab); ok {
-			lab = t2
+		if t1, ok := rt.Activate(u_nextlab); ok {
+			lab = t1
 		}
 		// put(s, u_init(lab))
 		rt.Put(s, rt.NewRecord(u_init, lab))
@@ -22921,116 +23339,183 @@ func u_gen_a_Link(s, p rt.V) (rt.V, bool) {
 
 // procedure u_gen_a_Intlit(s, p)
 func u_gen_a_Intlit(s, p rt.V) (rt.V, bool) {
-	var v rt.V
-	// v := p.int
-	v = rt.Field(p, "int")
-	// type(v) == "integer" | runerr(500, v)
-	ok1 := false
-	if rt.SEq(rt.Type(v), rt.Str("integer")) {
-		ok1 = true
-	}
-	if !ok1 {
-		rt.Runerr(rt.Int(500), v)
-	}
-	// /u_constants[v] := *u_constants & put(u_constList, v)
-	if t1, ok := rt.IndexVar(&u_constants, v); ok {
-		if rt.Deref(t1).IsNull() {
-			rt.Assign(t1, rt.Size(u_constants))
-			rt.Put(u_constList, v)
+	// put(s, u_int(u_constants[u_constkey(p)]))
+	if t1, ok := u_constkey(p); ok {
+		if t2, ok := rt.Index(u_constants, t1); ok {
+			rt.Put(s, rt.NewRecord(u_int, t2))
 		}
-	}
-	// put(s, u_int(u_constants[v]))
-	if t2, ok := rt.Index(u_constants, v); ok {
-		rt.Put(s, rt.NewRecord(u_int, t2))
 	}
 	return rt.Null, false
 }
 
 // procedure u_gen_a_Reallit(s, p)
 func u_gen_a_Reallit(s, p rt.V) (rt.V, bool) {
-	var v rt.V
-	// v := p.real
-	v = rt.Field(p, "real")
-	// type(v) == "real" | runerr(500, v)
-	ok1 := false
-	if rt.SEq(rt.Type(v), rt.Str("real")) {
-		ok1 = true
-	}
-	if !ok1 {
-		rt.Runerr(rt.Int(500), v)
-	}
-	// /u_realtext[v] := ast_real_text(p)
-	if t1, ok := rt.IndexVar(&u_realtext, v); ok {
-		if rt.Deref(t1).IsNull() {
-			if t2, ok := ast_real_text(p); ok {
-				rt.Assign(t1, rt.Deref(t2))
-			}
+	// put(s, u_real(u_constants[u_constkey(p)]))
+	if t1, ok := u_constkey(p); ok {
+		if t2, ok := rt.Index(u_constants, t1); ok {
+			rt.Put(s, rt.NewRecord(u_real, t2))
 		}
-	}
-	// /u_constants[v] := *u_constants & put(u_constList, v)
-	if t3, ok := rt.IndexVar(&u_constants, v); ok {
-		if rt.Deref(t3).IsNull() {
-			rt.Assign(t3, rt.Size(u_constants))
-			rt.Put(u_constList, v)
-		}
-	}
-	// put(s, u_real(u_constants[v]))
-	if t4, ok := rt.Index(u_constants, v); ok {
-		rt.Put(s, rt.NewRecord(u_real, t4))
 	}
 	return rt.Null, false
 }
 
 // procedure u_gen_a_Stringlit(s, p)
 func u_gen_a_Stringlit(s, p rt.V) (rt.V, bool) {
-	var v rt.V
-	// v := p.str
-	v = rt.Field(p, "str")
-	// type(v) == "string" | runerr(500, v)
-	ok1 := false
-	if rt.SEq(rt.Type(v), rt.Str("string")) {
-		ok1 = true
-	}
-	if !ok1 {
-		rt.Runerr(rt.Int(500), v)
-	}
-	// /u_constants[v] := *u_constants & put(u_constList, v)
-	if t1, ok := rt.IndexVar(&u_constants, v); ok {
-		if rt.Deref(t1).IsNull() {
-			rt.Assign(t1, rt.Size(u_constants))
-			rt.Put(u_constList, v)
+	// put(s, u_str(u_constants[u_constkey(p)]))
+	if t1, ok := u_constkey(p); ok {
+		if t2, ok := rt.Index(u_constants, t1); ok {
+			rt.Put(s, rt.NewRecord(u_str, t2))
 		}
-	}
-	// put(s, u_str(u_constants[v]))
-	if t2, ok := rt.Index(u_constants, v); ok {
-		rt.Put(s, rt.NewRecord(u_str, t2))
 	}
 	return rt.Null, false
 }
 
 // procedure u_gen_a_Csetlit(s, p)
 func u_gen_a_Csetlit(s, p rt.V) (rt.V, bool) {
-	var v rt.V
-	// v := p.str
-	v = rt.Field(p, "str")
-	// type(v) == "cset" | runerr(500, v)
-	ok1 := false
-	if rt.SEq(rt.Type(v), rt.Str("cset")) {
-		ok1 = true
-	}
-	if !ok1 {
-		rt.Runerr(rt.Int(500), v)
-	}
-	// /u_constants[v] := *u_constants & put(u_constList, v)
-	if t1, ok := rt.IndexVar(&u_constants, v); ok {
-		if rt.Deref(t1).IsNull() {
-			rt.Assign(t1, rt.Size(u_constants))
-			rt.Put(u_constList, v)
+	// put(s, u_cset(u_constants[u_constkey(p)]))
+	if t1, ok := u_constkey(p); ok {
+		if t2, ok := rt.Index(u_constants, t1); ok {
+			rt.Put(s, rt.NewRecord(u_cset, t2))
 		}
 	}
-	// put(s, u_cset(u_constants[v]))
-	if t2, ok := rt.Index(u_constants, v); ok {
-		rt.Put(s, rt.NewRecord(u_cset, t2))
+	return rt.Null, false
+}
+
+// procedure u_constkey(p)
+func u_constkey(p rt.V) (rt.V, bool) {
+	// return case type(p) of {
+	var t1 rt.V
+	ok1 := false
+	t2 := rt.Type(p)
+	switch {
+	case rt.Same(t2, rt.Str("a_Intlit")):
+		t1 = rt.Cat(rt.Str("i"), rt.Field(p, "source_text"))
+		ok1 = true
+	case rt.Same(t2, rt.Str("a_Reallit")):
+		t1 = rt.Cat(rt.Str("r"), rt.Field(p, "source_text"))
+		ok1 = true
+	case rt.Same(t2, rt.Str("a_Stringlit")):
+		t1 = rt.Cat(rt.Str("s"), rt.Field(p, "str"))
+		ok1 = true
+	case rt.Same(t2, rt.Str("a_Csetlit")):
+		var t3 rt.V
+		ok2 := false
+		if t4, ok := rt.Index(parse_note, p); ok {
+			if !t4.IsNull() {
+				t3 = t4
+				ok2 = true
+			}
+		}
+		if !ok2 {
+			if t5, ok := rt.String(rt.Field(p, "str")); ok {
+				t3 = t5
+				ok2 = true
+			}
+		}
+		if ok2 {
+			t1 = rt.Cat(rt.Str("c"), t3)
+			ok1 = true
+		}
+	}
+	if ok1 {
+		return t1, true
+	}
+	return rt.Null, false
+}
+
+// procedure u_scan(p)
+func u_scan(p rt.V) (rt.V, bool) {
+	var c, i, k rt.V
+	// case type(p) of {
+	t1 := rt.Type(p)
+	switch {
+	case rt.Same(t1, rt.Str("list")):
+		// every u_scan(!p)
+		for t2 := range rt.Bang(p) {
+			u_scan(t2)
+		}
+	case rt.Same(t1, rt.Str("a_Ident")):
+		// put(u_varList, p.id)
+		rt.Put(u_varList, rt.Field(p, "id"))
+	case rt.Same(t1, rt.Str("a_Intlit")), rt.Same(t1, rt.Str("a_Reallit")), rt.Same(t1, rt.Str("a_Stringlit")), rt.Same(t1, rt.Str("a_Csetlit")):
+		// "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
+		// k := u_constkey(p)
+		if t3, ok := u_constkey(p); ok {
+			k = t3
+		}
+		// /u_constants[k] := *u_constants & put(u_constList, k)
+		if t4, ok := rt.IndexVar(&u_constants, k); ok {
+			if rt.Deref(t4).IsNull() {
+				rt.Assign(t4, rt.Size(u_constants))
+				rt.Put(u_constList, k)
+			}
+		}
+	case rt.Same(t1, rt.Str("a_Field")):
+		// u_scan(p.expr)
+		u_scan(rt.Field(p, "expr"))
+	case rt.Same(t1, rt.Str("a_Case")):
+		// "a_Case": {
+		// u_scan(p.expr)
+		u_scan(rt.Field(p, "expr"))
+		// c := (\p.dflt).coord
+		t5 := rt.Field(p, "dflt")
+		if !t5.IsNull() {
+			c = rt.Field(t5, "coord")
+		}
+		// every i := !p.clauseList do {
+		for i = range rt.Bang(rt.Field(p, "clauseList")) {
+			// if \c & (c.line < i.coord.line |
+			if !c.IsNull() && (rt.Lt(rt.Field(c, "line"), rt.Field(rt.Field(i, "coord"), "line")) || rt.Eq(rt.Field(c, "line"), rt.Field(rt.Field(i, "coord"), "line")) && rt.Lt(rt.Field(c, "column"), rt.Field(rt.Field(i, "coord"), "column"))) {
+				// (c.line = i.coord.line & c.column < i.coord.column)) then {
+				// u_scan(p.dflt)
+				u_scan(rt.Field(p, "dflt"))
+				// c := &null
+				c = rt.Null
+			}
+			// u_scan(i)
+			u_scan(i)
+		}
+		// if \c | (\p.dflt & /p.dflt.coord) then
+		ok1 := false
+		if !c.IsNull() {
+			ok1 = true
+		}
+		if !ok1 {
+			t6 := rt.Field(p, "dflt")
+			if !t6.IsNull() {
+				t7 := rt.Field(rt.Field(p, "dflt"), "coord")
+				if t7.IsNull() {
+					ok1 = true
+				}
+			}
+		}
+		if ok1 {
+			// u_scan(p.dflt)
+			u_scan(rt.Field(p, "dflt"))
+		}
+	case rt.Same(t1, rt.Str("a_Scan")), rt.Same(t1, rt.Str("a_Sectionop")), rt.Same(t1, rt.Str("a_Binop")), rt.Same(t1, rt.Str("a_Unop")):
+		// "a_Scan" | "a_Sectionop" | "a_Binop" | "a_Unop": {
+		// every i := 2 to *p - 4 do
+		for i = range rt.To(rt.Int(2), rt.Sub(rt.Size(p), rt.Int(4))) {
+			// u_scan(p[i])
+			if t8, ok := rt.Index(p, i); ok {
+				u_scan(t8)
+			}
+		}
+	case rt.Same(t1, rt.Str("a_Key")), rt.Same(t1, rt.Str("a_Next")), rt.Same(t1, rt.Str("a_Fail")), rt.Same(t1, rt.Str("a_NoOp")), rt.Same(t1, rt.Str("null")), rt.Same(t1, rt.Str("string")), rt.Same(t1, rt.Str("integer")):
+	// &null
+	default:
+		// default: {
+		// if match("a_", type(p)) then
+		if _, ok := rt.Match(rt.Str("a_"), rt.Type(p)); ok {
+			// every i := 1 to *p - 4 do
+			for i = range rt.To(rt.Int(1), rt.Sub(rt.Size(p), rt.Int(4))) {
+				// u_scan(p[i])
+				if t9, ok := rt.Index(p, i); ok {
+					u_scan(t9)
+				}
+			}
+		}
 	}
 	return rt.Null, false
 }
@@ -23047,7 +23532,7 @@ func u_gen_a_Statics(s, p rt.V) (rt.V, bool) {
 
 // procedure u_gen_a_ProcDecl(s, p)
 func u_gen_a_ProcDecl(s, p rt.V) (rt.V, bool) {
-	var x, i, k, code rt.V
+	var x, i, k, code, c rt.V
 	_ = x // never read
 	_ = i // never read
 	_ = k // never read
@@ -23064,10 +23549,12 @@ func u_gen_a_ProcDecl(s, p rt.V) (rt.V, bool) {
 	rt.Put(s, p)
 	// u_constants := table()
 	u_constants = rt.TableOf(rt.Null)
-	// u_realtext := table()
-	u_realtext = rt.TableOf(rt.Null)
 	// u_constList := []
 	u_constList = rt.NewList()
+	// u_varList := []
+	u_varList = rt.NewList()
+	// u_scan(p.code)
+	u_scan(rt.Field(p, "code"))
 	// u_nextlab := create ("L" || seq())
 	t2 := rt.Create(nil, func([]rt.V) iter.Seq[rt.V] {
 		return func(yield func(rt.V) bool) {
@@ -23081,24 +23568,40 @@ func u_gen_a_ProcDecl(s, p rt.V) (rt.V, bool) {
 	u_nextlab = t2
 	// u_marks := 0
 	u_marks = rt.Int(0)
-	// code := []
-	code = rt.NewList()
-	// u_reset_coord()
-	u_reset_coord()
-	// u_coord(code, p.ident)
-	u_coord(code, rt.Field(p, "ident"))
-	// u_gen(code, p.code)
-	u_gen(code, rt.Field(p, "code"))
 	// write(u_u1, "proc ", p.ident.id)
 	rt.Write(u_u1, rt.Str("proc "), rt.Field(rt.Field(p, "ident"), "id"))
-	// u_variables := table()
-	u_variables = rt.TableOf(rt.Null)
-	// u_local_declarations(p, code)
-	u_local_declarations(p, code)
+	// c := p.ident.coord
+	c = rt.Field(rt.Field(p, "ident"), "coord")
+	// if \u_lastfile ~== c.file | /u_lastfile then {
+	ok2 := false
+	if !u_lastfile.IsNull() {
+		if rt.SNe(u_lastfile, rt.Field(c, "file")) {
+			ok2 = true
+		}
+	}
+	if !ok2 {
+		if u_lastfile.IsNull() {
+			ok2 = true
+		}
+	}
+	if ok2 {
+		// write(u_u1, "\tfilen\t", c.file)
+		rt.Write(u_u1, rt.Str("\tfilen\t"), rt.Field(c, "file"))
+		// u_lastfile := c.file
+		u_lastfile = rt.Field(c, "file")
+	}
+	// u_local_declarations(p)
+	u_local_declarations(p)
 	// u_constant_declarations()
 	u_constant_declarations()
 	// write(u_u1, "\tdeclend")
 	rt.Write(u_u1, rt.Str("\tdeclend"))
+	// code := []
+	code = rt.NewList()
+	// u_coord(code, p.ident)
+	u_coord(code, rt.Field(p, "ident"))
+	// u_gen(code, p.code)
+	u_gen(code, rt.Field(p, "code"))
 	// every write(u_u1, u_emit(!code))
 	for t4 := range rt.Bang(code) {
 		if t5, ok := u_emit(t4); ok {
@@ -23110,23 +23613,24 @@ func u_gen_a_ProcDecl(s, p rt.V) (rt.V, bool) {
 	return rt.Null, false
 }
 
-// procedure u_local_declarations(p, code)
-func u_local_declarations(p, code rt.V) (rt.V, bool) {
-	var i, x, k, nonlocals rt.V
-	// nonlocals := set(p.semantics.global_names) ++
-	nonlocals = rt.Union(rt.SetOf(rt.Field(rt.Field(p, "semantics"), "global_names")), rt.SetOf(rt.Field(rt.Field(p, "semantics"), "undeclared_names")))
+// procedure u_local_declarations(p)
+func u_local_declarations(p rt.V) (rt.V, bool) {
+	var i, x, k, seen rt.V
 	// i := 0
 	i = rt.Int(0)
+	// seen := u_variables := table()
+	u_variables = rt.TableOf(rt.Null)
+	seen = u_variables
 	// every x := !p.paramList do {
 	for x = range rt.Bang(rt.Field(p, "paramList")) {
 		// write(u_u1, "\tlocal\t", i, ",", "001000", ",", x.id)
 		rt.Write(u_u1, rt.Str("\tlocal\t"), i, rt.Str(","), rt.Str("001000"), rt.Str(","), rt.Field(x, "id"))
+		// seen[x.id] := i
+		if t1, ok := rt.IndexVar(&seen, rt.Field(x, "id")); ok {
+			rt.Assign(t1, i)
+		}
 		// i +:= 1
 		i = rt.Add(i, rt.Int(1))
-		// u_variables[x.id] := *u_variables
-		if t1, ok := rt.IndexVar(&u_variables, rt.Field(x, "id")); ok {
-			rt.Assign(t1, rt.Size(u_variables))
-		}
 	}
 	// every x := !p.localsList do {
 	for x = range rt.Bang(rt.Field(p, "localsList")) {
@@ -23140,32 +23644,27 @@ func u_local_declarations(p, code rt.V) (rt.V, bool) {
 				t2 = rt.Str("000020")
 			}
 			rt.Write(u_u1, rt.Str("\tlocal\t"), i, rt.Str(","), t2, rt.Str(","), rt.Field(k, "id"))
+			// seen[k.id] := i
+			if t3, ok := rt.IndexVar(&seen, rt.Field(k, "id")); ok {
+				rt.Assign(t3, i)
+			}
 			// i +:= 1
 			i = rt.Add(i, rt.Int(1))
-			// u_variables[k.id] := *u_variables
-			if t3, ok := rt.IndexVar(&u_variables, rt.Field(k, "id")); ok {
-				rt.Assign(t3, rt.Size(u_variables))
-			}
 		}
 	}
-	// every x := !code do {
-	for x = range rt.Bang(code) {
-		// if type(x) == "u_var" & member(nonlocals, x.s) &
-		if rt.SEq(rt.Type(x), rt.Str("u_var")) {
-			if _, ok := rt.Member(nonlocals, rt.Field(x, "s")); ok {
-				if t4, ok := rt.Index(u_variables, rt.Field(x, "s")); ok {
-					if t4.IsNull() {
-						// /u_variables[x.s] then {
-						// u_variables[x.s] := *u_variables
-						if t5, ok := rt.IndexVar(&u_variables, rt.Field(x, "s")); ok {
-							rt.Assign(t5, rt.Size(u_variables))
-						}
-						// write(u_u1, "\tlocal\t", i, ",", "000000", ",", x.s)
-						rt.Write(u_u1, rt.Str("\tlocal\t"), i, rt.Str(","), rt.Str("000000"), rt.Str(","), rt.Field(x, "s"))
-						// i +:= 1
-						i = rt.Add(i, rt.Int(1))
-					}
+	// every x := !u_varList do {
+	for x = range rt.Bang(u_varList) {
+		// if /seen[x] then {
+		if t4, ok := rt.Index(seen, x); ok {
+			if t4.IsNull() {
+				// seen[x] := i
+				if t5, ok := rt.IndexVar(&seen, x); ok {
+					rt.Assign(t5, i)
 				}
+				// write(u_u1, "\tlocal\t", i, ",", "000000", ",", x)
+				rt.Write(u_u1, rt.Str("\tlocal\t"), i, rt.Str(","), rt.Str("000000"), rt.Str(","), x)
+				// i +:= 1
+				i = rt.Add(i, rt.Int(1))
 			}
 		}
 	}
@@ -23174,56 +23673,55 @@ func u_local_declarations(p, code rt.V) (rt.V, bool) {
 
 // procedure u_constant_declarations()
 func u_constant_declarations() (rt.V, bool) {
-	var i, x rt.V
-	// every i := 1 to *u_constList & x := u_constList[i] do {
+	var i, k, x rt.V
+	// every i := 1 to *u_constList do {
 	for t1, t2 := 1, rt.Len(u_constList); t1 <= t2; t1++ {
 		i = rt.Int(t1)
+		// k := u_constList[i]
 		if t3, ok := rt.Index(u_constList, i); ok {
-			x = t3
-			// writes(u_u1, "\tcon\t", i-1, ",")
-			rt.Writes(u_u1, rt.Str("\tcon\t"), rt.Sub(i, rt.Int(1)), rt.Str(","))
-			// case type(x) of {
-			t4 := rt.Type(x)
+			k = t3
+		}
+		// x := k[2:0]
+		if t4, ok := rt.Section(k, rt.Int(2), rt.Int(0)); ok {
+			x = t4
+		}
+		// writes(u_u1, "\tcon\t", i-1, ",")
+		rt.Writes(u_u1, rt.Str("\tcon\t"), rt.Sub(i, rt.Int(1)), rt.Str(","))
+		// case k[1] of {
+		if t5, ok := rt.Index(k, rt.Int(1)); ok {
 			switch {
-			case rt.Same(t4, rt.Str("string")):
-				// "string": {
+			case rt.Same(t5, rt.Str("s")):
+				// "s": {
 				// writes(u_u1, "010000", ",", *x)
 				rt.Writes(u_u1, rt.Str("010000"), rt.Str(","), rt.Size(x))
 				// every writes(u_u1, ",", u_octal(ord(!x)))
-				for t5 := range rt.Bang(x) {
-					if t6, ok := u_octal(rt.Ord(t5)); ok {
-						rt.Writes(u_u1, rt.Str(","), t6)
+				for t6 := range rt.Bang(x) {
+					if t7, ok := u_octal(rt.Ord(t6)); ok {
+						rt.Writes(u_u1, rt.Str(","), t7)
 					}
 				}
 				// write(u_u1)
 				rt.Write(u_u1)
-			case rt.Same(t4, rt.Str("cset")):
-				// "cset": {
+			case rt.Same(t5, rt.Str("c")):
+				// "c": {
 				// writes(u_u1, "020000", ",", *x)
 				rt.Writes(u_u1, rt.Str("020000"), rt.Str(","), rt.Size(x))
 				// every writes(u_u1, ",", u_octal(ord(!x)))
-				for t7 := range rt.Bang(x) {
-					if t8, ok := u_octal(rt.Ord(t7)); ok {
-						rt.Writes(u_u1, rt.Str(","), t8)
+				for t8 := range rt.Bang(x) {
+					if t9, ok := u_octal(rt.Ord(t8)); ok {
+						rt.Writes(u_u1, rt.Str(","), t9)
 					}
 				}
 				// write(u_u1)
 				rt.Write(u_u1)
-			case rt.Same(t4, rt.Str("integer")):
-				// "integer": {
+			case rt.Same(t5, rt.Str("i")):
+				// "i": {
 				// write(u_u1, "002000", ",", *x, ",", x)
 				rt.Write(u_u1, rt.Str("002000"), rt.Str(","), rt.Size(x), rt.Str(","), x)
-			case rt.Same(t4, rt.Str("real")):
-				// "real": {
-				// write(u_u1, "004000", ",", u_realtext[x])
-				if t9, ok := rt.Index(u_realtext, x); ok {
-					rt.Write(u_u1, rt.Str("004000"), rt.Str(","), t9)
-				}
-			default:
-				// default: runerr(500, u_constList[i])
-				if t10, ok := rt.Index(u_constList, i); ok {
-					rt.Runerr(rt.Int(500), t10)
-				}
+			case rt.Same(t5, rt.Str("r")):
+				// "r": {
+				// write(u_u1, "004000", ",", x)
+				rt.Write(u_u1, rt.Str("004000"), rt.Str(","), x)
 			}
 		}
 	}
@@ -23379,16 +23877,19 @@ func u_gen_a_Suspend(s, p rt.V) (rt.V, bool) {
 	rt.Put(s, rt.NewRecord(u_psusp))
 	// put(s, u_pop())
 	rt.Put(s, rt.NewRecord(u_pop))
-	// if \p.body then {
-	t4 := rt.Field(p, "body")
-	if !t4.IsNull() {
+	// if not u_empty(p.body) then {
+	ok1 := false
+	if _, ok := u_empty(rt.Field(p, "body")); ok {
+		ok1 = true
+	}
+	if !ok1 {
 		// put(s, u_mark0())
 		rt.Put(s, rt.NewRecord(u_mark0))
 		// u_marks +:= 1
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// p.ir.everyflag := &null
-		t5 := rt.FieldVar(rt.Field(p, "ir"), "everyflag")
-		rt.Assign(t5, rt.Null)
+		t4 := rt.FieldVar(rt.Field(p, "ir"), "everyflag")
+		rt.Assign(t4, rt.Null)
 		// u_gen(s, p.body)
 		u_gen(s, rt.Field(p, "body"))
 		// u_marks -:= 1
@@ -23478,9 +23979,12 @@ func u_gen_a_While(s, p rt.V) (rt.V, bool) {
 	rt.Put(s, rt.NewRecord(u_mark0))
 	// u_gen(s, p.expr)
 	u_gen(s, rt.Field(p, "expr"))
-	// if \p.body then {
-	t5 := rt.Field(p, "body")
-	if !t5.IsNull() {
+	// if not u_empty(p.body) then {
+	ok1 := false
+	if _, ok := u_empty(rt.Field(p, "body")); ok {
+		ok1 = true
+	}
+	if !ok1 {
 		// put(s, u_unmark())
 		rt.Put(s, rt.NewRecord(u_unmark))
 		// put(s, u_mark(lab))
@@ -23501,8 +24005,8 @@ func u_gen_a_While(s, p rt.V) (rt.V, bool) {
 	return rt.Null, false
 }
 
-// procedure u_gen_a_Create(s, p)
-func u_gen_a_Create(s, p rt.V) (rt.V, bool) {
+// procedure u_gen_a_Create(s, p, loc)
+func u_gen_a_Create(s, p, loc rt.V) (rt.V, bool) {
 	var exprlab, faillab, createlab rt.V
 	// exprlab := @u_nextlab
 	if t1, ok := rt.Activate(u_nextlab); ok {
@@ -23530,8 +24034,19 @@ func u_gen_a_Create(s, p rt.V) (rt.V, bool) {
 	u_gen(s, rt.Field(p, "expr"))
 	// u_marks -:= 1
 	u_marks = rt.Sub(u_marks, rt.Int(1))
-	// u_coord(s, p)
-	u_coord(s, p)
+	// u_coord(s, if /p.coord then loc else p)
+	var t4 rt.V
+	ok1 := false
+	t5 := rt.Field(p, "coord")
+	if t5.IsNull() {
+		ok1 = true
+	}
+	if ok1 {
+		t4 = loc
+	} else {
+		t4 = p
+	}
+	u_coord(s, t4)
 	// put(s, u_coret())
 	rt.Put(s, rt.NewRecord(u_coret))
 	// put(s, u_efail())
@@ -23554,6 +24069,19 @@ func u_gen_a_Ident(s, p rt.V) (rt.V, bool) {
 	// put(s, u_var(p.id))
 	rt.Put(s, rt.NewRecord(u_var, rt.Field(p, "id")))
 	return rt.Null, false
+}
+
+var u_keywords_kw rt.V      // static kw
+var u_keywords_started bool // the initial clause has been entered
+// procedure u_keywords()
+func u_keywords() (rt.V, bool) {
+	if !u_keywords_started {
+		u_keywords_started = true
+		// initial kw := set(["allocated", "ascii", "clock", "col", "collections",
+		u_keywords_kw = rt.SetOf(rt.NewList(rt.Str("allocated"), rt.Str("ascii"), rt.Str("clock"), rt.Str("col"), rt.Str("collections"), rt.Str("column"), rt.Str("control"), rt.Str("cset"), rt.Str("current"), rt.Str("date"), rt.Str("dateline"), rt.Str("digits"), rt.Str("dump"), rt.Str("e"), rt.Str("error"), rt.Str("errornumber"), rt.Str("errortext"), rt.Str("errorvalue"), rt.Str("errout"), rt.Str("eventcode"), rt.Str("eventsource"), rt.Str("eventvalue"), rt.Str("fail"), rt.Str("features"), rt.Str("file"), rt.Str("host"), rt.Str("input"), rt.Str("interval"), rt.Str("lcase"), rt.Str("ldrag"), rt.Str("letters"), rt.Str("level"), rt.Str("line"), rt.Str("lpress"), rt.Str("lrelease"), rt.Str("main"), rt.Str("mdrag"), rt.Str("meta"), rt.Str("mpress"), rt.Str("mrelease"), rt.Str("null"), rt.Str("output"), rt.Str("phi"), rt.Str("pi"), rt.Str("pos"), rt.Str("progname"), rt.Str("random"), rt.Str("rdrag"), rt.Str("regions"), rt.Str("resize"), rt.Str("row"), rt.Str("rpress"), rt.Str("rrelease"), rt.Str("shift"), rt.Str("source"), rt.Str("storage"), rt.Str("subject"), rt.Str("time"), rt.Str("trace"), rt.Str("ucase"), rt.Str("version"), rt.Str("window"), rt.Str("x"), rt.Str("y")))
+	}
+	// return kw
+	return rt.Ref(&u_keywords_kw), true
 }
 
 // procedure u_gen_a_Next(s, p)
@@ -23629,46 +24157,43 @@ func u_gen_a_ToBy(s, p rt.V) (rt.V, bool) {
 
 // procedure u_gen_a_Mutual(s, p)
 func u_gen_a_Mutual(s, p rt.V) (rt.V, bool) {
-	// if *p.exprList = 0 then {
-	if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(0)) {
-		// put(s, u_pnull())
-		rt.Put(s, rt.NewRecord(u_pnull))
-	} else {
-		if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
-			// u_gen(s, p.exprList[1])
-			if t1, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
-				u_gen(s, t1)
-			}
-		} else {
-			// } else {
-			// put(s, u_pushn1())
-			rt.Put(s, rt.NewRecord(u_pushn1))
-			// every u_gen(s, !p.exprList)
-			for t2 := range rt.Bang(rt.Field(p, "exprList")) {
-				u_gen(s, t2)
-			}
-			// u_coord(s, p)
-			u_coord(s, p)
-			// put(s, u_invoke(*p.exprList))
-			rt.Put(s, rt.NewRecord(u_invoke, rt.Size(rt.Field(p, "exprList"))))
+	// if \parse_note[p] then {
+	ok1 := false
+	if t1, ok := rt.Index(parse_note, p); ok {
+		if !t1.IsNull() {
+			ok1 = true
 		}
 	}
-	return rt.Null, false
-}
-
-// procedure u_gen_a_CoexpList(s, p)
-func u_gen_a_CoexpList(s, p rt.V) (rt.V, bool) {
-	var L rt.V
-	// L := []
-	L = rt.NewList()
-	// every put(L, a_Create(!p.exprList))
-	for t1 := range rt.Bang(rt.Field(p, "exprList")) {
-		rt.Put(L, rt.NewRecord(a_Create, t1))
+	if ok1 {
+		// u_gen_nocall(s, p, parse_note[p])
+		if t2, ok := rt.Index(parse_note, p); ok {
+			u_gen_nocall(s, p, t2)
+		}
+	} else {
+		if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(0)) {
+			// put(s, u_pnull())
+			rt.Put(s, rt.NewRecord(u_pnull))
+		} else {
+			if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
+				// u_gen(s, p.exprList[1])
+				if t3, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
+					u_gen(s, t3)
+				}
+			} else {
+				// } else {
+				// put(s, u_pushn1())
+				rt.Put(s, rt.NewRecord(u_pushn1))
+				// every u_gen(s, !p.exprList)
+				for t4 := range rt.Bang(rt.Field(p, "exprList")) {
+					u_gen(s, t4)
+				}
+				// u_coord(s, p)
+				u_coord(s, p)
+				// put(s, u_invoke(*p.exprList))
+				rt.Put(s, rt.NewRecord(u_invoke, rt.Size(rt.Field(p, "exprList"))))
+			}
+		}
 	}
-	// p := a_Arglist([a_ListConstructor(L)])
-	p = rt.NewRecord(a_Arglist, rt.NewList(rt.NewRecord(a_ListConstructor, L)))
-	// u_gen(s, p)
-	u_gen(s, p)
 	return rt.Null, false
 }
 
@@ -23729,6 +24254,32 @@ func u_gen_a_ListConstructor(s, p rt.V) (rt.V, bool) {
 
 // procedure u_gen_a_Key(s, p)
 func u_gen_a_Key(s, p rt.V) (rt.V, bool) {
+	// member(u_keywords(), p.id) |
+	ok1 := false
+	if t1, ok := u_keywords(); ok {
+		if _, ok := rt.Member(rt.Deref(t1), rt.Field(p, "id")); ok {
+			ok1 = true
+		}
+	}
+	if !ok1 {
+		if _, ok := semantic_error(rt.Cat(rt.ImageOf(rt.Field(p, "id")), rt.Str(": invalid keyword")), rt.Field(p, "coord")); ok {
+			ok1 = true
+		}
+	}
+	if ok1 {
+	}
+	// if \parse_note[p] then
+	if t2, ok := rt.Index(parse_note, p); ok {
+		if !t2.IsNull() {
+			// return u_gen_nocall(s, p, parse_note[p])
+			if t3, ok := rt.Index(parse_note, p); ok {
+				if t4, ok := u_gen_nocall(s, p, t3); ok {
+					return t4, true
+				}
+			}
+			return rt.Null, false
+		}
+	}
 	// u_coord(s, p)
 	u_coord(s, p)
 	// put(s, u_keywd(p.id))
@@ -23950,7 +24501,7 @@ func u_gen(s, p rt.V) (rt.V, bool) {
 		return rt.Null, false
 	case rt.Same(t1, rt.Str("a_Create")):
 		// "a_Create" : return u_gen_a_Create(s, p)
-		if t36, ok := u_gen_a_Create(s, p); ok {
+		if t36, ok := u_gen_a_Create(s, p, rt.Null); ok {
 			return t36, true
 		}
 		return rt.Null, false
@@ -23990,28 +24541,22 @@ func u_gen(s, p rt.V) (rt.V, bool) {
 			return t42, true
 		}
 		return rt.Null, false
-	case rt.Same(t1, rt.Str("a_CoexpList")):
-		// "a_CoexpList" : return u_gen_a_CoexpList(s, p)
-		if t43, ok := u_gen_a_CoexpList(s, p); ok {
-			return t43, true
-		}
-		return rt.Null, false
 	case rt.Same(t1, rt.Str("a_Compound")):
 		// "a_Compound" : return u_gen_a_Compound(s, p)
-		if t44, ok := u_gen_a_Compound(s, p); ok {
-			return t44, true
+		if t43, ok := u_gen_a_Compound(s, p); ok {
+			return t43, true
 		}
 		return rt.Null, false
 	case rt.Same(t1, rt.Str("a_ListConstructor")):
 		// "a_ListConstructor" : return u_gen_a_ListConstructor(s, p)
-		if t45, ok := u_gen_a_ListConstructor(s, p); ok {
-			return t45, true
+		if t44, ok := u_gen_a_ListConstructor(s, p); ok {
+			return t44, true
 		}
 		return rt.Null, false
 	case rt.Same(t1, rt.Str("a_Key")):
 		// "a_Key" : return u_gen_a_Key(s, p)
-		if t46, ok := u_gen_a_Key(s, p); ok {
-			return t46, true
+		if t45, ok := u_gen_a_Key(s, p); ok {
+			return t45, true
 		}
 		return rt.Null, false
 	default:
@@ -24067,6 +24612,15 @@ func u_gen_File(parse, flagList rt.V) (rt.V, bool) {
 		}
 		u_u2 = t6
 	}
+	// /parse_note := table()      # a tree read from JSON has no notes
+	if parse_note.IsNull() {
+		parse_note = rt.TableOf(rt.Null)
+	}
+	// u_lastfile := &null
+	u_lastfile = rt.Null
+	// u_lastline := u_lastcolm := 0
+	u_lastcolm = rt.Int(0)
+	u_lastline = u_lastcolm
 	// g := []
 	g = rt.NewList()
 	// while p := @parse do {
@@ -24141,104 +24695,152 @@ func u_link_declarations(g rt.V) (rt.V, bool) {
 
 // procedure u_invocable_declarations(g)
 func u_invocable_declarations(g rt.V) (rt.V, bool) {
-	var p, i, t rt.V
+	var p, i, t, L rt.V
+	// L := []
+	L = rt.NewList()
 	// every p := !g & type(p) == "a_Invocable" do {
 	for p = range rt.Bang(g) {
 		if rt.SEq(rt.Type(p), rt.Str("a_Invocable")) {
 			// every i := !p.invocList do {
 			for i = range rt.Bang(rt.Field(p, "invocList")) {
-				// case type(i) of {
-				t1 := rt.Type(i)
+				// t := case type(i) of {
+				var t1 rt.V
+				ok1 := false
+				t2 := rt.Type(i)
 				switch {
-				case rt.Same(t1, rt.Str("a_Ident")):
-					// "a_Ident": {
-					// t := i.id
-					t = rt.Field(i, "id")
-					// if i.id == "all" then t := 0
-					if rt.SEq(rt.Field(i, "id"), rt.Str("all")) {
-						t = rt.Int(0)
-					}
-				case rt.Same(t1, rt.Str("a_Stringlit")):
-					// "a_Stringlit": {
-					// t := i.str
-					t = rt.Field(i, "str")
-				case rt.Same(t1, rt.Str("a_InvocOp")):
-					// "a_InvocOp": {
-					// t := i.name.str
-					t = rt.Field(rt.Field(i, "name"), "str")
+				case rt.Same(t2, rt.Str("a_Ident")):
+					t1 = rt.Int(0)
+					ok1 = true
+				case rt.Same(t2, rt.Str("a_Stringlit")):
+					t1 = rt.Field(i, "str")
+					ok1 = true
+				case rt.Same(t2, rt.Str("a_InvocOp")):
+					t1 = rt.Field(rt.Field(i, "name"), "str")
+					ok1 = true
 				}
-				// write(u_u2, "invocable\t", t)
-				rt.Write(u_u2, rt.Str("invocable\t"), t)
+				if ok1 {
+					t = t1
+				}
+				// if t === 0 | any(&letters ++ '_', t) then
+				ok2 := false
+				if rt.Same(t, rt.Int(0)) {
+					ok2 = true
+				}
+				if !ok2 {
+					if _, ok := rt.Any(rt.Union(rt.Letters, rt.NewCset("_")), t); ok {
+						ok2 = true
+					}
+				}
+				if ok2 {
+					// push(L, t)
+					rt.Push(L, t)
+				}
 			}
 		}
+	}
+	// every write(u_u2, "invocable\t", !L)
+	for t3 := range rt.Bang(L) {
+		rt.Write(u_u2, rt.Str("invocable\t"), t3)
 	}
 	return rt.Null, false
 }
 
 // procedure u_global_declarations(g)
 func u_global_declarations(g rt.V) (rt.V, bool) {
-	var p, t, i rt.V
-	// t := 0
-	t = rt.Int(0)
+	var p, t, i, L, e rt.V
+	// t := table()
+	t = rt.TableOf(rt.Null)
+	// L := []
+	L = rt.NewList()
 	// every p := !g do {
 	for p = range rt.Bang(g) {
 		// case type(p) of {
 		t1 := rt.Type(p)
 		switch {
 		case rt.Same(t1, rt.Str("a_Record")):
-			// "a_Record":   t +:= 1
-			t = rt.Add(t, rt.Int(1))
+			// "a_Record": {
+			// e := u_global_entry(t, L, p.ident.id)
+			if t2, ok := u_global_entry(t, L, rt.Field(rt.Field(p, "ident"), "id")); ok {
+				e = rt.Deref(t2)
+			}
+			// e[1] := "000011"
+			if t3, ok := rt.IndexVar(&e, rt.Int(1)); ok {
+				rt.Assign(t3, rt.Str("000011"))
+			}
+			// e[3] := *p.idlist
+			if t4, ok := rt.IndexVar(&e, rt.Int(3)); ok {
+				rt.Assign(t4, rt.Size(rt.Field(p, "idlist")))
+			}
 		case rt.Same(t1, rt.Str("a_Global")):
-			// "a_Global":   t +:= *p.idList
-			t = rt.Add(t, rt.Size(rt.Field(p, "idList")))
+			// every u_global_entry(t, L, (!p.idList).id)
+			for t5 := range rt.Bang(rt.Field(p, "idList")) {
+				u_global_entry(t, L, rt.Field(t5, "id"))
+			}
 		case rt.Same(t1, rt.Str("a_ProcDecl")):
-			// "a_ProcDecl": t +:= 1
-			t = rt.Add(t, rt.Int(1))
+			// "a_ProcDecl": {
+			// e := u_global_entry(t, L, p.ident.id)
+			if t6, ok := u_global_entry(t, L, rt.Field(rt.Field(p, "ident"), "id")); ok {
+				e = rt.Deref(t6)
+			}
+			// e[1] := "000005"
+			if t7, ok := rt.IndexVar(&e, rt.Int(1)); ok {
+				rt.Assign(t7, rt.Str("000005"))
+			}
+			// e[3] := if /p.accumulate then *p.paramList else -*p.paramList
+			if t8, ok := rt.IndexVar(&e, rt.Int(3)); ok {
+				var t9 rt.V
+				ok1 := false
+				t10 := rt.Field(p, "accumulate")
+				if t10.IsNull() {
+					ok1 = true
+				}
+				if ok1 {
+					t9 = rt.Size(rt.Field(p, "paramList"))
+				} else {
+					t9 = rt.Neg(rt.Size(rt.Field(p, "paramList")))
+				}
+				rt.Assign(t8, t9)
+			}
 		}
 	}
-	// write(u_u2, "global\t", t)
-	rt.Write(u_u2, rt.Str("global\t"), t)
-	// t := 0
-	t = rt.Int(0)
-	// every p := !g do {
-	for p = range rt.Bang(g) {
-		// case type(p) of {
-		t2 := rt.Type(p)
-		switch {
-		case rt.Same(t2, rt.Str("a_Record")):
-			// "a_Record": {
-			// write(u_u2, "\t", t, ",", "000011", ",", p.ident.id, ",", *p.idlist)
-			rt.Write(u_u2, rt.Str("\t"), t, rt.Str(","), rt.Str("000011"), rt.Str(","), rt.Field(rt.Field(p, "ident"), "id"), rt.Str(","), rt.Size(rt.Field(p, "idlist")))
-			// t +:= 1
-			t = rt.Add(t, rt.Int(1))
-		case rt.Same(t2, rt.Str("a_Global")):
-			// "a_Global": {
-			// every i := !p.idList do {
-			for i = range rt.Bang(rt.Field(p, "idList")) {
-				// write(u_u2, "\t", t, ",", "000001", ",", i.id, ",", 0)
-				rt.Write(u_u2, rt.Str("\t"), t, rt.Str(","), rt.Str("000001"), rt.Str(","), rt.Field(i, "id"), rt.Str(","), rt.Int(0))
-				// t +:= 1
-				t = rt.Add(t, rt.Int(1))
+	// write(u_u2, "global\t", *L)
+	rt.Write(u_u2, rt.Str("global\t"), rt.Size(L))
+	// every i := 1 to *L do
+	for t11, t12 := 1, rt.Len(L); t11 <= t12; t11++ {
+		i = rt.Int(t11)
+		// write(u_u2, "\t", i-1, ",", L[i][1], ",", L[i][2], ",", L[i][3])
+		t13 := rt.Sub(i, rt.Int(1))
+		if t14, ok := rt.Index(L, i); ok {
+			if t15, ok := rt.Index(t14, rt.Int(1)); ok {
+				if t16, ok := rt.Index(L, i); ok {
+					if t17, ok := rt.Index(t16, rt.Int(2)); ok {
+						if t18, ok := rt.Index(L, i); ok {
+							if t19, ok := rt.Index(t18, rt.Int(3)); ok {
+								rt.Write(u_u2, rt.Str("\t"), t13, rt.Str(","), t15, rt.Str(","), t17, rt.Str(","), t19)
+							}
+						}
+					}
+				}
 			}
-		case rt.Same(t2, rt.Str("a_ProcDecl")):
-			// "a_ProcDecl": {
-			// write(u_u2, "\t", t, ",", "000005", ",", p.ident.id, ",",
-			t3 := rt.Field(rt.Field(p, "ident"), "id")
-			var t4 rt.V
-			ok1 := false
-			t5 := rt.Field(p, "accumulate")
-			if t5.IsNull() {
-				ok1 = true
-			}
-			if ok1 {
-				t4 = rt.Size(rt.Field(p, "paramList"))
-			} else {
-				t4 = rt.Neg(rt.Size(rt.Field(p, "paramList")))
-			}
-			rt.Write(u_u2, rt.Str("\t"), t, rt.Str(","), rt.Str("000005"), rt.Str(","), t3, rt.Str(","), t4)
-			// t +:= 1
-			t = rt.Add(t, rt.Int(1))
 		}
+	}
+	return rt.Null, false
+}
+
+// procedure u_global_entry(t, L, name)
+func u_global_entry(t, L, name rt.V) (rt.V, bool) {
+	// /t[name] := [ "000001", name, 0 ] & put(L, t[name])
+	if t1, ok := rt.IndexVar(&t, name); ok {
+		if rt.Deref(t1).IsNull() {
+			rt.Assign(t1, rt.NewList(rt.Str("000001"), name, rt.Int(0)))
+			if t2, ok := rt.Index(t, name); ok {
+				rt.Put(L, t2)
+			}
+		}
+	}
+	// return t[name]
+	if t3, ok := rt.IndexOf(t, name); ok {
+		return t3, true
 	}
 	return rt.Null, false
 }
@@ -31798,7 +32400,7 @@ func main_(L rt.V) (rt.V, bool) {
 }
 
 // The procedures as values.
-var proc_echo, proc_dump_get_names, proc_dump_verbose, proc_dump_simple, proc_initialize, proc_do_reserveds, proc_do_ops, proc_predefs, proc_preproc, proc_preprocessor, proc_preproc_new, proc_preproc_done, proc_preproc_scan_directive, proc_preproc_scan_text, proc_preproc_read, proc_preproc_word, proc_preproc_qword, proc_preproc_scan_define_value, proc_preproc_space, proc_preproc_opt_space, proc_preproc_at_end, proc_preproc_error, proc_preproc_get_path_list, proc_preproc_compute_path_list, proc_preproc_sync_lines, proc_preproc_istring, proc_preproc_istring_radix, proc_yylex, proc_lex_yylex0, proc_lex_error, proc_lex_nextline, proc_lex_quoted, proc_front_error, proc_ast_format_version, proc_ast_format_revision, proc_ast_real_text, proc_ast_json, proc_ast_json_put, proc_ast_json_header, proc_ast_json_value, proc_ast_json_fields, proc_ast_json_real, proc_ast_json_string, proc_semantic_error, proc_ast_sem, proc_sem_check_names, proc_sem_proc, proc_sem_escapes, proc_sem_escape_list, proc_sem_expr, proc_sem_results, proc_sem_either, proc_sem_yields, proc_sem_var, proc_sem_reach, proc_sem_reach_ops, proc_sem_reach_stmts, proc_sem_none, proc_sem_enter_loop, proc_sem_rval, proc_json_ast, proc_json_build, proc_json_new, proc_json_parse, proc_json_space, proc_json_string, proc_json_syntax, proc_json_error, proc_parse, proc_parse_number, proc_parse_do_case, proc_parse_cclause, proc_parse_compound, proc_parse_decl, proc_parse_do_every, proc_parse_expr, proc_parse_expr1, proc_parse_expr10, proc_parse_expr11, proc_parse_expr11a, proc_parse_expr11suffix, proc_parse_expr1a, proc_parse_expr2, proc_parse_expr3, proc_parse_expr4, proc_parse_expr5, proc_parse_expr6, proc_parse_expr7, proc_parse_expr8, proc_parse_expr9, proc_parse_exprlist, proc_parse_do_global, proc_parse_idlist, proc_parse_do_if, proc_parse_do_initial, proc_parse_do_invocable, proc_parse_invocop, proc_parse_do_link, proc_parse_literal, proc_parse_lnkfile, proc_parse_locals, proc_parse_nexpr, proc_parse_pdcolist, proc_parse_do_proc, proc_parse_program, proc_parse_do_record, proc_parse_do_repeat, proc_parse_do_return, proc_parse_do_until, proc_parse_do_while, proc_parse_match_token, proc_parse_eat_token, proc_parse_error, proc_ir_format_version, proc_ir_format_revision, proc_ir_json, proc_ir_json_header, proc_ir_json_value, proc_ir_json_fields, proc_ir_serial, proc_json_ir, proc_json_ir_make_labels, proc_json_ir_find_labels, proc_json_ir_build, proc_json_ir_new, proc_ir_a_NoOp, proc_ir_a_Field, proc_ir_a_Scan, proc_ir_a_Limitation, proc_ir_a_Not, proc_ir_a_CoexpList, proc_ir_a_Alt, proc_ir_a_RepAlt, proc_ir_a_Case, proc_ir_a_Every, proc_ir_a_Sectionop, proc_ir_a_Call, proc_ir_conjunction, proc_ir_augmented_assignment, proc_ir_binary, proc_ir_a_Binop, proc_ir_unary_coexp, proc_ir_unary, proc_ir_a_Unop, proc_ir_a_Global, proc_ir_a_If, proc_ir_a_Initial, proc_ir_a_Invocable, proc_ir_a_Link, proc_ir_value, proc_ir_a_Intlit, proc_ir_a_Reallit, proc_ir_a_Stringlit, proc_ir_a_Csetlit, proc_ir_a_ProcDecl, proc_ir_a_ProcBody, proc_ir_a_ProcCode, proc_ir_a_Record, proc_ir_a_Repeat, proc_ir_a_Return, proc_ir_a_Fail, proc_ir_a_Suspend, proc_ir_a_Until, proc_ir_a_While, proc_ir_a_Create, proc_ir_a_Ident, proc_ir_a_Next, proc_ir_a_Break, proc_ir_a_ToBy, proc_ir_a_Mutual, proc_ir_a_Compound, proc_ir_a_Key, proc_ir_a_Arglist, proc_ir_a_ListConstructor, proc_ir, proc_ir_cut, proc_ir_gen, proc_ir_opfn, proc_ir_init, proc_ir_init_loop, proc_ir_label, proc_ir_naming, proc_ir_dump, proc_ir_key, proc_ir_site, proc_ir_join, proc_ir_flag, proc_ir_tmp, proc_ir_tmploc, proc_ir_make_sentinel, proc_ir_max_st, proc_ir_new_inuse, proc_ir_union_inuse, proc_ir_inter_inuse, proc_ir_copy_inuse, proc_ir_coord, proc_ast2ir, proc_ir_synth, proc_ir_outer_scan, proc_bc_transfer_to, proc_bc_conditional_transfer_to, proc_bc_gen_assign_to, proc_bc_gen_ir_Deref, proc_bc_gen_ir_Assign, proc_bc_gen_ir_Tmp_rval, proc_bc_gen_ir_Tmp_assign, proc_bc_gen_ir_TmpLabel_rval, proc_bc_gen_ir_TmpLabel_assign, proc_bc_gen_ir_Label_rval, proc_bc_gen_ir_Field, proc_bc_gen_ir_Move, proc_bc_gen_ir_MoveLabel, proc_bc_gen_ir_ScanSwap, proc_bc_gen_ir_Goto, proc_bc_gen_ir_IndirectGoto, proc_bc_gen_ir_Var_rval, proc_bc_gen_ir_Key_check, proc_bc_gen_ir_Key_register, proc_bc_gen_push_Key, proc_bc_gen_ir_Key, proc_bc_gen_ir_IntLit, proc_bc_gen_ir_RealLit, proc_bc_gen_ir_StrLit, proc_bc_gen_ir_CsetLit, proc_bc_save_tmps, proc_bc_save_tmplabels, proc_bc_gen_ir_Succeed, proc_bc_gen_ir_Fail, proc_bc_emitlineinfo, proc_bc_gen_ir_Unreachable, proc_bc_push_coordinate, proc_bc_gen_ir_ResumeValue, proc_bc_gen_ir_MakeList, proc_bc_gen_ir_OpFunction, proc_ir_CallTail, proc_bc_gen_ir_Call, proc_bc_gen_ir_operator, proc_bc_gen_ir_Create, proc_bc_gen_ir_CoRet, proc_bc_gen_ir_CoFail, proc_bc_gen_ir_EnterInit, proc_bc_gen_rval, proc_bc_gen, proc_bc_emit, proc_bc_invocables, proc_bc_links, proc_bc_records, proc_bc_globals, proc_bc_target_bookkeeping, proc_bc_find_save_restore, proc_bc_alloc_tmps, proc_bc_alloc_tmplabels, proc_bc_function_variables, proc_bc_function, proc_bc_class_constructor, proc_bc_create_vProc_constructor, proc_bc_create_vClosure_constructor, proc_bc_create_refresher, proc_bc_create_vClosure_copy_constructor, proc_bc_register, proc_bc_register0, proc_bc_restore_tmps, proc_bc_restore_tmplabels, proc_bc_create_Resume, proc_bc_create_Call, proc_bc_trampoline, proc_bc_nextval_code, proc_bc_emit_exception, proc_bc_load_variables, proc_bc_load_statics, proc_bc_initialize_tmps, proc_bc_emit_code0, proc_bc_emit_code, proc_bc_emit_param_val, proc_bc_createvars_into_array, proc_bc_createvars, proc_bc_copy_variable, proc_bc_process_flags, proc_bc_File, proc_bc_create_declare, proc_bc_create_unresolved, proc_bc_create_announce_unresolved, proc_bc_create_linked, proc_bc_create_resolve, proc_bc_create_linkinit, proc_bc_create_class_linkinit, proc_symbolic_emit, proc_symbolic_invocables, proc_symbolic_links, proc_symbolic_records, proc_symbolic_globals, proc_symbolic_function, proc_symbolic_table, proc_symbolic_File, proc_dot_emit, proc_dot_dump, proc_dot_text, proc_dot_output, proc_dot_function, proc_dot_File, proc_u_emit, proc_u_reset_coord, proc_u_coord, proc_u_gen_a_NoOp, proc_u_gen_a_ProcCode, proc_u_gen_a_Field, proc_u_gen_a_Case, proc_u_gen_a_Not, proc_u_gen_a_RepAlt, proc_u_gen_a_Call, proc_u_gen_a_Alt0, proc_u_gen_a_Alt, proc_u_gen_a_Limitation, proc_u_gen_a_Scan, proc_u_gen_a_Every, proc_u_gen_a_Sectionop, proc_u_gen_a_Binop, proc_u_gen_a_Unop, proc_u_gen_a_Global, proc_u_gen_a_If, proc_u_gen_a_Initial, proc_u_gen_a_Invocable, proc_u_gen_a_Link, proc_u_gen_a_Intlit, proc_u_gen_a_Reallit, proc_u_gen_a_Stringlit, proc_u_gen_a_Csetlit, proc_u_gen_a_Locals, proc_u_gen_a_Statics, proc_u_gen_a_ProcDecl, proc_u_local_declarations, proc_u_constant_declarations, proc_u_gen_a_ProcBody, proc_u_gen_a_Record, proc_u_gen_a_Repeat, proc_u_gen_a_Return, proc_u_gen_a_Fail, proc_u_gen_a_Suspend, proc_u_gen_a_Until, proc_u_gen_a_While, proc_u_gen_a_Create, proc_u_gen_a_Ident, proc_u_gen_a_Next, proc_u_gen_a_Break, proc_u_gen_a_ToBy, proc_u_gen_a_Mutual, proc_u_gen_a_CoexpList, proc_u_gen_a_Arglist, proc_u_gen_a_Compound, proc_u_gen_a_ListConstructor, proc_u_gen_a_Key, proc_u_gen, proc_u_gen_File, proc_u_record_declarations, proc_u_link_declarations, proc_u_invocable_declarations, proc_u_global_declarations, proc_u_octal, proc_optim_optimize, proc_optim_dead_assignment, proc_optim_copy_propagation, proc_optim_def_use, proc_optim_rename, proc_optim_rewrite, proc_optim_goto_elimination, proc_optim_fallthrough, proc_optim_refcount, proc_optim_goto_chain, proc_optim_goto_chain_defer, proc_optim_goto_transitive, proc_optim_refcountX, proc_optim_test_elimination, proc_optim, proc_ir_lower, proc_ir_lower_chunk, proc_bc_keywords, proc_bc_op_methodref, proc_bc_trampoline_op_methodref, proc_bc_init_methodref, proc_bc_initV_methodref, proc_bc_initVI_methodref, proc_bc_Assign_methodref, proc_bc_CallV_methodref, proc_bc_New_vNull_methodref, proc_bc_New_vInteger_methodref, proc_bc_New_vBigInt_methodref, proc_bc_New_vCoexp_methodref, proc_bc_New_vCset_methodref, proc_bc_New_vReal_methodref, proc_bc_New_vSimpleVar_Assign_methodref, proc_bc_New_vSimpleVar_methodref, proc_bc_New_Local_Assign_Unstacked_methodref, proc_bc_New_Local_Assign_methodref, proc_bc_New_Local_methodref, proc_bc_New_vString_methodref, proc_bc_New_vList_methodref, proc_bc_Free_methodref, proc_bc_cofail_methodref, proc_bc_trampoline_cofail_methodref, proc_bc_copy_methodref, proc_bc_coret_methodref, proc_bc_trampoline_coret_methodref, proc_bc_create_methodref, proc_bc_createVars_methodref, proc_bc_declareDebugging_methodref, proc_bc_declareGlobal_methodref, proc_bc_declareInvoke_methodref, proc_bc_declareInvokeAll_methodref, proc_bc_declareProcedure_methodref, proc_bc_declareRecord_methodref, proc_bc_Deref_methodref, proc_bc_DerefLocal_methodref, proc_bc_Return_methodref, proc_bc_Field_methodref, proc_bc_trampoline_Field_methodref, proc_bc_error_methodref, proc_bc_link_methodref, proc_bc_marshal_methodref, proc_bc_propagate_methodref, proc_bc_resolve_methodref, proc_bc_resolveKey_methodref, proc_bc_resolveProc_methodref, proc_bc_Resume_methodref, proc_bc_trampoline_Resume_methodref, proc_bc_undeclared_methodref, proc_bc_announce_undeclared_methodref, proc_bc_CallN_methodref, proc_bc_trampoline_CallN_methodref, proc_bc_initN_methodref, proc_bc_CallN_method, proc_bc_initN_method, proc_bc_PC_fieldref, proc_bc_arguments_fieldref, proc_bc_retval_fieldref, proc_bc_refreshArray_fieldref, proc_bc_refreshPC_fieldref, proc_bc_cur_coexp_fieldref, proc_bc_file_fieldref, proc_bc_line_fieldref, proc_j_writer_j_ClassFile, proc_j_writer_cp_info, proc_j_utf8_repr, proc_j_writer_j_field_info, proc_j_writer_attribute_info, proc_j_writer_j_method_info, proc_j_writer_j_exception_table_info, proc_j_writer_j_line_number_table_info, proc_j_writer_j_local_variable_table_info, proc_j_writer_opcodes, proc_j_writer_j_match_offset_pairs, proc_j_offset_opcodes, proc_j_offset_j_match_offset_pairs, proc_j_cp_Class, proc_j_cp_a_Fieldref, proc_j_cp_Methodref, proc_j_cp_InterfaceMethodref, proc_j_cp_String, proc_j_cp_Integer, proc_j_cp_Float, proc_j_cp_Long, proc_j_cp_Double, proc_j_cp_NameAndType, proc_j_cp_Utf8, proc_j_cp_Unicode, proc_j_offset_attribute_info, proc_j_offset_j_exception_table_info, proc_j_offset_j_line_number_table_info, proc_j_offset_j_local_variable_table_info, proc_j_relocate_exceptions, proc_j_relocate, proc_j_create_fieldref, proc_j_create_field, proc_j_create_methodref, proc_j_create_method, proc_j_create_code, proc_j_writer_align4, proc_j_writer_u1, proc_j_writer_u2, proc_j_writer_u4, proc_j_writer_s1, proc_j_writer_s2, proc_j_writer_s4, proc_j_offset_align4, proc_j_ipush, proc_j_Iload, proc_j_Istore, proc_j_Aload, proc_j_Astore, proc_cat, proc_tee, proc_stdout, proc_devnull, proc_main_ rt.V
+var proc_echo, proc_dump_get_names, proc_dump_verbose, proc_dump_simple, proc_initialize, proc_do_reserveds, proc_do_ops, proc_predefs, proc_predefs_icon, proc_preproc, proc_preprocessor, proc_preproc_punct, proc_preproc_open, proc_preproc_pushline, proc_preproc_error, proc_preproc_wskip, proc_preproc_ident, proc_preproc_fname, proc_preproc_directive, proc_preproc_define, proc_preproc_matchq, proc_preproc_install, proc_preproc_undef, proc_preproc_include, proc_preproc_find, proc_preproc_compute_path, proc_preproc_lastslash, proc_preproc_setline, proc_preproc_ifxdef, proc_preproc_else, proc_preproc_endif, proc_preproc_skipcode, proc_preproc_expand, proc_yylex, proc_lex_skip, proc_lex_line_comment, proc_lex_nextline, proc_lex_column, proc_lex_token, proc_lex_number, proc_lex_digit, proc_lex_error, proc_lex_getc, proc_lex_quoted, proc_front_error, proc_ast_format_version, proc_ast_format_revision, proc_ast_real_text, proc_ast_json, proc_ast_json_put, proc_ast_json_header, proc_ast_json_value, proc_ast_json_fields, proc_ast_json_real, proc_ast_json_string, proc_semantic_error, proc_ast_sem, proc_sem_check_names, proc_sem_proc, proc_sem_escapes, proc_sem_escape_list, proc_sem_expr, proc_sem_results, proc_sem_either, proc_sem_yields, proc_sem_var, proc_sem_reach, proc_sem_reach_ops, proc_sem_reach_stmts, proc_sem_none, proc_sem_enter_loop, proc_sem_rval, proc_json_ast, proc_json_build, proc_json_new, proc_json_parse, proc_json_space, proc_json_string, proc_json_syntax, proc_json_error, proc_parse, proc_parse_empty, proc_parse_number, proc_parse_do_case, proc_parse_cclause, proc_parse_compound, proc_parse_decl, proc_parse_do_every, proc_parse_expr, proc_parse_expr1, proc_parse_expr10, proc_parse_expr11, proc_parse_expr11a, proc_parse_expr11suffix, proc_parse_expr1a, proc_parse_expr2, proc_parse_expr3, proc_parse_expr4, proc_parse_expr5, proc_parse_expr6, proc_parse_expr7, proc_parse_expr8, proc_parse_expr9, proc_parse_exprlist, proc_parse_do_global, proc_parse_idlist, proc_parse_do_if, proc_parse_do_initial, proc_parse_do_invocable, proc_parse_invocop, proc_parse_do_link, proc_parse_literal, proc_parse_lnkfile, proc_parse_locals, proc_parse_nexpr, proc_parse_pdcolist, proc_parse_do_proc, proc_parse_program, proc_parse_do_record, proc_parse_do_repeat, proc_parse_do_return, proc_parse_do_until, proc_parse_do_while, proc_parse_match_token, proc_parse_eat_token, proc_parse_error, proc_ir_format_version, proc_ir_format_revision, proc_ir_json, proc_ir_json_header, proc_ir_json_value, proc_ir_json_fields, proc_ir_serial, proc_json_ir, proc_json_ir_make_labels, proc_json_ir_find_labels, proc_json_ir_build, proc_json_ir_new, proc_ir_a_NoOp, proc_ir_a_Field, proc_ir_a_Scan, proc_ir_a_Limitation, proc_ir_a_Not, proc_ir_a_CoexpList, proc_ir_a_Alt, proc_ir_a_RepAlt, proc_ir_a_Case, proc_ir_a_Every, proc_ir_a_Sectionop, proc_ir_a_Call, proc_ir_conjunction, proc_ir_augmented_assignment, proc_ir_binary, proc_ir_a_Binop, proc_ir_unary_coexp, proc_ir_unary, proc_ir_a_Unop, proc_ir_a_Global, proc_ir_a_If, proc_ir_a_Initial, proc_ir_a_Invocable, proc_ir_a_Link, proc_ir_value, proc_ir_a_Intlit, proc_ir_a_Reallit, proc_ir_a_Stringlit, proc_ir_a_Csetlit, proc_ir_a_ProcDecl, proc_ir_a_ProcBody, proc_ir_a_ProcCode, proc_ir_a_Record, proc_ir_a_Repeat, proc_ir_a_Return, proc_ir_a_Fail, proc_ir_a_Suspend, proc_ir_a_Until, proc_ir_a_While, proc_ir_a_Create, proc_ir_a_Ident, proc_ir_a_Next, proc_ir_a_Break, proc_ir_a_ToBy, proc_ir_a_Mutual, proc_ir_a_Compound, proc_ir_a_Key, proc_ir_a_Arglist, proc_ir_a_ListConstructor, proc_ir, proc_ir_cut, proc_ir_gen, proc_ir_opfn, proc_ir_init, proc_ir_init_loop, proc_ir_label, proc_ir_naming, proc_ir_dump, proc_ir_key, proc_ir_site, proc_ir_join, proc_ir_flag, proc_ir_tmp, proc_ir_tmploc, proc_ir_make_sentinel, proc_ir_max_st, proc_ir_new_inuse, proc_ir_union_inuse, proc_ir_inter_inuse, proc_ir_copy_inuse, proc_ir_coord, proc_ast2ir, proc_ir_synth, proc_ir_outer_scan, proc_bc_transfer_to, proc_bc_conditional_transfer_to, proc_bc_gen_assign_to, proc_bc_gen_ir_Deref, proc_bc_gen_ir_Assign, proc_bc_gen_ir_Tmp_rval, proc_bc_gen_ir_Tmp_assign, proc_bc_gen_ir_TmpLabel_rval, proc_bc_gen_ir_TmpLabel_assign, proc_bc_gen_ir_Label_rval, proc_bc_gen_ir_Field, proc_bc_gen_ir_Move, proc_bc_gen_ir_MoveLabel, proc_bc_gen_ir_ScanSwap, proc_bc_gen_ir_Goto, proc_bc_gen_ir_IndirectGoto, proc_bc_gen_ir_Var_rval, proc_bc_gen_ir_Key_check, proc_bc_gen_ir_Key_register, proc_bc_gen_push_Key, proc_bc_gen_ir_Key, proc_bc_gen_ir_IntLit, proc_bc_gen_ir_RealLit, proc_bc_gen_ir_StrLit, proc_bc_gen_ir_CsetLit, proc_bc_save_tmps, proc_bc_save_tmplabels, proc_bc_gen_ir_Succeed, proc_bc_gen_ir_Fail, proc_bc_emitlineinfo, proc_bc_gen_ir_Unreachable, proc_bc_push_coordinate, proc_bc_gen_ir_ResumeValue, proc_bc_gen_ir_MakeList, proc_bc_gen_ir_OpFunction, proc_ir_CallTail, proc_bc_gen_ir_Call, proc_bc_gen_ir_operator, proc_bc_gen_ir_Create, proc_bc_gen_ir_CoRet, proc_bc_gen_ir_CoFail, proc_bc_gen_ir_EnterInit, proc_bc_gen_rval, proc_bc_gen, proc_bc_emit, proc_bc_invocables, proc_bc_links, proc_bc_records, proc_bc_globals, proc_bc_target_bookkeeping, proc_bc_find_save_restore, proc_bc_alloc_tmps, proc_bc_alloc_tmplabels, proc_bc_function_variables, proc_bc_function, proc_bc_class_constructor, proc_bc_create_vProc_constructor, proc_bc_create_vClosure_constructor, proc_bc_create_refresher, proc_bc_create_vClosure_copy_constructor, proc_bc_register, proc_bc_register0, proc_bc_restore_tmps, proc_bc_restore_tmplabels, proc_bc_create_Resume, proc_bc_create_Call, proc_bc_trampoline, proc_bc_nextval_code, proc_bc_emit_exception, proc_bc_load_variables, proc_bc_load_statics, proc_bc_initialize_tmps, proc_bc_emit_code0, proc_bc_emit_code, proc_bc_emit_param_val, proc_bc_createvars_into_array, proc_bc_createvars, proc_bc_copy_variable, proc_bc_process_flags, proc_bc_File, proc_bc_create_declare, proc_bc_create_unresolved, proc_bc_create_announce_unresolved, proc_bc_create_linked, proc_bc_create_resolve, proc_bc_create_linkinit, proc_bc_create_class_linkinit, proc_symbolic_emit, proc_symbolic_invocables, proc_symbolic_links, proc_symbolic_records, proc_symbolic_globals, proc_symbolic_function, proc_symbolic_table, proc_symbolic_File, proc_dot_emit, proc_dot_dump, proc_dot_text, proc_dot_output, proc_dot_function, proc_dot_File, proc_u_emit, proc_u_coord, proc_u_iloc, proc_u_empty, proc_u_gen_nocall, proc_u_gen_a_NoOp, proc_u_gen_a_ProcCode, proc_u_gen_a_Field, proc_u_gen_a_Case, proc_u_gen_a_Not, proc_u_gen_a_RepAlt, proc_u_gen_a_Call, proc_u_gen_a_Alt0, proc_u_gen_a_Alt, proc_u_gen_a_Limitation, proc_u_gen_a_Scan, proc_u_gen_a_Every, proc_u_gen_a_Sectionop, proc_u_gen_a_Binop, proc_u_gen_a_Unop, proc_u_gen_a_Global, proc_u_gen_a_If, proc_u_gen_a_Initial, proc_u_gen_a_Invocable, proc_u_gen_a_Link, proc_u_gen_a_Intlit, proc_u_gen_a_Reallit, proc_u_gen_a_Stringlit, proc_u_gen_a_Csetlit, proc_u_constkey, proc_u_scan, proc_u_gen_a_Locals, proc_u_gen_a_Statics, proc_u_gen_a_ProcDecl, proc_u_local_declarations, proc_u_constant_declarations, proc_u_gen_a_ProcBody, proc_u_gen_a_Record, proc_u_gen_a_Repeat, proc_u_gen_a_Return, proc_u_gen_a_Fail, proc_u_gen_a_Suspend, proc_u_gen_a_Until, proc_u_gen_a_While, proc_u_gen_a_Create, proc_u_gen_a_Ident, proc_u_keywords, proc_u_gen_a_Next, proc_u_gen_a_Break, proc_u_gen_a_ToBy, proc_u_gen_a_Mutual, proc_u_gen_a_Arglist, proc_u_gen_a_Compound, proc_u_gen_a_ListConstructor, proc_u_gen_a_Key, proc_u_gen, proc_u_gen_File, proc_u_record_declarations, proc_u_link_declarations, proc_u_invocable_declarations, proc_u_global_declarations, proc_u_global_entry, proc_u_octal, proc_optim_optimize, proc_optim_dead_assignment, proc_optim_copy_propagation, proc_optim_def_use, proc_optim_rename, proc_optim_rewrite, proc_optim_goto_elimination, proc_optim_fallthrough, proc_optim_refcount, proc_optim_goto_chain, proc_optim_goto_chain_defer, proc_optim_goto_transitive, proc_optim_refcountX, proc_optim_test_elimination, proc_optim, proc_ir_lower, proc_ir_lower_chunk, proc_bc_keywords, proc_bc_op_methodref, proc_bc_trampoline_op_methodref, proc_bc_init_methodref, proc_bc_initV_methodref, proc_bc_initVI_methodref, proc_bc_Assign_methodref, proc_bc_CallV_methodref, proc_bc_New_vNull_methodref, proc_bc_New_vInteger_methodref, proc_bc_New_vBigInt_methodref, proc_bc_New_vCoexp_methodref, proc_bc_New_vCset_methodref, proc_bc_New_vReal_methodref, proc_bc_New_vSimpleVar_Assign_methodref, proc_bc_New_vSimpleVar_methodref, proc_bc_New_Local_Assign_Unstacked_methodref, proc_bc_New_Local_Assign_methodref, proc_bc_New_Local_methodref, proc_bc_New_vString_methodref, proc_bc_New_vList_methodref, proc_bc_Free_methodref, proc_bc_cofail_methodref, proc_bc_trampoline_cofail_methodref, proc_bc_copy_methodref, proc_bc_coret_methodref, proc_bc_trampoline_coret_methodref, proc_bc_create_methodref, proc_bc_createVars_methodref, proc_bc_declareDebugging_methodref, proc_bc_declareGlobal_methodref, proc_bc_declareInvoke_methodref, proc_bc_declareInvokeAll_methodref, proc_bc_declareProcedure_methodref, proc_bc_declareRecord_methodref, proc_bc_Deref_methodref, proc_bc_DerefLocal_methodref, proc_bc_Return_methodref, proc_bc_Field_methodref, proc_bc_trampoline_Field_methodref, proc_bc_error_methodref, proc_bc_link_methodref, proc_bc_marshal_methodref, proc_bc_propagate_methodref, proc_bc_resolve_methodref, proc_bc_resolveKey_methodref, proc_bc_resolveProc_methodref, proc_bc_Resume_methodref, proc_bc_trampoline_Resume_methodref, proc_bc_undeclared_methodref, proc_bc_announce_undeclared_methodref, proc_bc_CallN_methodref, proc_bc_trampoline_CallN_methodref, proc_bc_initN_methodref, proc_bc_CallN_method, proc_bc_initN_method, proc_bc_PC_fieldref, proc_bc_arguments_fieldref, proc_bc_retval_fieldref, proc_bc_refreshArray_fieldref, proc_bc_refreshPC_fieldref, proc_bc_cur_coexp_fieldref, proc_bc_file_fieldref, proc_bc_line_fieldref, proc_j_writer_j_ClassFile, proc_j_writer_cp_info, proc_j_utf8_repr, proc_j_writer_j_field_info, proc_j_writer_attribute_info, proc_j_writer_j_method_info, proc_j_writer_j_exception_table_info, proc_j_writer_j_line_number_table_info, proc_j_writer_j_local_variable_table_info, proc_j_writer_opcodes, proc_j_writer_j_match_offset_pairs, proc_j_offset_opcodes, proc_j_offset_j_match_offset_pairs, proc_j_cp_Class, proc_j_cp_a_Fieldref, proc_j_cp_Methodref, proc_j_cp_InterfaceMethodref, proc_j_cp_String, proc_j_cp_Integer, proc_j_cp_Float, proc_j_cp_Long, proc_j_cp_Double, proc_j_cp_NameAndType, proc_j_cp_Utf8, proc_j_cp_Unicode, proc_j_offset_attribute_info, proc_j_offset_j_exception_table_info, proc_j_offset_j_line_number_table_info, proc_j_offset_j_local_variable_table_info, proc_j_relocate_exceptions, proc_j_relocate, proc_j_create_fieldref, proc_j_create_field, proc_j_create_methodref, proc_j_create_method, proc_j_create_code, proc_j_writer_align4, proc_j_writer_u1, proc_j_writer_u2, proc_j_writer_u4, proc_j_writer_s1, proc_j_writer_s2, proc_j_writer_s4, proc_j_offset_align4, proc_j_ipush, proc_j_Iload, proc_j_Istore, proc_j_Aload, proc_j_Astore, proc_cat, proc_tee, proc_stdout, proc_devnull, proc_main_ rt.V
 
 func init() {
 	proc_echo = rt.NewProc("echo", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(echo(a[0], a[1])) })
@@ -31809,30 +32411,42 @@ func init() {
 	proc_do_reserveds = rt.NewProc("do_reserveds", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(do_reserveds(a[0])) })
 	proc_do_ops = rt.NewProc("do_ops", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(do_ops()) })
 	proc_predefs = rt.NewProc("predefs", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(predefs()) })
+	proc_predefs_icon = rt.NewProc("predefs_icon", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(predefs_icon()) })
 	proc_preproc = rt.NewProc("preproc", 2, func(a []rt.V) iter.Seq[rt.V] { return preproc(a[0], a[1]) })
 	proc_preprocessor = rt.NewProc("preprocessor", 2, func(a []rt.V) iter.Seq[rt.V] { return preprocessor(a[0], a[1]) })
-	proc_preproc_new = rt.NewProc("preproc_new", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_new(a[0], a[1])) })
-	proc_preproc_done = rt.NewProc("preproc_done", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_done()) })
-	proc_preproc_scan_directive = rt.NewProc("preproc_scan_directive", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_scan_directive()) })
-	proc_preproc_scan_text = rt.NewProc("preproc_scan_text", 1, func(a []rt.V) iter.Seq[rt.V] { return preproc_scan_text(a[0]) })
-	proc_preproc_read = rt.NewProc("preproc_read", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_read()) })
-	proc_preproc_word = rt.NewProc("preproc_word", 0, func([]rt.V) iter.Seq[rt.V] { return preproc_word() })
-	proc_preproc_qword = rt.NewProc("preproc_qword", 0, func([]rt.V) iter.Seq[rt.V] { return preproc_qword() })
-	proc_preproc_scan_define_value = rt.NewProc("preproc_scan_define_value", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_scan_define_value()) })
-	proc_preproc_space = rt.NewProc("preproc_space", 0, func([]rt.V) iter.Seq[rt.V] { return preproc_space() })
-	proc_preproc_opt_space = rt.NewProc("preproc_opt_space", 0, func([]rt.V) iter.Seq[rt.V] { return preproc_opt_space() })
-	proc_preproc_at_end = rt.NewProc("preproc_at_end", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_at_end()) })
-	proc_preproc_error = rt.NewProc("preproc_error", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_error(a[0])) })
-	proc_preproc_get_path_list = rt.NewProc("preproc_get_path_list", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_get_path_list()) })
-	proc_preproc_compute_path_list = rt.NewProc("preproc_compute_path_list", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_compute_path_list()) })
-	proc_preproc_sync_lines = rt.NewProc("preproc_sync_lines", 0, func([]rt.V) iter.Seq[rt.V] { return preproc_sync_lines() })
-	proc_preproc_istring = rt.NewProc("preproc_istring", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_istring(a[0])) })
-	proc_preproc_istring_radix = rt.NewProc("preproc_istring_radix", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_istring_radix(a[0], a[1])) })
+	proc_preproc_punct = rt.NewProc("preproc_punct", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_punct()) })
+	proc_preproc_open = rt.NewProc("preproc_open", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_open(a[0])) })
+	proc_preproc_pushline = rt.NewProc("preproc_pushline", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_pushline()) })
+	proc_preproc_error = rt.NewProc("preproc_error", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_error(a[0], a[1])) })
+	proc_preproc_wskip = rt.NewProc("preproc_wskip", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_wskip()) })
+	proc_preproc_ident = rt.NewProc("preproc_ident", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_ident()) })
+	proc_preproc_fname = rt.NewProc("preproc_fname", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_fname()) })
+	proc_preproc_directive = rt.NewProc("preproc_directive", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_directive(a[0], a[1])) })
+	proc_preproc_define = rt.NewProc("preproc_define", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_define()) })
+	proc_preproc_matchq = rt.NewProc("preproc_matchq", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_matchq(a[0])) })
+	proc_preproc_install = rt.NewProc("preproc_install", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_install(a[0], a[1])) })
+	proc_preproc_undef = rt.NewProc("preproc_undef", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_undef()) })
+	proc_preproc_include = rt.NewProc("preproc_include", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_include()) })
+	proc_preproc_find = rt.NewProc("preproc_find", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_find(a[0])) })
+	proc_preproc_compute_path = rt.NewProc("preproc_compute_path", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_compute_path(a[0])) })
+	proc_preproc_lastslash = rt.NewProc("preproc_lastslash", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_lastslash()) })
+	proc_preproc_setline = rt.NewProc("preproc_setline", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_setline()) })
+	proc_preproc_ifxdef = rt.NewProc("preproc_ifxdef", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_ifxdef(a[0])) })
+	proc_preproc_else = rt.NewProc("preproc_else", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_else()) })
+	proc_preproc_endif = rt.NewProc("preproc_endif", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(preproc_endif()) })
+	proc_preproc_skipcode = rt.NewProc("preproc_skipcode", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_skipcode(a[0], a[1])) })
+	proc_preproc_expand = rt.NewProc("preproc_expand", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(preproc_expand(a[0], a[1])) })
 	proc_yylex = rt.NewProc("yylex", 1, func(a []rt.V) iter.Seq[rt.V] { return yylex(a[0]) })
-	proc_lex_yylex0 = rt.NewProc("lex_yylex0", 1, func(a []rt.V) iter.Seq[rt.V] { return lex_yylex0(a[0]) })
+	proc_lex_skip = rt.NewProc("lex_skip", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(lex_skip()) })
+	proc_lex_line_comment = rt.NewProc("lex_line_comment", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(lex_line_comment()) })
+	proc_lex_nextline = rt.NewProc("lex_nextline", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(lex_nextline()) })
+	proc_lex_column = rt.NewProc("lex_column", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(lex_column(a[0])) })
+	proc_lex_token = rt.NewProc("lex_token", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(lex_token()) })
+	proc_lex_number = rt.NewProc("lex_number", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(lex_number()) })
+	proc_lex_digit = rt.NewProc("lex_digit", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(lex_digit(a[0])) })
 	proc_lex_error = rt.NewProc("lex_error", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(lex_error(a[0])) })
-	proc_lex_nextline = rt.NewProc("lex_nextline", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(lex_nextline(a[0])) })
-	proc_lex_quoted = rt.NewProc("lex_quoted", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(lex_quoted(a[0], a[1])) })
+	proc_lex_getc = rt.NewProc("lex_getc", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(lex_getc()) })
+	proc_lex_quoted = rt.NewProc("lex_quoted", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(lex_quoted(a[0])) })
 	proc_front_error = rt.NewProc("front_error", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(front_error(a[0])) })
 	proc_ast_format_version = rt.NewProc("ast_format_version", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(ast_format_version()) })
 	proc_ast_format_revision = rt.NewProc("ast_format_revision", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(ast_format_revision()) })
@@ -31870,6 +32484,7 @@ func init() {
 	proc_json_syntax = rt.NewProc("json_syntax", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(json_syntax(a[0])) })
 	proc_json_error = rt.NewProc("json_error", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(json_error(a[0])) })
 	proc_parse = rt.NewProc("parse", 1, func(a []rt.V) iter.Seq[rt.V] { return parse(a[0]) })
+	proc_parse_empty = rt.NewProc("parse_empty", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(parse_empty(a[0])) })
 	proc_parse_number = rt.NewProc("parse_number", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(parse_number(a[0])) })
 	proc_parse_do_case = rt.NewProc("parse_do_case", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(parse_do_case()) })
 	proc_parse_cclause = rt.NewProc("parse_cclause", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(parse_cclause()) })
@@ -32118,8 +32733,10 @@ func init() {
 	})
 	proc_dot_File = rt.NewProc("dot_File", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(dot_File(a[0], a[1])) })
 	proc_u_emit = rt.NewProc("u_emit", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_emit(a[0])) })
-	proc_u_reset_coord = rt.NewProc("u_reset_coord", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(u_reset_coord()) })
 	proc_u_coord = rt.NewProc("u_coord", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_coord(a[0], a[1])) })
+	proc_u_iloc = rt.NewProc("u_iloc", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_iloc(a[0])) })
+	proc_u_empty = rt.NewProc("u_empty", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_empty(a[0])) })
+	proc_u_gen_nocall = rt.NewProc("u_gen_nocall", 3, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_nocall(a[0], a[1], a[2])) })
 	proc_u_gen_a_NoOp = rt.NewProc("u_gen_a_NoOp", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_NoOp(a[0], a[1])) })
 	proc_u_gen_a_ProcCode = rt.NewProc("u_gen_a_ProcCode", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_ProcCode(a[0], a[1])) })
 	proc_u_gen_a_Field = rt.NewProc("u_gen_a_Field", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Field(a[0], a[1])) })
@@ -32144,10 +32761,12 @@ func init() {
 	proc_u_gen_a_Reallit = rt.NewProc("u_gen_a_Reallit", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Reallit(a[0], a[1])) })
 	proc_u_gen_a_Stringlit = rt.NewProc("u_gen_a_Stringlit", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Stringlit(a[0], a[1])) })
 	proc_u_gen_a_Csetlit = rt.NewProc("u_gen_a_Csetlit", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Csetlit(a[0], a[1])) })
+	proc_u_constkey = rt.NewProc("u_constkey", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_constkey(a[0])) })
+	proc_u_scan = rt.NewProc("u_scan", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_scan(a[0])) })
 	proc_u_gen_a_Locals = rt.NewProc("u_gen_a_Locals", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Locals(a[0], a[1])) })
 	proc_u_gen_a_Statics = rt.NewProc("u_gen_a_Statics", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Statics(a[0], a[1])) })
 	proc_u_gen_a_ProcDecl = rt.NewProc("u_gen_a_ProcDecl", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_ProcDecl(a[0], a[1])) })
-	proc_u_local_declarations = rt.NewProc("u_local_declarations", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_local_declarations(a[0], a[1])) })
+	proc_u_local_declarations = rt.NewProc("u_local_declarations", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_local_declarations(a[0])) })
 	proc_u_constant_declarations = rt.NewProc("u_constant_declarations", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(u_constant_declarations()) })
 	proc_u_gen_a_ProcBody = rt.NewProc("u_gen_a_ProcBody", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_ProcBody(a[0], a[1])) })
 	proc_u_gen_a_Record = rt.NewProc("u_gen_a_Record", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Record(a[0], a[1])) })
@@ -32157,13 +32776,13 @@ func init() {
 	proc_u_gen_a_Suspend = rt.NewProc("u_gen_a_Suspend", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Suspend(a[0], a[1])) })
 	proc_u_gen_a_Until = rt.NewProc("u_gen_a_Until", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Until(a[0], a[1])) })
 	proc_u_gen_a_While = rt.NewProc("u_gen_a_While", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_While(a[0], a[1])) })
-	proc_u_gen_a_Create = rt.NewProc("u_gen_a_Create", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Create(a[0], a[1])) })
+	proc_u_gen_a_Create = rt.NewProc("u_gen_a_Create", 3, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Create(a[0], a[1], a[2])) })
 	proc_u_gen_a_Ident = rt.NewProc("u_gen_a_Ident", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Ident(a[0], a[1])) })
+	proc_u_keywords = rt.NewProc("u_keywords", 0, func([]rt.V) iter.Seq[rt.V] { return rt.Result(u_keywords()) })
 	proc_u_gen_a_Next = rt.NewProc("u_gen_a_Next", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Next(a[0], a[1])) })
 	proc_u_gen_a_Break = rt.NewProc("u_gen_a_Break", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Break(a[0], a[1])) })
 	proc_u_gen_a_ToBy = rt.NewProc("u_gen_a_ToBy", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_ToBy(a[0], a[1])) })
 	proc_u_gen_a_Mutual = rt.NewProc("u_gen_a_Mutual", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Mutual(a[0], a[1])) })
-	proc_u_gen_a_CoexpList = rt.NewProc("u_gen_a_CoexpList", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_CoexpList(a[0], a[1])) })
 	proc_u_gen_a_Arglist = rt.NewProc("u_gen_a_Arglist", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Arglist(a[0], a[1])) })
 	proc_u_gen_a_Compound = rt.NewProc("u_gen_a_Compound", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_Compound(a[0], a[1])) })
 	proc_u_gen_a_ListConstructor = rt.NewProc("u_gen_a_ListConstructor", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_gen_a_ListConstructor(a[0], a[1])) })
@@ -32174,6 +32793,7 @@ func init() {
 	proc_u_link_declarations = rt.NewProc("u_link_declarations", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_link_declarations(a[0])) })
 	proc_u_invocable_declarations = rt.NewProc("u_invocable_declarations", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_invocable_declarations(a[0])) })
 	proc_u_global_declarations = rt.NewProc("u_global_declarations", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_global_declarations(a[0])) })
+	proc_u_global_entry = rt.NewProc("u_global_entry", 3, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_global_entry(a[0], a[1], a[2])) })
 	proc_u_octal = rt.NewProc("u_octal", 1, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(u_octal(a[0])) })
 	proc_optim_optimize = rt.NewProc("optim_optimize", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(optim_optimize(a[0], a[1])) })
 	proc_optim_dead_assignment = rt.NewProc("optim_dead_assignment", 2, func(a []rt.V) iter.Seq[rt.V] { return rt.Result(optim_dead_assignment(a[0], a[1])) })

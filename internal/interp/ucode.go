@@ -195,13 +195,19 @@ func read(name string, u1, u2 []byte) (*unit, error) {
 	u := &unit{name: name}
 	bad := func(line string) error { return fmt.Errorf("%s: ucode not understood: %q", name, line) }
 
+	// Ucode names the file ("filen") only where it changes, which is in
+	// the first procedure of a file and after "#line".  The machine
+	// learns the file as it carries out the code, so each procedure that
+	// does not begin by naming the file is made to.
 	var p *uproc
+	file, named := "", false
 	for _, line := range strings.Split(string(u1), "\n") {
 		switch {
 		case line == "":
 		case strings.HasPrefix(line, "proc "):
 			p = &uproc{name: line[len("proc "):]}
 			u.procs = append(u.procs, p)
+			named = false
 		case strings.HasPrefix(line, "lab "):
 			p.code = append(p.code, uline{"lab", line[len("lab "):]})
 		case line[0] == '\t' && p != nil:
@@ -220,7 +226,14 @@ func read(name string, u1, u2 []byte) (*unit, error) {
 					return nil, bad(line)
 				}
 				p.consts = append(p.consts, v)
-			case "declend", "end":
+			case "declend":
+				if !named {
+					p.code = append(p.code, uline{"filen", file})
+				}
+			case "end":
+			case "filen":
+				file, named = arg, true
+				p.code = append(p.code, uline{op, arg})
 			default:
 				p.code = append(p.code, uline{op, arg})
 			}
