@@ -67,15 +67,24 @@ func Run(main func()) {
 			f()
 		}
 		if r := recover(); r != nil {
-			e, ok := r.(*Error)
-			if !ok {
-				panic(r)
-			}
-			fmt.Fprintf(os.Stderr, "\n%s\n", e)
-			os.Exit(2)
+			die(r)
 		}
 	}()
 	main()
+}
+
+// die ends the program for the run-time error r, which a panic gave.
+func die(r any) {
+	e, ok := r.(*Error)
+	if !ok {
+		panic(r)
+	}
+	flushAll()
+	for _, f := range atExit {
+		f()
+	}
+	fmt.Fprintf(os.Stderr, "\n%s\n", e)
+	os.Exit(2)
 }
 
 // Image returns what Icon's image(v) does.

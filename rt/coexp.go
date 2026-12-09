@@ -5,25 +5,40 @@ import (
 	"iter"
 )
 
-// A Coexp is a co-expression: an expression whose results are asked for
-// one at a time, with @.
+// A Coexp is a co-expression: an expression that is evaluated apart from
+// the rest of the program, which it trades control with by @.
 //
-// It is a Go iterator that is pulled.  The expression has its own
-// copies of the local variables it uses, with the values they had when
-// the co-expression was created; saved has those values, for ^c.
+// Each is a goroutine, of which only one runs: the curCo one hands
+// control to another and waits to be handed it back.  The expression has
+// its own copies of the local variables it uses, with the values they had
+// when the co-expression was created; saved has those values, for ^c.
 //
-// What is not there: a co-expression cannot activate the one that
-// activated it (&source, &main), and it shares &subject and &pos with
-// the rest of the program.
+// It shares &subject and &pos with the rest of the program.
 type Coexp struct {
-	serial int
-	saved  []V
-	make   func(locals []V) iter.Seq[V]
-	next   func() (V, bool)
-	count  int // the results it has produced
+	serial    int
+	saved     []V
+	make      func(locals []V) iter.Seq[V]
+	count     int           // the results it has produced
+	wake      chan struct{} // it waits here for control
+	started   bool
+	done      bool   // it has no more results
+	activator *Coexp // the last to activate it: &source
+	in        V      // what it is handed with control,
+	inOK      bool   // or false if an activation of its failed
 }
 
+// MainCo is &main, the co-expression that is the program.
+var MainCo = &Coexp{serial: 1, count: 1, started: true, wake: make(chan struct{})}
+
+var curCo = MainCo
+
+func init() { MainCo.activator = MainCo }
+
 var ncoexps = 1 // &main is the first
+
+// Current is &current, and Source is &source.
+func Current() V { return curCo }
+func Source() V  { return curCo.activator }
 
 // Create is "create e".  make returns the results of e, given the values
 // of the local variables.
@@ -40,26 +55,65 @@ func toCoexp(c V) *Coexp {
 	return x
 }
 
-// Activate is "@c": the next result of c.
-func Activate(c V) (V, bool) {
-	x := toCoexp(c)
-	if x.next == nil {
-		x.next, _ = iter.Pull(x.make(append([]V(nil), x.saved...)))
+// hand gives control to t, with the value v or the failure of an
+// activation.  It does not wait to get control back.  &level stays as it
+// is, as in Icon 9: it counts the calls under way in all co-expressions.
+func (c *Coexp) hand(t *Coexp, v V, ok bool) {
+	t.in, t.inOK = v, ok
+	curCo = t
+	if t.started {
+		t.wake <- struct{}{}
+		return
 	}
-	v, ok := x.next()
-	if ok {
-		x.count++
-	}
-	return Deref(v), ok
+	t.started = true
+	t.wake = make(chan struct{})
+	go t.run()
 }
 
-// Transmit is "v @ c".  The value is not passed on: a co-expression here
-// only produces results.
-func Transmit(v, c V) (V, bool) { return Activate(c) }
+// run evaluates the expression.  Each result goes to the co-expression
+// that last activated this one, and so does the failure that follows the
+// last result.
+func (c *Coexp) run() {
+	defer func() {
+		if r := recover(); r != nil {
+			die(r)
+		}
+	}()
+	for v := range c.make(append([]V(nil), c.saved...)) {
+		c.count++
+		c.hand(c.activator, Deref(v), true)
+		<-c.wake // what it is handed now is dropped: it goes on for its next result
+	}
+	c.done = true
+	c.hand(c.activator, nil, false)
+}
+
+// Activate is "@c": control goes to c, and the result is what comes back,
+// which is the next result of c if c does not itself use @.
+func Activate(c V) (V, bool) { return Transmit(nil, c) }
+
+// Transmit is "v @ c".  If c waits in an activation of its own, v is the
+// result of that; otherwise v is dropped.
+func Transmit(v, c V) (V, bool) {
+	t, self := toCoexp(c), curCo
+	if t == self {
+		return Deref(v), true
+	}
+	t.activator = self
+	if t.done {
+		return nil, false
+	}
+	self.hand(t, Deref(v), true)
+	<-self.wake
+	return self.in, self.inOK
+}
 
 // Refresh is "^c": a co-expression as c was when it was created.
 func Refresh(c V) V {
 	x := toCoexp(c)
+	if x == MainCo {
+		fail(215, "attempt to refresh &main", nil)
+	}
 	return Create(x.saved, x.make)
 }
 

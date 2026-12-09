@@ -32,10 +32,10 @@ An early slice, to try the design on real output.  It translates:
 - `if`, `case`, `while`, `until`, `repeat`, `every`, `break` with or
   without an operand, `next`, `|e`, `e \ n`
 - parameter lists that end in `name[]`
-- co-expressions that produce results (`create e`, `@c`, `^c`, `*c`,
-  `p{e1, e2}`), as
-  pulled Go iterators; a co-expression cannot activate its activator,
-  and it shares `&subject` and `&pos` with the rest of the program
+- co-expressions (`create e`, `@c`, `v @ c`, `^c`, `*c`, `p{e1, e2}`,
+  `&current`, `&source`, `&main`), each a goroutine, of which one runs
+  at a time; a co-expression shares `&subject` and `&pos` with the rest
+  of the program
 - files: `open`, `close`, `read`, `reads`, `write` and `writes` to a
   file, `seek`, `where`, `flush`, `remove`, `rename`, `!f`, `&input`,
   `&output`, `&errout`, pipes; also `exit`, `getenv`, `system`
@@ -59,8 +59,7 @@ Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest thing missing is error
 conversion (`&error`); others are tracing (`&trace` can be assigned,
 but does nothing), `display`, `variable`,
-`link`, the traceback of a run-time error, and a co-expression that
-activates its activator.
+`link`, and the traceback of a run-time error.
 
 Of the 60 programs of Jcon's test suite that need no linking or
 graphics, 58 translate.  57 of them give the expected output, and

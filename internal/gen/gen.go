@@ -311,7 +311,7 @@ func init() {
 // keyword as a variable.
 var keywords = map[string]string{
 	"null": "nil", "subject": "rt.Subject", "pos": "rt.Pos", "random": "rt.Random",
-	"trace":  "rt.Trace",
+	"trace": "rt.Trace", "current": "rt.Current()", "source": "rt.Source()", "main": "rt.MainCo",
 	"digits": "rt.Digits", "lcase": "rt.Lcase", "ucase": "rt.Ucase",
 	"letters": "rt.Letters", "ascii": "rt.Ascii", "cset": "rt.AllChars",
 	"e": "rt.E", "pi": "rt.Pi", "phi": "rt.Phi", "level": "rt.Level",

@@ -1,0 +1,79 @@
+#  co-expressions that trade control: transmission, &source, &current, &main
+
+global A, B
+procedure ping(n)
+   local v
+   v := "start"
+   every 1 to n do {
+      write("ping got ", image(v))
+      v := "ping" @ B
+      }
+   write("ping done ", image(v))
+   return "pingret"
+end
+procedure pong()
+   local v
+   v := "s2"
+   repeat {
+      write("pong got ", image(v), " source=", image(&source), " current=", image(&current))
+      if v == "pingret" then v := "to-main" @ &main
+      else v := "pong" @ &source
+      }
+end
+procedure gen()
+   local x
+   x := @&source
+   write("gen first got ", image(x))
+   x := (x || "!") @ &source
+   write("gen then got ", image(x))
+   suspend 1 to 2
+end
+procedure main()
+   local c, d, r
+   write(image(&main), " ", image(&current), " ", image(&source))
+   A := create ping(3)
+   B := create pong()
+   write("main: ", image("first" @ A))
+   write("main: ", image(@A) | "A failed")
+   write(image(A), " ", image(B), " ", *A, " ", *B)
+   c := create gen()
+   write("m1 ", image("ignored" @ c))
+   write("m2 ", image("hello" @ c))
+   write("m3 ", image("x" @ c))
+   write("m4 ", image("y" @ c))
+   write("m5 ", image("z" @ c) | "failed")
+   write("m6 ", image(@c) | "failed again", " ", *c)
+   d := create |("in " || (@&source | "none"))
+   write(image(@d)); write(image("t" @ d)); write(image("u" @ d))
+   r := create (write("level ", &level), 5)
+   lev(r)
+   c := create (1 | 2 | 3)
+   d := ^c
+   write(@c, @c, @d, " ", image(c), image(d), image(^c))
+   write(type(&main), " ", *&main)
+   every write("ev ", |@c)
+   c := create @&main
+   write("to main: ", image(@c))
+   write("again: ", image("back" @ c) | "c failed")
+   levels()
+end
+procedure lev(r)
+   write("lev ", &level, " ", @r, " ", &level)
+end
+procedure deep(c)
+   write("deep ", &level, " ", @c, " ", &level)
+end
+procedure inner()
+   suspend &level
+   suspend &level
+end
+procedure levels()
+   local r, c
+   r := create (&level | &level | inner() | &level)
+   write("main ", &level, " ", @r, " ", &level)
+   deep(r)
+   write("main ", &level)
+   deep(r)
+   write("main ", &level, " ", @r, " ", &level)
+   write("main ", &level, " ", @r, " ", &level)
+end

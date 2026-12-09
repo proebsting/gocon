@@ -1,0 +1,36 @@
+co-expression_1(1) co-expression_1(1) co-expression_1(1)
+ping got "start"
+pong got "s2" source=co-expression_2(0) current=co-expression_3(0)
+ping got "pong"
+pong got "ping" source=co-expression_2(0) current=co-expression_3(0)
+ping got "pong"
+pong got "ping" source=co-expression_2(0) current=co-expression_3(0)
+ping done "pong"
+pong got "pingret" source=co-expression_2(1) current=co-expression_3(0)
+main: "to-main"
+main: A failed
+co-expression_2(1) co-expression_3(0) 1 0
+m1 &null
+gen first got "hello"
+m2 "hello!"
+gen then got "x"
+m3 1
+m4 2
+m5 failed
+m6 failed again 2
+&null
+"in t"
+"in none"
+level 3
+lev 3 5 3
+121 co-expression_7(2)co-expression_8(1)co-expression_9(0)
+co-expression 1
+ev 3
+to main: &null
+again: "back"
+main 3 3 3
+deep 4 4 4
+main 3
+deep 4 5 4
+main 3 4 3
+main 3 3 3
