@@ -27,6 +27,9 @@ random sequence.
 - `loadfunc` (a call is run-time error 216) and `callout`
 - `name` called by way of a procedure value has no variable to name
 
+The interpreter, `goconx`, has the three that concern tracing, the
+traceback and `name`: see below.
+
 ### Where it differs from Icon 9
 
 - The members of a table or set come in the order in which they were
@@ -61,6 +64,23 @@ The README has the full lists.
   They have not been run.
 - Jcon's translator, 13,000 lines of Icon, writes the same syntax tree
   of its own source as gocon translates it as it does under Icon 9.
+
+### The interpreter
+
+`goconx file.icn` runs a program with no Go written or compiled.  It is
+Icon's interpreter over again: Jcon's translator writes the program as
+ucode, and a machine in Go (`internal/interp`, 1,800 lines) carries
+that out, with the run-time system that the translated programs have.
+It is apart from the translator, which does not need it.
+
+It traces (`&trace`), and the message of a run-time error has the file,
+the line and the traceback, as under Icon 9.
+
+It passes gocon's 21 tests, the same 59 of Jcon's 60, and 84 of the 89
+of Icon's suite; it reads and links the same 273 programs of the Icon
+program library; and Jcon's translator, run by it on its own source,
+writes the same syntax tree as under Icon 9.  It takes from 0.8 to 4.6
+times the CPU time of Icon 9's interpreter on Jcon's benchmarks.
 
 ### Speed
 

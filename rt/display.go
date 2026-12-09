@@ -16,6 +16,7 @@ type Frame struct {
 	proc  string
 	names []string
 	vars  []*V
+	from  FrameVars // has the names and the variables, if not nil
 }
 
 // frames has the calls under way in the current co-expression, the
@@ -25,7 +26,7 @@ var frames []*Frame
 // Enter begins a call of the procedure proc, whose variables have the
 // given names, which a space separates.
 func Enter(proc, names string, vars ...*V) *Frame {
-	f := &Frame{proc, strings.Fields(names), vars}
+	f := &Frame{proc: proc, names: strings.Fields(names), vars: vars}
 	frames = append(frames, f)
 	return f
 }
@@ -76,6 +77,7 @@ func Variable(s V) (V, bool) {
 	name := toStr(s)
 	if len(frames) > 0 {
 		f := frames[len(frames)-1]
+		f.fill()
 		for i, n := range f.names {
 			if n == name {
 				return Named(f.vars[i], name), true
@@ -123,6 +125,7 @@ func Display(i, f V) V {
 	b.WriteString(curCo.image() + "\n\n")
 	for k := len(frames) - 1; k >= len(frames)-n; k-- {
 		fr := frames[k]
+		fr.fill()
 		fmt.Fprintf(&b, "%s local identifiers:\n", fr.proc)
 		for j, name := range fr.names {
 			fmt.Fprintf(&b, "   %s = %s\n", name, report(*fr.vars[j]))

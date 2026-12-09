@@ -1,5 +1,7 @@
 package rt
 
+import "unsafe"
+
 // A Var is an Icon variable as a value: something that can be assigned
 // to.  The compiler makes one only where the program's text does not say
 // which variable is meant, as in "every !l := 0" or "return t[k]"; a
@@ -15,6 +17,9 @@ type Var interface {
 // Deref returns the value of v if it is a variable, and otherwise v.
 func Deref(v V) V {
 	if v.k == kVar {
+		if v.n != isVar {
+			return *(*V)(v.p)
+		}
 		return v.variable().Get()
 	}
 	return v
@@ -22,7 +27,13 @@ func Deref(v V) V {
 
 // Assign assigns the value v to the variable target, and reports whether
 // that succeeded.
-func Assign(target, v V) bool { return toVar(target).Set(v) }
+func Assign(target, v V) bool {
+	if target.k == kVar && target.n != isVar {
+		*(*V)(target.p) = v
+		return true
+	}
+	return toVar(target).Set(v)
+}
 
 func toVar(v V) Var {
 	if v.k != kVar {
@@ -37,7 +48,7 @@ func toVar(v V) Var {
 type ref struct{ p *V }
 
 // Ref returns the named variable *p as a value.
-func Ref(p *V) V { return varV(ref{p}) }
+func Ref(p *V) V { return V{p: unsafe.Pointer(p), n: isRef, k: kVar} }
 
 func (r ref) Get() V       { return *r.p }
 func (r ref) Set(v V) bool { *r.p = v; return true }

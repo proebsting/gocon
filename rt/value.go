@@ -62,7 +62,15 @@ func (v V) rec() *Record  { return (*Record)(v.p) }
 func (v V) proc() *Proc   { return (*Proc)(v.p) }
 func (v V) coexp() *Coexp { return (*coHandle)(v.p).c }
 func (v V) file() *File   { return (*File)(v.p) }
-func (v V) variable() Var { return *(*Var)(v.p) }
+func (v V) variable() Var {
+	switch v.n {
+	case isRef:
+		return ref{(*V)(v.p)}
+	case isLocal:
+		return local{ref{(*V)(v.p)}}
+	}
+	return *(*Var)(v.p)
+}
 
 func bigV(b Big) V      { return V{p: unsafe.Pointer(&b), k: kBig} }
 func csetV(c Cset) V    { return V{p: unsafe.Pointer(&c), k: kCset} }

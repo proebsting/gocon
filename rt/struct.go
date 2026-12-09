@@ -292,13 +292,13 @@ func IndexOf(x, i V) (V, bool) {
 			return varV(field{r, k}), true
 		}
 		return Null, false
-	case kStr, kInt, kReal, kBig:
+	case kStr, kInt, kReal, kBig, kCset:
 		s := toStr(x)
 		k, ok := element(i, len(s))
 		if !ok {
 			return Null, false
 		}
-		if isVar {
+		if isVar && x.k == kStr { // (part of a variable only if that has a string)
 			return substrV(base, k, k+1), true
 		}
 		return Str(s[k : k+1]), true
@@ -357,7 +357,7 @@ func sectionOf(x V, sp spanner) (V, bool) {
 		return section(x, sp)
 	}
 	base := x.variable()
-	if base.Get().k == kList {
+	if base.Get().k != kStr { // (part of a variable only if that has a string)
 		return section(base.Get(), sp)
 	}
 	s := strOr(base.Get(), 110, "string or list expected")

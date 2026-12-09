@@ -19,6 +19,7 @@ type Proc struct {
 	kind  string // "procedure", "function" or "record constructor"
 	arity int    // the number of parameters; -n if the n'th takes all the rest
 	call  func(args []V) iter.Seq[V]
+	impl  any // what an interpreter has for it: see NewProcOf
 }
 
 // procs has the procedures of the program that proc(s) and a call of a
@@ -28,7 +29,7 @@ var procs = map[string]*Proc{}
 // NewProc makes the value of a procedure of the program.  call is given
 // as many arguments as the procedure has parameters.
 func NewProc(name string, arity int, call func(args []V) iter.Seq[V]) V {
-	p := &Proc{name, "procedure", arity, call}
+	p := &Proc{name: name, kind: "procedure", arity: arity, call: call}
 	procs[name] = p
 	return procV(p)
 }
@@ -70,7 +71,7 @@ func one(v V) iter.Seq[V] { return Result(v, true) }
 // Constructor is the record constructor of t as a value.
 func Constructor(t *RecordType) V {
 	if t.proc == nil {
-		t.proc = &Proc{t.Name, "record constructor", len(t.Fields), func(a []V) iter.Seq[V] {
+		t.proc = &Proc{name: t.Name, kind: "record constructor", arity: len(t.Fields), call: func(a []V) iter.Seq[V] {
 			return one(NewRecord(t, a...))
 		}}
 	}
@@ -210,7 +211,7 @@ type opKey struct {
 var operators = map[opKey]*Proc{}
 
 func function(name string, arity int, call func(a []V) iter.Seq[V]) {
-	funcs[name] = &Proc{name, "function", arity, call}
+	funcs[name] = &Proc{name: name, kind: "function", arity: arity, call: call}
 }
 
 // atLeast makes a at least n long.
@@ -350,7 +351,7 @@ func init() {
 	function("rtod", 1, v1(Rtod))
 
 	op := func(name string, n int, call func(a []V) iter.Seq[V]) {
-		operators[opKey{name, n}] = &Proc{name, "function", n, call}
+		operators[opKey{name, n}] = &Proc{name: name, kind: "function", arity: n, call: call}
 	}
 	op("+", 2, v2(Add))
 	op("-", 2, v2(Sub))

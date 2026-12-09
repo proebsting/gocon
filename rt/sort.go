@@ -137,8 +137,8 @@ func swapParts(x, y Var) bool {
 	if !ok1 || !ok2 || s.i < t.j && t.i < s.j {
 		return false
 	}
-	p, ok1 := s.base.(ref)
-	q, ok2 := t.base.(ref)
+	p, ok1 := refOf(s.base)
+	q, ok2 := refOf(t.base)
 	if !ok1 || !ok2 || p.p != q.p || p.p.k != kStr || s.j > p.p.n || t.j > p.p.n {
 		return false
 	}

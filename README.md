@@ -58,6 +58,9 @@ implementation of Icon for the Java virtual machine.  That front end,
 `jtran`, is itself an Icon program, and gocon carries it as gocon
 translates it to Go (`internal/jtran`).  So gocon needs nothing but Go.
 
+There is also an interpreter, `goconx`, which runs an Icon program at
+once, on the same run-time system: see "The interpreter, goconx".
+
 ## Requirements
 
 - Go 1.24 or later, to build gocon and the programs it translates.
@@ -141,7 +144,8 @@ All of Icon 9 but what the next section lists:
 Not there:
 
 - graphics
-- tracing: `&trace` can be assigned, but nothing is traced
+- tracing: `&trace` can be assigned, but nothing is traced (the
+  interpreter traces: see below)
 - the traceback, and the file and line, in the message of a run-time
   error that ends a program
 - `loadfunc` and `callout`: a program that mentions `loadfunc` is
@@ -382,11 +386,102 @@ What is known of the cost:
 - Icon 9 has nothing to compare this with, so its tests would be tests
   of Go and not programs with expected output
 
+## The interpreter, goconx
+
+Beside the translator there is an interpreter, which is apart from it:
+gocon does not need it, and it changes nothing of the Go that gocon
+writes.
+
+```sh
+go build -o goconx ./cmd/goconx
+./goconx test/hello.icn
+```
+
+    goconx [-c] file.icn [argument ...]
+
+It runs the program at once, with no Go written or compiled.  With `-c`
+it only reads and links the program.  `link` finds files as it does for
+gocon.
+
+It is Icon's own interpreter over again, in 1,800 lines of Go.  Jcon's
+translator can write a program as ucode, the code of Icon's virtual
+machine, as `icont -c` does; goconx has it do that, links the ucode,
+and carries it out.  The values, operators, functions and
+co-expressions are those of `rt`, so a program does under goconx what
+its translation does, but for what follows.
+
+It has what the translated programs lack, since ucode says where each
+operation is in the source:
+
+- tracing: `&trace` writes the lines Icon 9 writes for the calls,
+  returns, suspensions, resumptions and failures of procedures, and for
+  the activations of co-expressions
+- the file, the line and the traceback in the message of a run-time
+  error:
+
+      Run-time error 102
+      File e.icn; Line 10
+      numeric expected
+      offending value: &null
+      Traceback:
+      main()
+      p(list_1 = [1,2],"abc") from line 4 in e.icn
+      q(2,list_1 = [1,2]) from line 7 in e.icn
+      {1 + &null} from line 10 in e.icn
+
+- `name` called by way of a procedure value
+
+The machine is in `internal/interp`, whose first comment describes it.
+It has Icon's three kinds of frame, for a call, for a bounded
+expression and for a generator, but it needs none of the recursion and
+the copying of C stacks that Icon's interpreter has: a procedure that
+suspends stays where it is, under a generator frame, and a function of
+`rt` that generates, which is a sequence of Go, is resumed by way of
+`iter.Pull`.  A co-expression is a machine of its own in the goroutine
+that `rt` gives it.
+
+It is tested as gocon is:
+
+- `go test ./...` also runs the programs of `test` under goconx; all
+  21 give what Icon 9 gives.
+- Of the 60 programs of Jcon's suite, the same 59 give the expected
+  output.
+- Of the 89 programs of Icon's suite, 84 give the expected output
+  (`test/suite -x dir`): the four that trace do, and `ilib` now differs
+  only in the order of a set.
+- The same 273 programs of the Icon program library are read and
+  linked (`test/library -x dir`); they have not been run.
+- Jcon's translator, run by goconx on its own source, writes the same
+  syntax tree as it does under Icon 9.
+
+It is slower than Icon 9's interpreter, which is written in C, and much
+slower than the Go that gocon writes.  CPU seconds for the benchmarks
+of the table under Speed, as made larger there, but one run of each:
+
+| Program | icont | goconx | goconx / icont |
+|---------|------:|-------:|---------------:|
+| concord | 0.32 | 1.48 | 4.6 |
+| deal | 1.14 | 2.68 | 2.4 |
+| ipxref | 5.02 | 4.05 | 0.8 |
+| queens | 0.95 | 1.85 | 1.9 |
+| rsg | 0.97 | 2.37 | 2.4 |
+| tgrlink | 0.13 | 0.22 | 1.7 |
+| geddump | 0.11 | 0.27 | 2.5 |
+
+Jcon's translator takes 3.9 seconds on its own source under goconx, and
+0.7 as gocon translates it.
+
+The run-time system has a few things for it, in `rt/interp.go`.  The
+one that the translated programs also have is that a named variable as
+a value (`rt.Ref`) is no longer allocated.
+
 ## Layout
 
 | Directory | What it holds |
 |-----------|---------------|
 | `cmd/gocon` | the command |
+| `cmd/goconx` | the interpreter's command |
+| `internal/interp` | the interpreter: it reads ucode, links it and carries it out |
 | `internal/front` | gets the syntax tree of a program, and of what it links |
 | `internal/jtran` | Jcon's translator, as gocon translates it (generated; Jcon's licence is beside it) |
 | `internal/ast` | reads the tree |

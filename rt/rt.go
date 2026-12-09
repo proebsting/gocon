@@ -35,14 +35,20 @@ type Error struct {
 	Msg    string
 	Val    V
 	HasVal bool
+	Where  string // "File f; Line n", if the program knows where it is
+	Trace  string // the calls under way, if it knows that
 }
 
 func (e *Error) Error() string {
-	s := fmt.Sprintf("Run-time error %d\n%s", e.Num, e.Msg)
+	s := fmt.Sprintf("Run-time error %d\n", e.Num)
+	if e.Where != "" {
+		s += e.Where + "\n"
+	}
+	s += e.Msg
 	if e.HasVal {
 		s += "\noffending value: " + report(e.Val)
 	}
-	return s
+	return s + e.Trace
 }
 
 func fail(num int, msg string, v V) {
