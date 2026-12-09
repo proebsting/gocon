@@ -264,14 +264,18 @@ to `s[i]`, which makes a new string each time.
 | `test` | Icon programs and the output Icon 9 gives for them |
 | `bench` | the benchmarks |
 | `expt` | experiments that the design rests on |
-| `notes` | what was learned from Jcon, and what its front end offers |
 
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the
 sources in `../jcon/tran`.
 
+## Licence
+
+Gocon is under the MIT licence (`LICENSE`).  `internal/jtran` is Jcon's
+translator in another form, and is under Jcon's licence
+(`internal/jtran/COPYRIGHT`).
+
 ## Credits
 
 Icon is the work of Ralph Griswold and many others at the University of
-Arizona.  Jcon is by Todd Proebsting and Gregg Townsend; its translator
-is here in translated form, under its own licence
-(`internal/jtran/COPYRIGHT`).
+Arizona.  Jcon is by Gregg Townsend and Todd Proebsting; its translator
+is here in translated form.
