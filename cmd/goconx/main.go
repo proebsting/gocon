@@ -2,7 +2,8 @@
 //
 //	goconx [-c] file.icn [argument ...]
 //
-// With -c the program is only read and linked, as a check of it.
+// With -c the program is only read and linked, as a check of it.  A
+// file name.u1 is ucode already, and is run with the name.u2 beside it.
 //
 // Jcon's translator, of which gocon has its own copy, writes the program
 // as ucode, the code of Icon's virtual machine, and a machine in Go

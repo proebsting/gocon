@@ -65,7 +65,7 @@ var constKeywords = map[string]rt.V{
 
 // Load reads the program whose main file is at path.
 func Load(path string) (*Program, error) {
-	rt.SetProgname(rt.Str(strings.TrimSuffix(path, ".icn")))
+	rt.SetProgname(rt.Str(strings.TrimSuffix(strings.TrimSuffix(path, ".icn"), ".u1")))
 	files, err := front.Ucode(path)
 	if err != nil {
 		return nil, err

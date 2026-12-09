@@ -108,6 +108,7 @@ says what and where:
 |----------------------|--------------|
 | `IPATH`, `LPATH` | where `link` looks for files |
 | `JCONT` | a `jcont` command of Jcon to run for the syntax tree, in place of gocon's own copy of the translator |
+| `JTRAN` | a command to run as the translator in place of gocon's own copy, as `/dir/goconx /dir/jtran.u1` (see `internal/jtran/regen`) |
 | `GOCON_CPUPROFILE` | for a translated program: a file to write a CPU profile to (`go tool pprof`) |
 | `GOGC` | for a translated program: Go's garbage collection target; if it is not set, the run-time system uses 400 |
 
@@ -380,7 +381,9 @@ go build -o goconx ./cmd/goconx
     goconx [-c] file.icn [argument ...]
 
 It runs the program at once, with no Go written or compiled.  With `-c`
-it only reads and links the program.  `link` finds files as it does for
+it only reads and links the program.  A file `name.u1` is ucode
+already, as `icont -c` writes it, and is run with the `name.u2` beside
+it.  `link` finds files as it does for
 gocon.
 
 It is Icon's own interpreter over again, in 2,000 lines of Go.  Jcon's
@@ -470,7 +473,11 @@ translates it.
 | `expt` | experiments that the design rests on |
 
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the
-sources in `../jcon/tran`, and says which of them it takes.
+sources in `../jcon/tran`, and says which of them it takes.  It needs a
+translator to do so, which is the `jtran.go` there is.  The translator
+is also there as ucode (`jtran.u1`, `jtran.u2`), which regen makes too,
+so that goconx can be the translator if `jtran.go` is lost or wrong:
+regen says how.
 
 ## Findings
 

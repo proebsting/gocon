@@ -34,12 +34,25 @@ func translate(base, out string) (*exec.Cmd, error) {
 	if jcont := os.Getenv("JCONT"); jcont != "" {
 		return exec.Command(jcont, "-s", "-A", base), nil
 	}
+	return jtranCommand("preproc", base, ":", "yylex", ":", "parse", ":", "ast_sem", ":",
+		"ast_json", "-pretty", "-out:"+out)
+}
+
+// jtranCommand returns the command that runs jtran with args: this
+// program again, which init then makes the translator.  If $JTRAN is
+// set, it is the command to run instead, and words after the first are
+// arguments that go before args: "goconx /dir/jtran.u1" has the
+// interpreter run the translator's ucode, which internal/jtran also
+// has.
+func jtranCommand(args ...string) (*exec.Cmd, error) {
+	if words := strings.Fields(os.Getenv("JTRAN")); len(words) > 0 {
+		return exec.Command(words[0], append(words[1:], args...)...), nil
+	}
 	self, err := os.Executable()
 	if err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(self, "preproc", base, ":", "yylex", ":", "parse", ":", "ast_sem", ":",
-		"ast_json", "-pretty", "-out:"+out)
+	cmd := exec.Command(self, args...)
 	cmd.Env = append(os.Environ(), runJtran+"=1")
 	return cmd, nil
 }

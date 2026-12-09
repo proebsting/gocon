@@ -9,6 +9,11 @@
 // Jcon's tran directory, and is not to be edited.  Those sources are
 // under the licence in COPYRIGHT.
 //
+// jtran.u1 and jtran.u2 are the same program as ucode, the code of
+// Icon's virtual machine, which regen also makes.  goconx runs them
+// ("goconx jtran.u1 ..."), and nothing else here uses them: they are a
+// second way to have the translator when jtran.go is to be made again.
+//
 // Main runs the program with the arguments of the process, as an Icon
 // program is run, so package front runs it as a process of its own.
 package jtran

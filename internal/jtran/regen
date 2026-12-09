@@ -3,10 +3,16 @@
 #  internal/jtran/regen -- make jtran.go again from Jcon's sources
 #
 #  jtran.go is Jcon's translator (../jcon/tran, an Icon program) as gocon
-#  translates it.  The tree that gocon needs for that comes from the
-#  jtran.go there is, or from Jcon's own jcont if $JCONT is set: set it if
-#  jtran.go is wrong or gone, with a jtran.go that has only "package
-#  jtran" and "func Main() {}" in its place.
+#  translates it, and jtran.u1 and jtran.u2 are its ucode, which goconx
+#  can run.  The translator is needed to make itself again.  It is
+#
+#	the jtran.go there is, if nothing else is said;
+#	or Jcon's own jcont, if $JCONT is set to it;
+#	or what $JTRAN names, as "/dir/goconx /dir/jtran.u1" to have the
+#	interpreter run the ucode there is (absolute paths, both).
+#
+#  Use one of the last two if jtran.go is wrong or gone, with a jtran.go
+#  that has only "package jtran" and "func Main() {}" in its place.
 #
 #  Jcon's sources are those of ../jcon/tran as they are, or of the
 #  directory $JCON_TRAN: a copy of what Jcon has committed, say, with the
@@ -33,3 +39,9 @@ done >$D/jtran.icn
 
 go run ./cmd/gocon -package jtran -o $D/jtran.go $D/jtran.icn || exit 1
 cp $D/jtran.go internal/jtran/jtran.go
+
+# its ucode, which the jtran.go just made writes
+go build -o $D/gocon ./cmd/gocon || exit 1
+(cd $D && env -u JTRAN GOCON_RUN_JTRAN=1 ./gocon preproc jtran.icn : yylex : parse : \
+    ast_sem : u_gen_File -out:jtran) || exit 1
+cp $D/jtran.u1 $D/jtran.u2 internal/jtran/

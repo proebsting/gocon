@@ -82,6 +82,10 @@ program library; and Jcon's translator, run by it on its own source,
 writes the same syntax tree as under Icon 9.  It takes from 0.5 to 2.6
 times the CPU time of Icon 9's interpreter on Jcon's benchmarks.
 
+It also runs ucode that is already written (`goconx name.u1`).  Jcon's
+translator is in `internal/jtran` as ucode too, so the Go of it can be
+made again by way of the interpreter.
+
 ### Speed
 
 On the seven benchmark programs (five of them Icon's own), gocon takes

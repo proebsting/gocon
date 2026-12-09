@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gocon/internal/interp"
 )
 
 // TestPrograms runs the Icon programs of the directory test under
@@ -80,4 +82,13 @@ func firstDifference(got, want []byte) string {
 		}
 	}
 	return ""
+}
+
+// TestStoredUcode reads and links the ucode of Jcon's translator that
+// internal/jtran has, which is there so that the interpreter can be the
+// translator (see internal/jtran/regen).
+func TestStoredUcode(t *testing.T) {
+	if _, err := interp.Load("../jtran/jtran.u1"); err != nil {
+		t.Fatal(err)
+	}
 }
