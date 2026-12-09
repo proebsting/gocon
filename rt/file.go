@@ -82,12 +82,20 @@ func (f *File) writer() *bufio.Writer {
 	return f.w
 }
 
-// Open is open(name, mode).
-func Open(name, mode V) (V, bool) {
+// Open is open(name, mode).  What comes after the mode is for a mode
+// that an extension has: see openExtended.
+func Open(name V, more ...V) (V, bool) {
 	path := toStr(name)
 	m := "r"
+	mode := Null
+	if len(more) > 0 {
+		mode = more[0]
+	}
 	if !mode.IsNull() {
 		m = toStr(mode)
+	}
+	if f, ok, found := openExtended(m, append([]V{name}, more...)); found {
+		return f, ok
 	}
 	var read, write, appending, create, pipe, untranslated bool
 	for _, c := range m {

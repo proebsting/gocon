@@ -345,3 +345,23 @@ func KeywordValue(name string) (V, bool) {
 	v, ok, _ := Keyword(name)
 	return Deref(v), ok
 }
+
+// openExtended is open(name, mode, ...) for a mode that an extension
+// has: Icon opens a window with the mode "g", and what follows the mode
+// is then the window's attributes.  An extension has the mode if it has
+// a function called "open(g)", which no program can call by that name;
+// it is given all the arguments of open.  Found is false if no
+// extension has the mode.
+func openExtended(mode string, args []V) (v V, ok, found bool) {
+	for _, c := range mode {
+		p, has := funcs["open("+string(c)+")"]
+		if !has {
+			continue
+		}
+		for v := range p.call(args) {
+			return v, true, true
+		}
+		return Null, false, true
+	}
+	return Null, false, false
+}

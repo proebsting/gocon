@@ -1,0 +1,14 @@
+pending: 45
+"a" at 10,20 row 2 col 2
+65361 at 10,20 row 2 col 2 shift control
+-1 at 100,50 row 4 col 17 meta
+-4 at 101,-3 row 0 col 17
+a release
+12 3
+read: "hello"
+reads: "ab"
+window_1:1(events)
+"q" 7 8 3
+x 7 2
+"z" 5 6
+error 141: program terminated by window manager

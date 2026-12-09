@@ -1,0 +1,38 @@
+# A window as a file: text, the cursor, scrolling, and contexts.
+procedure main(args)
+   local w, c, i
+   w := open("text", "g", "lines=6", "columns=30", "bg=pale yellow") | stop("no window")
+   write(WAttrib(w, "size"), " ", WAttrib(w, "lines"), " ", WAttrib(w, "columns"))
+   write(w, "first line")
+   writes(w, "second", " line")
+   write(WAttrib(w, "row"), " ", WAttrib(w, "col"), " ", WAttrib(w, "x"), " ", WAttrib(w, "y"))
+   write(w)
+   write(w, "tab\there\tand\bX")
+   every i := 4 to 8 do write(w, "line ", i)       # scrolls
+   GotoRC(w, 2, 10)
+   c := Clone(w, "fg=white", "bg=dark blue")
+   writes(c, " cloned ")
+   write(image(c), " ", Fg(c), " ", Bg(c), " ", Fg(w))
+   GotoXY(w, 100, 70)
+   WAttrib(w, "reverse=on")
+   writes(w, "reversed")
+   write(WAttrib(w, "reverse"), " ", Fg(w), " ", Bg(w))
+   WAttrib(w, "reverse=off")
+   # a context that is moved and clipped
+   c := Clone(w, "dx=120", "dy=10", "fg=red")
+   Clip(c, 0, 0, 40, 20)
+   FillRectangle(c, -10, -10, 100, 100)
+   write(WAttrib(c, "clipx"), " ", WAttrib(c, "clipw"), " ", image(WAttrib(w, "clipx")))
+   Clip(c)
+   DrawRectangle(c, -2, -2, 43, 23)
+   WriteImage(w, args[1])
+   # what fails, and what is an error
+   write(Fg(w, "no such colour") | "not a colour")
+   write(WAttrib(w, "fg=nonsense", "linewidth=3") | "none")
+   &error := 4
+   write(WAttrib(w, "nonsense") | ("error " || &errornumber || ": " || &errortext))
+   write(WAttrib(w, "fwidth=9") | ("error " || &errornumber || ": " || &errortext))
+   close(w)
+   write(DrawLine(w, 1, 1, 2, 2) | ("error " || &errornumber || ": " || &errortext))
+   write(DrawLine(1, 1, 2, 2) | ("error " || &errornumber || ": " || &errortext))
+end

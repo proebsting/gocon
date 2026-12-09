@@ -1,0 +1,27 @@
+# The events of a window, which the test supplies: see TestEvents.
+procedure main(args)
+   local w, e
+   w := open("events", "g", "size=200,100") | stop("no window")
+   &window := w
+   write("pending: ", *Pending())
+   every 1 to 4 do {
+      e := Event()
+      write(image(e), " at ", &x, ",", &y, " row ", &row, " col ", &col,
+         if &shift then " shift" else "", if &control then " control" else "",
+         if &meta then " meta" else "")
+      }
+   write(if e === &lrelease then "a release" else "something else")
+   &col := 3
+   &y := 30
+   write(&x, " ", &row)
+   write("read: ", image(read(w)))
+   write("reads: ", image(reads(w, 2)))
+   write(image(Active()) | "none active")
+   Pending(w, "z", 5, 6)
+   write(image(Event()), " ", &x, " ", &y, " ", *Pending())
+   write("x ", WAttrib("pointerx"), " ", WAttrib("row"))
+   WriteImage(args[1])
+   &error := 1
+   write(image(Event()), " ", &x, " ", &y)
+   write(image(Event()) | ("error " || &errornumber || ": " || &errortext))
+end

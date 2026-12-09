@@ -263,7 +263,7 @@ var builtins = map[string]builtin{
 	"entab":    {"rt.Entab", kOne, -1, ""},
 	"detab":    {"rt.Detab", kOne, -1, ""},
 
-	"open":     {"rt.Open", kMaybe, 2, ""},
+	"open":     {"rt.Open", kMaybe, -1, ""},
 	"close":    {"rt.Close", kOne, 1, ""},
 	"flush":    {"rt.Flush", kOne, 1, ""},
 	"reads":    {"rt.Reads", kMaybe, 2, ""},

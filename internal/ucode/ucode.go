@@ -87,11 +87,11 @@ func (f File) Links() []string {
 // A file that is linked as name is name.u1 and name.u2, as Icon has it,
 // in the directory of the file that links it, the current directory or
 // a directory of $IPATH (which spaces or colons separate).  If it is
-// not there, but name.ext is, there or where the Icon system has its
-// extensions (ext.Dirs), then what is linked is the extension whose
-// manifest that is: the File has its name, and no ucode.  Otherwise
-// source is asked for the file, if source is not nil: it is given the
-// name and the file that links it.
+// not there, source is asked for it, if source is not nil: it is given
+// the name and the file that links it.  If it has none, but name.ext
+// is there, or where the Icon system has its extensions (ext.Dirs),
+// then what is linked is the extension whose manifest that is: the
+// File has its name, and no ucode.
 func Linked(files []File, source func(name, from string) (File, bool, error)) ([]File, error) {
 	seen := map[string]bool{}
 	note := func(name string) bool {
@@ -123,13 +123,6 @@ func Linked(files []File, source func(name, from string) (File, bool, error)) ([
 				}
 				continue links
 			}
-			if manifest := ext.Find(name, append(dirs, ext.Dirs()...)); manifest != "" {
-				manifest, _ = filepath.Abs(manifest) // (a program that is kept has it)
-				if !note(manifest) {
-					files = append(files, File{Name: manifest})
-				}
-				continue
-			}
 			if source != nil {
 				f, ok, err := source(name, from)
 				if err != nil {
@@ -141,6 +134,13 @@ func Linked(files []File, source func(name, from string) (File, bool, error)) ([
 					}
 					continue
 				}
+			}
+			if manifest := ext.Find(name, append(dirs, ext.Dirs()...)); manifest != "" {
+				manifest, _ = filepath.Abs(manifest) // (a program that is kept has it)
+				if !note(manifest) {
+					files = append(files, File{Name: manifest})
+				}
+				continue
 			}
 			return nil, fmt.Errorf("%s: cannot find %s to link", from, name)
 		}

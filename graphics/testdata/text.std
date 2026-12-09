@@ -1,0 +1,11 @@
+180,78 6 30
+2 12 66 24
+window_1:2(text) white dark blue black
+on pale yellow black
+120 40 &null
+not a colour
+3
+error 145: bad window attribute
+error 147: window attribute cannot be read or written as requested
+error 142: attempt to read/write on closed window
+error 140: window expected

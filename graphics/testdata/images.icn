@@ -1,0 +1,32 @@
+# Images: strings, files, palettes, and copying.
+procedure main(args)
+   local w, file
+   w := open("images", "g", "size=200,120") | stop("no window")
+   &window := w
+   # two colours: an arrow, 8 wide, with and without its background
+   Fg("blue"); Bg("light gray")
+   DrawImage(10, 10, "8,#1818181818FF7E3C18")
+   DrawImage(30, 10, "8,~1818181818FF7E3C18")
+   # a character for each pixel, in the palette c1
+   DrawImage(50, 10, "4,c1,6660 6000 6000 0~~0")
+   every DrawImage(70 + (0 to 30 by 10), 10, "3,g16,0F0F0F0F0")
+   # copy what there is, magnified by drawing it again
+   CopyArea(0, 0, 100, 30, 0, 40)
+   CopyArea(w, w, 50, 10, 4, 4, 150, 80)
+   Bg("white")
+   # write a part of it, and read it back beside itself
+   file := args[1] || ".part.gif"
+   WriteImage(file, 0, 0, 100, 30) | stop("cannot write")
+   ReadImage(file, 100, 0) | stop("cannot read")
+   ReadImage(file, 100, 40, "g4") | stop("cannot read in g4")
+   remove(file)
+   write(ReadImage("/no/such/file") | "no such file")
+   WriteImage(args[1])
+   write(*PaletteChars("c1"), " ", *PaletteChars("g16"), " ", PaletteColor("c1", "6"), " ",
+      PaletteKey("c1", "red"), " ", PaletteKey("g16", "white"))
+   write(ColorValue("light greenish blue"), " ", ColorValue("#F00"), " ", ColorValue("1,2,3"), " ",
+      ColorValue("nonesuch") | "not a colour")
+   every writes(Pixel(50, 10, 4, 1), " ")
+   write()
+   write(DrawImage(0, 0, "3,c1,12") | "not an image")
+end
