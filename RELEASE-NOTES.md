@@ -35,6 +35,10 @@ random sequence.
 - `&allocated`, `&collections`, `&regions` and `&storage` report Go's
   heap.
 - `&subject` and `&pos` are shared by all co-expressions.
+- Co-expressions leak storage: one that has been activated and is
+  dropped before it has given all its results is never collected, since
+  its goroutine waits for ever.  A program that makes such
+  co-expressions without end grows without limit.
 - `system` returns the exit status of the command.
 - The preprocessor's predefined symbols are those of Jcon.
 

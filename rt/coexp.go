@@ -14,6 +14,14 @@ import (
 // when the co-expression was created; saved has those values, for ^c.
 //
 // It shares &subject and &pos with the rest of the program.
+//
+// A goroutine is started when a co-expression is first activated, and
+// ends when the expression has no more results.  If the program drops a
+// co-expression before that, the goroutine waits on wake for ever: Go
+// collects neither it nor what its stack refers to, so that storage is
+// lost until the program ends.  This is a leak that Icon does not have.
+// To mend it would take something that tells a waiting goroutine to
+// end when its Coexp is no longer reachable.
 type Coexp struct {
 	serial    int
 	saved     []V
