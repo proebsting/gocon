@@ -3,6 +3,7 @@ package rt
 import (
 	"iter"
 	"math"
+	"math/big"
 )
 
 // A Proc is a procedure, function or record constructor as a value.
@@ -357,24 +358,30 @@ func init() {
 
 // ---- the functions on bits, and of mathematics
 
-func Iand(a, b V) V { return toInt(a) & toInt(b) }
-func Ior(a, b V) V  { return toInt(a) | toInt(b) }
-func Ixor(a, b V) V { return toInt(a) ^ toInt(b) }
-func Icom(a V) V    { return ^toInt(a) }
+func Iand(a, b V) V {
+	return bits(a, b, func(x, y int) int { return x & y }, (*big.Int).And)
+}
+func Ior(a, b V) V {
+	return bits(a, b, func(x, y int) int { return x | y }, (*big.Int).Or)
+}
+func Ixor(a, b V) V {
+	return bits(a, b, func(x, y int) int { return x ^ y }, (*big.Int).Xor)
+}
+func Icom(a V) V { return norm(new(big.Int).Not(toBig(toInteger(a)))) }
 
 // Ishift is ishift(i, j): i shifted left by j places, or right if j is
 // negative.
 func Ishift(a, b V) V {
-	i, j := toInt(a), toInt(b)
+	i, j := toBig(toInteger(a)), toInt(b)
 	switch {
-	case j >= 64:
-		return 0
+	case j > 1<<24:
+		fail(203, "integer overflow", b)
 	case j >= 0:
-		return i << uint(j)
-	case j <= -64:
-		return i >> 63
+		return norm(i.Lsh(i, uint(j)))
+	case j < -(1 << 24):
+		j = -(1 << 24)
 	}
-	return i >> uint(-j)
+	return norm(i.Rsh(i, uint(-j)))
 }
 
 // real1 makes a function of mathematics one of Icon; ok says whether

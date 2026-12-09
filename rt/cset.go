@@ -65,7 +65,7 @@ func toCset(v V) Cset {
 		return v
 	case string:
 		return csetOf(v)
-	case int, float64:
+	case int, float64, Big:
 		return csetOf(toStr(v))
 	}
 	fail(104, "cset expected", v)

@@ -10,7 +10,7 @@ func rank(v V) int {
 	switch v.(type) {
 	case nil:
 		return 0
-	case int:
+	case int, Big:
 		return 1
 	case float64:
 		return 2
@@ -43,8 +43,8 @@ func less(a, b V) bool {
 		return ra < rb
 	}
 	switch x := a.(type) {
-	case int:
-		return x < b.(int)
+	case int, Big:
+		return Lt(a, b)
 	case float64:
 		return x < b.(float64)
 	case string:

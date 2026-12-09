@@ -71,6 +71,13 @@ func Image(v V) string {
 		return strconv.Itoa(v)
 	case float64:
 		return formatReal(v)
+	case Big:
+		// Icon shows only the size of a very long one, estimated from
+		// the number of its bits
+		if digits := int(float64(v.int().BitLen()) * 0.3010299956639812); digits >= 30 {
+			return fmt.Sprintf("integer(~10^%d)", digits)
+		}
+		return v.String()
 	case *List:
 		return fmt.Sprintf("list_%d(%d)", v.serial, len(v.e))
 	case *Table:
@@ -141,6 +148,8 @@ func toStr(v V) string {
 		return strconv.Itoa(v)
 	case float64:
 		return formatReal(v)
+	case Big:
+		return v.String()
 	case Cset:
 		return v.members()
 	}

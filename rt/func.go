@@ -17,7 +17,7 @@ func Type(x V) V {
 	switch x := x.(type) {
 	case nil:
 		return "null"
-	case int:
+	case int, Big:
 		return "integer"
 	case float64:
 		return "real"
@@ -52,6 +52,8 @@ func String(x V) (V, bool) {
 		return strconv.Itoa(x), true
 	case float64:
 		return formatReal(x), true
+	case Big:
+		return x.String(), true
 	case Cset:
 		return x.members(), true
 	}

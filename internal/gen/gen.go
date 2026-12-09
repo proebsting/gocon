@@ -1399,7 +1399,8 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 		}
 	case "Intlit":
 		if _, err := strconv.Atoi(string(n.Int)); err != nil {
-			unsupported(n, "the integer %s (large integers)", n.SourceText)
+			// a large integer
+			return val{s: fmt.Sprintf("rt.BigInt(%q)", strings.Trim(string(n.Int), `"`)), atom: true}, true
 		}
 		return val{s: string(n.Int), atom: true}, true
 	case "Reallit":
@@ -1433,7 +1434,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 			break
 		}
 		if a, ok := g.simple(n.Operand); ok {
-			if t := unparen(n.Operand).Type; n.Op == "-" && (t == "Intlit" || t == "Reallit") {
+			if t := unparen(n.Operand).Type; n.Op == "-" && (t == "Intlit" || t == "Reallit") && !strings.HasPrefix(a.s, "rt.") {
 				return val{s: "-" + a.s, atom: true}, true
 			}
 			return call(fn, a), true

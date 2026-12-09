@@ -278,7 +278,7 @@ func put(to *File, args []V, end string) V {
 			a = ""
 		}
 		switch a.(type) {
-		case string, int, float64, Cset:
+		case string, int, float64, Big, Cset:
 			to.writer().WriteString(toStr(a))
 			last = a
 		default:

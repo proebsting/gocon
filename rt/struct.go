@@ -198,7 +198,7 @@ func Index(x, i V) (V, bool) {
 			return x.f[k], true
 		}
 		return nil, false
-	case string, int, float64, Cset:
+	case string, int, float64, Big, Cset:
 		s := toStr(x)
 		if k, ok := element(i, len(s)); ok {
 			return s[k : k+1], true
@@ -212,7 +212,7 @@ func Index(x, i V) (V, bool) {
 // IndexVar is x[i] as a variable, where x is the named variable *p.
 func IndexVar(p *V, i V) (V, bool) {
 	switch (*p).(type) {
-	case string, int, float64:
+	case string, int, float64, Big:
 		return IndexOf(ref{p}, i)
 	}
 	return IndexOf(*p, i)
@@ -239,7 +239,7 @@ func IndexOf(x, i V) (V, bool) {
 			return field{x, k}, true
 		}
 		return nil, false
-	case string, int, float64:
+	case string, int, float64, Big:
 		s := toStr(x)
 		k, ok := element(i, len(s))
 		if !ok {
@@ -360,7 +360,7 @@ func Bang(x V) iter.Seq[V] {
 // BangVar generates !x as variables, where x is the named variable *p.
 func BangVar(p *V) iter.Seq[V] {
 	switch (*p).(type) {
-	case string, int, float64:
+	case string, int, float64, Big:
 		return BangOf(ref{p})
 	}
 	return BangOf(*p)
@@ -407,7 +407,7 @@ func BangOf(x V) iter.Seq[V] {
 					return
 				}
 			}
-		case string, int, float64:
+		case string, int, float64, Big:
 			if !isVar {
 				s := toStr(x)
 				for i := 0; i < len(s); i++ {

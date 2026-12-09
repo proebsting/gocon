@@ -1,0 +1,33 @@
+#  large integers
+
+procedure fact(n)
+   return if n <= 1 then 1 else n * fact(n - 1)
+end
+
+procedure main()
+   local x, y, t, i
+   x := 9223372036854775807
+   write(x, " ", x + 1, " ", x * 2, " ", -x - 2, " ", x + 1 - 1, " ", type(x + 1))
+   y := 2 ^ 100
+   write(y, " ", y / 3, " ", y % 1000, " ", -y, " ", y - y, " ", y / y, " ", (-y) / 7, " ", (-y) % 7)
+   write(fact(25), " ", fact(30) / fact(28), " ", *fact(40))
+   write(111111111111111111111 + 1, " ", 16rFFFFFFFFFFFFFFFFFFFF, " ", -123456789012345678901234567890)
+   write("99999999999999999999" + 1, " ", integer("36rZZZZZZZZZZZZZZZZ"), " ", integer(1e25), " ", real(2 ^ 70), " ", 2 ^ 70 + 0.5)
+   write(image(y), " ", image(10 ^ 28), " ", image(10 ^ 40), " ", image(-(10 ^ 40)), " ", string(y) == "1267650600228229401496703205376")
+   write(y = 2 ^ 100, " ", y === 2 ^ 100, " ", (y ~= y) | "equal", " ", y < y + 1, " ", y > x, " ", -y < 0, " ", (y < 1.0e10) | "greater than a real")
+   t := table(0)
+   t[y] +:= 1
+   t[2 ^ 100] +:= 1
+   write(t[y], " ", *t, " ", abs(-y) === y, " ", abs(y) === y)
+   every writes(image(!sort([y, 3, -y, 2.5, x, 10 ^ 30])), " ")
+   write()
+   write(ishift(1, 64), " ", ishift(1, 100) = y, " ", ishift(y, -90), " ", ishift(-y, -98), " ", ishift(3, 62), " ", ishift(3, 61))
+   write(iand(y + 5, 255), " ", ior(y, 1) - y, " ", ixor(y, y), " ", icom(y) + y, " ", iand(-1, y) = y)
+   write(2 ^ 63, " ", (-2) ^ 63, " ", (-2) ^ 63 - 1, " ", 3 ^ 50, " ", 7 ^ 0, " ", (2 ^ 64) ^ 2, " ", (2 ^ 64) ^ -1)
+   x := 1
+   every i := 1 to 30 do x *:= i
+   write(x, " ", x / fact(29), " ", left(x, 10), " ", *x, " ", x || "!")
+   write(9223372036854775807 - -1, " ", -9223372036854775807 - 2, " ", 4611686018427387904 * 2, " ", 4611686018427387904 * -2, " ", (-9223372036854775807 - 1) / -1)
+   write(integer("  123456789012345678901234567890  "), " ", numeric("+18446744073709551616"), " ", integer("1e30") | "no")
+   write(y \ 1, " ", image(10 ^ 29), " ", image(10 ^ 30 - 1), " ", image(10 ^ 30))
+end

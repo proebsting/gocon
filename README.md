@@ -11,7 +11,7 @@ translates.  `notes/from-jcon.md` describes what that front end offers.
 
 An early slice, to try the design on real output.  It translates:
 
-- integers, reals, strings, csets and the null value
+- integers of any size, reals, strings, csets and the null value
 - lists, tables, sets and records, with subscripting, sections, fields,
   `!x`, `?x` and `*x`
 - variables: parameters, locals, statics and globals, and the variables
@@ -51,13 +51,13 @@ An early slice, to try the design on real output.  It translates:
   `write`, `writes`
 
 Anything else stops the translation with a message that says what is
-not yet supported and where.  The largest things missing are large
-integers and error conversion (`&error`).
+not yet supported and where.  The largest thing missing is error
+conversion (`&error`).
 
-Of the 60 programs of Jcon's test suite that need no linking, graphics
-or error conversion, 51 translate.  49 of them give the expected output,
+Of the 60 programs of Jcon's test suite that need no linking or
+graphics, 53 translate.  52 of them give the expected output, and
 `substring` gives Icon 9's output where Jcon's expected output differs
-from it (`s[3+:-8]`), and `arith` needs large integers.
+from it (`s[3+:-8]`).
 
 Where it differs from Icon 9 on purpose: the elements of a table or set
 come in the order in which they were inserted, so `?x` on a table or
@@ -73,7 +73,8 @@ code that uses its results, so backtracking is the nesting of loops and
 Icon's `break`, `next` and `return` are Go's.
 
 A value is an `rt.V`, which is Go's `any`: null is `nil`, an integer an
-`int`, a string a `string`, and a structure a pointer.  A named variable
+`int`, a string a `string`, and a structure a pointer.  An integer that
+does not fit an `int` is an `rt.Big`, a value that `==` compares.  A named variable
 is a Go variable.  Any other variable is an `rt.Var`, made only where an
 expression is used as a variable.
 

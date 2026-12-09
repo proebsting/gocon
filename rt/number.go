@@ -2,13 +2,14 @@ package rt
 
 import (
 	"math"
+	"math/big"
 	"strconv"
 	"strings"
 )
 
-// Numbers.  An integer is an int and a real is a float64.  Arithmetic on
-// two integers is integer arithmetic; if either operand is real, so is
-// the result.
+// Numbers.  An integer is an int, or a Big if it does not fit one, and a
+// real is a float64.  Arithmetic on two integers is integer arithmetic;
+// if either operand is real, so is the result.
 
 // parseNum returns the number that the string s denotes.
 func parseNum(s string) (V, bool) {
@@ -24,17 +25,24 @@ func parseNum(s string) (V, bool) {
 			neg, digits = digits[0] == '-', digits[1:]
 		}
 		base, err := strconv.Atoi(digits)
-		if err != nil || base < 2 || base > 36 || strings.ContainsAny(s[i+1:], "+-_") {
+		if err != nil || base < 2 || base > 36 {
 			return nil, false
 		}
-		n, err := strconv.ParseInt(s[i+1:], base, 64)
-		if err != nil {
-			return nil, false
+		n, ok := parseInt(s[i+1:], base)
+		if ok && neg {
+			n = Neg(n)
 		}
-		if neg {
-			n = -n
+		return n, ok
+	}
+	if strings.Trim(strings.TrimLeft(s, "+-"), "0123456789") == "" && len(s) > 0 {
+		if len(strings.TrimLeft(s, "+-")) < len(s)-1 {
+			return nil, false // more than one sign
 		}
-		return int(n), true
+		n, ok := parseInt(strings.TrimLeft(s, "+-"), 10)
+		if ok && s[0] == '-' {
+			n = Neg(n)
+		}
+		return n, ok
 	}
 	if s == "" || strings.Trim(s, "0123456789.eE+-") != "" {
 		return nil, false
@@ -49,7 +57,7 @@ func parseNum(s string) (V, bool) {
 // number and cannot be converted to one.
 func number(v V) (n V, ok bool) {
 	switch v := v.(type) {
-	case int, float64:
+	case int, float64, Big:
 		return v, true
 	case string:
 		return parseNum(v)
@@ -84,14 +92,23 @@ func toInt(v V) int {
 	if !ok {
 		fail(101, "integer expected or out of range", v)
 	}
-	if f, isReal := n.(float64); isReal {
-		return truncate(f, v)
+	switch n := n.(type) {
+	case float64:
+		return truncate(n, v)
+	case int:
+		return n
 	}
-	return n.(int)
+	fail(101, "integer expected or out of range", v)
+	return 0
 }
 
+// toReal returns the number n as a real.
 func toReal(n V) float64 {
-	if f, ok := n.(float64); ok {
+	switch n := n.(type) {
+	case float64:
+		return n
+	case Big:
+		f, _ := new(big.Float).SetInt(n.int()).Float64()
 		return f
 	}
 	return float64(n.(int))
@@ -118,124 +135,117 @@ func formatReal(f float64) string {
 	return s
 }
 
-// operands returns the two operands of an arithmetic operation as
-// integers, or as reals if either is real.
-func operands(a, b V) (x, y int, fx, fy float64, real bool) {
-	m, n := toNum(a), toNum(b)
-	x, ok1 := m.(int)
-	y, ok2 := n.(int)
-	if ok1 && ok2 {
-		return x, y, 0, 0, false
-	}
-	return 0, 0, toReal(m), toReal(n), true
-}
-
-func overflow(v V) { fail(203, "integer overflow", v) }
-
 // Num returns v as a number: the result of the unary + operator.
 func Num(v V) V { return toNum(v) }
 
 func Add(a, b V) V {
-	x, y, fx, fy, real := operands(a, b)
-	if real {
-		return checked(fx + fy)
-	}
-	z := x + y
-	if (z > x) != (y > 0) {
-		overflow(a)
-	}
-	return z
+	return arith(a, b,
+		func(x, y int) (int, bool) { z := x + y; return z, (z > x) == (y > 0) },
+		func(x, y float64) float64 { return x + y },
+		func(x, y *big.Int) *big.Int { return x.Add(x, y) })
 }
 
 func Sub(a, b V) V {
-	x, y, fx, fy, real := operands(a, b)
-	if real {
-		return checked(fx - fy)
-	}
-	z := x - y
-	if (z < x) != (y > 0) {
-		overflow(a)
-	}
-	return z
+	return arith(a, b,
+		func(x, y int) (int, bool) { z := x - y; return z, (z < x) == (y > 0) },
+		func(x, y float64) float64 { return x - y },
+		func(x, y *big.Int) *big.Int { return x.Sub(x, y) })
 }
 
-func mul(x, y int, v V) int {
+// mul multiplies two ints, and reports whether the product fits.
+func mul(x, y int) (int, bool) {
 	if x == 0 || y == 0 {
-		return 0
+		return 0, true
 	}
 	z := x * y
-	if z/y != x || (x == -1 && y == math.MinInt) || (y == -1 && x == math.MinInt) {
-		overflow(v)
-	}
-	return z
+	return z, z/y == x && !(x == -1 && y == math.MinInt) && !(y == -1 && x == math.MinInt)
 }
 
 func Mul(a, b V) V {
-	x, y, fx, fy, real := operands(a, b)
-	if real {
-		return checked(fx * fy)
-	}
-	return mul(x, y, a)
+	return arith(a, b, mul,
+		func(x, y float64) float64 { return x * y },
+		func(x, y *big.Int) *big.Int { return x.Mul(x, y) })
 }
 
 func Div(a, b V) V {
-	x, y, fx, fy, real := operands(a, b)
-	if real {
-		return checked(fx / fy)
-	}
-	if y == 0 {
-		fail(201, "division by zero", b)
-	}
-	if y == -1 && x == math.MinInt {
-		overflow(a)
-	}
-	return x / y
+	return arith(a, b,
+		func(x, y int) (int, bool) {
+			if y == 0 {
+				fail(201, "division by zero", b)
+			}
+			if y == -1 {
+				return -x, x != math.MinInt
+			}
+			return x / y, true
+		},
+		func(x, y float64) float64 { return x / y },
+		func(x, y *big.Int) *big.Int {
+			if y.Sign() == 0 {
+				fail(201, "division by zero", b)
+			}
+			return x.Quo(x, y)
+		})
 }
 
 func Mod(a, b V) V {
-	x, y, fx, fy, real := operands(a, b)
-	if real {
-		return checked(math.Mod(fx, fy))
-	}
-	if y == 0 {
-		fail(202, "remaindering by zero", b)
-	}
-	if y == -1 {
-		return 0
-	}
-	return x % y
+	return arith(a, b,
+		func(x, y int) (int, bool) {
+			if y == 0 {
+				fail(202, "remaindering by zero", b)
+			}
+			if y == -1 {
+				return 0, true
+			}
+			return x % y, true
+		},
+		math.Mod,
+		func(x, y *big.Int) *big.Int {
+			if y.Sign() == 0 {
+				fail(202, "remaindering by zero", b)
+			}
+			return x.Rem(x, y)
+		})
 }
 
 // Pow is a ^ b.
 func Pow(a, b V) V {
-	x, y, fx, fy, real := operands(a, b)
-	if real {
-		return checked(math.Pow(fx, fy))
-	}
-	if y < 0 {
-		switch x {
-		case 0:
-			panic(&Error{Num: 204, Msg: "real overflow, underflow, or division by zero"})
-		case 1:
-			return 1
-		case -1:
-			if y%2 == 0 {
-				return 1
+	return arith(a, b,
+		func(x, y int) (int, bool) {
+			if y < 0 {
+				switch x {
+				case 0:
+					panic(&Error{Num: 204, Msg: "real overflow, underflow, or division by zero"})
+				case 1:
+					return 1, true
+				case -1:
+					if y%2 == 0 {
+						return 1, true
+					}
+					return -1, true
+				}
+				return 0, true
 			}
-			return -1
-		}
-		return 0
-	}
-	z := 1
-	for ; y > 0; y >>= 1 {
-		if y&1 == 1 {
-			z = mul(z, x, a)
-		}
-		if y > 1 {
-			x = mul(x, x, a)
-		}
-	}
-	return z
+			z, ok := 1, true
+			for ; y > 0 && ok; y >>= 1 {
+				if y&1 == 1 {
+					z, ok = mul(z, x)
+				}
+				if y > 1 && ok {
+					x, ok = mul(x, x)
+				}
+			}
+			return z, ok
+		},
+		math.Pow,
+		func(x, y *big.Int) *big.Int {
+			if y.Sign() < 0 {
+				return x.SetInt64(0) // x is not 0, 1 or -1
+			}
+			if !y.IsInt64() || y.Int64() > 1<<24 {
+				fail(203, "integer overflow", b)
+			}
+			return x.Exp(x, y, nil)
+		})
 }
 
 func Neg(a V) V {
@@ -243,26 +253,19 @@ func Neg(a V) V {
 	case float64:
 		return -x
 	case int:
-		if x == math.MinInt {
-			overflow(a)
+		if x != math.MinInt {
+			return -x
 		}
-		return -x
 	}
-	return nil
+	return norm(new(big.Int).Neg(toBig(toNum(a))))
 }
 
 // Abs is abs(x).
 func Abs(a V) V {
-	switch x := toNum(a).(type) {
-	case float64:
-		return math.Abs(x)
-	case int:
-		if x < 0 {
-			return Neg(x)
-		}
-		return x
+	if Lt(a, 0) {
+		return Neg(a)
 	}
-	return nil
+	return toNum(a)
 }
 
 // ---- comparison
@@ -272,19 +275,24 @@ func Abs(a V) V {
 // with Num or Str.
 
 func compareNum(a, b V) int {
-	x, y, fx, fy, real := operands(a, b)
-	if !real {
-		fx, fy = float64(x), float64(y)
-		if x < y {
+	m, n := toNum(a), toNum(b)
+	if isReal(m) || isReal(n) {
+		fx, fy := toReal(m), toReal(n)
+		if fx < fy {
 			return -1
-		} else if x > y {
+		} else if fx > fy {
 			return 1
 		}
 		return 0
 	}
-	if fx < fy {
+	x, ok1 := m.(int)
+	y, ok2 := n.(int)
+	if !ok1 || !ok2 {
+		return toBig(m).Cmp(toBig(n))
+	}
+	if x < y {
 		return -1
-	} else if fx > fy {
+	} else if x > y {
 		return 1
 	}
 	return 0
@@ -306,10 +314,7 @@ func Integer(x V) (V, bool) {
 		return nil, false
 	}
 	if f, isReal := n.(float64); isReal {
-		if f != f || f >= 1<<63 || f < -(1<<63) {
-			return nil, false
-		}
-		return int(f), true
+		return fromReal(f)
 	}
 	return n, true
 }
@@ -329,10 +334,9 @@ func Real(x V) (V, bool) {
 // Coerced returns b as a numeric comparison of a with b leaves it, for
 // the result of the comparison: a number, and a real if a is real.
 func Coerced(a, b V) V {
-	x, y, _, fy, real := operands(a, b)
-	_ = x
-	if real {
-		return fy
+	m, n := toNum(a), toNum(b)
+	if isReal(m) {
+		return toReal(n)
 	}
-	return y
+	return n
 }
