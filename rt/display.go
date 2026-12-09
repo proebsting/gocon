@@ -65,6 +65,9 @@ type namedVar struct {
 	name string
 }
 
+// Named is the variable *p, which the program calls name.
+func Named(p *V, name string) V { return namedVar{ref{p}, name} }
+
 // Variable is variable(s): the variable called s, which is one of the
 // current procedure, a global, or a keyword that can be assigned to.
 // For a procedure, function or record constructor that the program does
@@ -85,11 +88,16 @@ func Variable(s V) (V, bool) {
 	if p, ok := vars[name]; ok {
 		return namedVar{ref{p}, name}, true
 	}
+	// A procedure, function or record constructor that the program does
+	// not assign to is no variable in the Go program: this is one that
+	// has it, but assigning to it changes nothing else.
 	if p, ok := current(name); ok {
-		return p, true
+		v := V(p)
+		return namedVar{ref{&v}, name}, true
 	}
 	if p, ok := funcs[name]; ok {
-		return p, true
+		v := V(p)
+		return namedVar{ref{&v}, name}, true
 	}
 	switch name {
 	case "&subject":
@@ -153,14 +161,9 @@ func Display(i, f V) V {
 
 // report returns v as display and the message of a run-time error show
 // it: like image, but with the elements of a list and the fields of a
-// record, and only the start of a long string.
+// record, and only the start of a long string or cset.
 func report(v V) string {
 	switch v := Deref(v).(type) {
-	case string:
-		if len(v) > 16 {
-			s := Image(v[:16])
-			return s[:len(s)-1] + `..."`
-		}
 	case *List:
 		var parts []string
 		for i, e := range v.e {
@@ -168,16 +171,38 @@ func report(v V) string {
 				parts = append(parts, "...")
 			}
 			if len(v.e) <= 6 || i < 3 || i >= len(v.e)-3 {
-				parts = append(parts, Image(e))
+				parts = append(parts, brief(e))
 			}
 		}
 		return fmt.Sprintf("list_%d = [%s]", v.serial, strings.Join(parts, ","))
 	case *Record:
 		parts := make([]string, len(v.f))
 		for i, e := range v.f {
-			parts[i] = Image(e)
+			parts[i] = brief(e)
 		}
 		return fmt.Sprintf("record %s_%d(%s)", v.t.Name, v.serial, strings.Join(parts, ","))
+	}
+	return brief(v)
+}
+
+// brief is image, but with only the start of a long string or cset, and
+// with an empty list shown as report shows it.
+func brief(v V) string {
+	switch v := Deref(v).(type) {
+	case string:
+		if len(v) > 16 {
+			s := Image(v[:16])
+			return s[:len(s)-1] + `..."`
+		}
+	case Cset:
+		if s := v.members(); len(s) > 16 {
+			img := imageCset(csetOf(s[:16]))
+			return img[:len(img)-1] + "...'"
+		}
+	case *List:
+		if len(v.e) == 0 {
+			return fmt.Sprintf("list_%d = []", v.serial)
+		}
 	}
 	return Image(Deref(v))
 }

@@ -92,7 +92,7 @@ func Union(a, b V) V {
 	if x, ok := a.(*Set); ok {
 		return setOp(x, b, 0)
 	}
-	x, y := toCset(a), toCset(b)
+	x, y := csets(a, b)
 	return Cset{x[0] | y[0], x[1] | y[1], x[2] | y[2], x[3] | y[3]}
 }
 
@@ -101,7 +101,7 @@ func Inter(a, b V) V {
 	if x, ok := a.(*Set); ok {
 		return setOp(x, b, 1)
 	}
-	x, y := toCset(a), toCset(b)
+	x, y := csets(a, b)
 	return Cset{x[0] & y[0], x[1] & y[1], x[2] & y[2], x[3] & y[3]}
 }
 
@@ -110,8 +110,18 @@ func Diff(a, b V) V {
 	if x, ok := a.(*Set); ok {
 		return setOp(x, b, 2)
 	}
-	x, y := toCset(a), toCset(b)
+	x, y := csets(a, b)
 	return Cset{x[0] &^ y[0], x[1] &^ y[1], x[2] &^ y[2], x[3] &^ y[3]}
+}
+
+// csets returns the operands of a cset operator as csets.
+func csets(a, b V) (Cset, Cset) {
+	for _, v := range []V{a, b} {
+		if !isStr(v) {
+			fail(120, "two csets or two sets expected", v)
+		}
+	}
+	return toCset(a), toCset(b)
 }
 
 // Compl is ~c.
@@ -153,7 +163,7 @@ func imageCset(c Cset) string {
 func setOp(x *Set, b V, op int) V {
 	y, ok := b.(*Set)
 	if !ok {
-		fail(119, "set expected", b)
+		fail(120, "two csets or two sets expected", x)
 	}
 	out := SetOf(nil).(*Set)
 	for i := range x.m.all {

@@ -2,8 +2,10 @@ package rt
 
 import (
 	"iter"
+	"maps"
 	"math"
 	"math/big"
+	"slices"
 )
 
 // A Proc is a procedure, function or record constructor as a value.
@@ -322,9 +324,12 @@ func init() {
 	function("collect", 2, v2(Collect))
 	function("proc", 2, m2(ProcOf))
 	function("display", 2, v2(Display))
+	function("delay", 1, v1(Delay))
+	function("function", 0, func(a []V) iter.Seq[V] { return Functions() })
+	function("errorclear", 0, func(a []V) iter.Seq[V] { return one(ErrorClear()) })
 	function("variable", 1, m1(Variable))
 	function("name", 1, v1(Name))
-	function("runerr", 2, v2(Runerr))
+	function("runerr", -2, func(a []V) iter.Seq[V] { a = append(a, nil, nil); return one(Runerr(a[0], a[1])) })
 	function("args", 1, v1(ArgsOf))
 	function("iand", 2, v2(Iand))
 	function("ior", 2, v2(Ior))
@@ -418,7 +423,7 @@ func Ishift(a, b V) V {
 	i, j := toBig(toInteger(a)), toInt(b)
 	switch {
 	case j > 1<<24:
-		fail(203, "integer overflow", b)
+		failBare(203, "integer overflow")
 	case j >= 0:
 		return norm(i.Lsh(i, uint(j)))
 	case j < -(1 << 24):
@@ -475,4 +480,15 @@ func Atan(a, b V) V {
 		return math.Atan(toReal(toNum(a)))
 	}
 	return math.Atan2(toReal(toNum(a)), toReal(toNum(b)))
+}
+
+// Functions is function(): the names of the functions, in order.
+func Functions() iter.Seq[V] {
+	return func(yield func(V) bool) {
+		for _, name := range slices.Sorted(maps.Keys(funcs)) {
+			if !yield(name) {
+				return
+			}
+		}
+	}
 }

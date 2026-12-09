@@ -113,8 +113,9 @@ const (
 type val struct {
 	s    string
 	atom bool
-	lv   bool // the name of a Go variable that is an Icon variable
-	heap bool // lv: the variable is a global or a static
+	lv   bool   // the name of a Go variable that is an Icon variable
+	heap bool   // lv: the variable is a global or a static
+	icon string // lv: the variable's name in the Icon program
 }
 
 var null = val{s: "nil", atom: true}
@@ -133,6 +134,7 @@ type mode int
 const (
 	mValue mode = iota // its value
 	mVar               // a variable: it is assigned to
+	mName              // a variable whose name is asked for
 	mRet               // the result of the procedure: a variable, unless it is a local
 )
 
@@ -242,10 +244,11 @@ var builtins = map[string]builtin{
 	"real": {"rt.Real", kMaybe, 1, ""},
 	"abs":  {"rt.Abs", kOne, 1, ""},
 
-	"copy":  {"rt.Copy", kOne, 1, ""},
-	"bal":   {"rt.Bal", kMulti, -1, ""},
-	"entab": {"rt.Entab", kOne, -1, ""},
-	"detab": {"rt.Detab", kOne, -1, ""},
+	"copy":     {"rt.Copy", kOne, 1, ""},
+	"bal":      {"rt.Bal", kMulti, -1, ""},
+	"function": {"rt.Functions", kMulti, 0, ""},
+	"entab":    {"rt.Entab", kOne, -1, ""},
+	"detab":    {"rt.Detab", kOne, -1, ""},
 
 	"open":   {"rt.Open", kMaybe, 2, ""},
 	"close":  {"rt.Close", kOne, 1, ""},
@@ -258,14 +261,16 @@ var builtins = map[string]builtin{
 	"getenv": {"rt.Getenv", kMaybe, 1, ""},
 	"exit":   {"rt.Exit", kOne, 1, ""},
 
-	"system":   {"rt.System", kOne, 1, ""},
-	"name":     {"rt.Name", kOne, 1, ""},
-	"variable": {"rt.Variable", kMaybe, 1, ""},
-	"display":  {"rt.Display", kOne, 2, ""},
-	"runerr":   {"rt.Runerr", kOne, 2, ""},
-	"sortf":    {"rt.Sortf", kOne, 2, ""},
-	"serial":   {"rt.Serial", kMaybe, 1, ""},
-	"collect":  {"rt.Collect", kOne, 2, ""},
+	"system":     {"rt.System", kOne, 1, ""},
+	"name":       {"rt.Name", kOne, 1, ""},
+	"delay":      {"rt.Delay", kOne, 1, ""},
+	"errorclear": {"rt.ErrorClear", kOne, 0, ""},
+	"variable":   {"rt.Variable", kMaybe, 1, ""},
+	"display":    {"rt.Display", kOne, 2, ""},
+	"runerr":     {"rt.Runerr", kOne, 2, ""},
+	"sortf":      {"rt.Sortf", kOne, 2, ""},
+	"serial":     {"rt.Serial", kMaybe, 1, ""},
+	"collect":    {"rt.Collect", kOne, 2, ""},
 
 	"proc":   {"rt.ProcOf", kMaybe, 2, ""},
 	"args":   {"rt.ArgsOf", kOne, 1, ""},
@@ -292,7 +297,7 @@ var builtins = map[string]builtin{
 var iconFunctions = map[string]bool{}
 
 func init() {
-	for _, f := range strings.Fields(`abs acos any args asin atan bal callout center char chdir
+	for _, f := range strings.Fields(`abs acos any args asin atan bal callout center char chdir delay
 		close collect copy cos cset delete detab display dtor entab errorclear exit exp find
 		flush function get getch getche getenv iand icom image insert integer ior ishift ixor
 		kbhit key left list loadfunc log many map match member move name numeric open ord pop
@@ -313,6 +318,7 @@ func init() {
 // keyword as a variable.
 var keywords = map[string]string{
 	"null": "nil", "subject": "rt.Subject", "pos": "rt.Pos", "random": "rt.Random",
+	"error": "rt.Errors",
 	"trace": "rt.Trace", "current": "rt.Current()", "source": "rt.Source()", "main": "rt.MainCo",
 	"digits": "rt.Digits", "lcase": "rt.Lcase", "ucase": "rt.Ucase",
 	"letters": "rt.Letters", "ascii": "rt.Ascii", "cset": "rt.AllChars",
@@ -322,7 +328,7 @@ var keywords = map[string]string{
 	"date": "rt.Date()", "clock": "rt.Clock()", "dateline": "rt.Dateline()", "time": "rt.Time()",
 }
 
-var keywordSet = map[string]bool{"subject": true, "pos": true, "random": true, "trace": true}
+var keywordSet = map[string]bool{"subject": true, "pos": true, "random": true, "trace": true, "error": true}
 
 func isPos(n *ast.Node) bool {
 	n = unparen(n)
@@ -427,6 +433,14 @@ type gen struct {
 
 	usesLevel bool // the program uses &level, so the procedures count their calls
 
+	// The program mentions &error, so an operation that can raise an
+	// error is written so that it can fail instead (see guard.go).
+	// pending counts the blocks that this has opened and that are to be
+	// closed where the continuation that they are in ends.
+	errConv bool
+	pending []int // for each, the depth of the code inside it
+	depth   int   // the number of blocks that are open
+
 	// The program calls display or variable, so each procedure keeps a
 	// frame with its variables; frameArgs has the arguments of rt.Enter
 	// for the procedure that is being written.
@@ -502,6 +516,7 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			var find func(n *ast.Node)
 			find = func(n *ast.Node) {
 				g.usesLevel = g.usesLevel || n.Type == "Key" && n.Name == "level"
+				g.errConv = g.errConv || n.Type == "Key" && n.Name == "error"
 				if n.Type == "Ident" && n.Sem != nil && n.Sem.Scope == "undeclared" {
 					switch n.Name {
 					case "proc":
@@ -889,7 +904,7 @@ func (g *gen) setMode(n *ast.Node, m mode) {
 		if c.Type == "Arglist" {
 			m := mValue
 			if fn := n.Fn; fn != nil && fn.Type == "Ident" && fn.Name == "name" && !g.isDynamic(n) {
-				m = mVar // name(v) is given the variable
+				m = mName // name(v) is given the variable
 			}
 			for _, a := range c.ExprList {
 				if a != nil {
@@ -1003,6 +1018,11 @@ func (g *gen) box(n *ast.Node, v val) val {
 	switch g.mode(n) {
 	case mVar:
 		return val{s: "rt.Ref(&" + v.s + ")"}
+	case mName:
+		if v.icon != "" {
+			return val{s: fmt.Sprintf("rt.Named(&%s, %q)", v.s, v.icon)}
+		}
+		return val{s: "rt.Ref(&" + v.s + ")"}
 	case mRet:
 		if v.heap {
 			return val{s: "rt.Ref(&" + v.s + ")"}
@@ -1026,7 +1046,11 @@ func (g *gen) byAddress(base *ast.Node, m mode) (string, bool) {
 
 func (g *gen) p(format string, args ...any) {
 	line := fmt.Sprintf(format, args...)
-	g.lines = append(g.lines, line)
+	if g.errConv {
+		g.guarded(line)
+	} else {
+		g.lines = append(g.lines, line)
+	}
 	g.term = strings.HasPrefix(line, "return") || strings.HasPrefix(line, "break") ||
 		strings.HasPrefix(line, "continue")
 }
@@ -1146,6 +1170,7 @@ func (g *gen) procedure(p *proc) string {
 	g.kinds = map[*ast.Node]kind{}
 	g.commented = map[int]bool{}
 	g.ntmp, g.nflag, g.nlabel, g.nalt = 0, 0, 0, 0
+	g.pending, g.depth = nil, 0
 
 	declared := map[string]bool{}
 	var params, iconParams, locals, statics []string
@@ -1396,6 +1421,9 @@ func (g *gen) kind(n *ast.Node) kind {
 		return k
 	}
 	k := g.kind1(n)
+	if g.errConv && k == kOne && canRaise(n) {
+		k = kMaybe
+	}
 	g.kinds[n] = k
 	return k
 }
@@ -1406,7 +1434,7 @@ func (g *gen) kind1(n *ast.Node) kind {
 		switch n.Name {
 		case "fail":
 			return kNone
-		case "features", "collections", "regions", "storage":
+		case "features", "collections", "regions", "storage", "errornumber", "errortext", "errorvalue":
 			return kMulti
 		}
 	case "RepAlt":
@@ -1649,7 +1677,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 		return null, true
 	case "Ident":
 		if name, ok := g.variable(n); ok {
-			return val{s: name, atom: true, lv: true, heap: !isLocal(n)}, true
+			return val{s: name, atom: true, lv: true, heap: !isLocal(n), icon: n.Name}, true
 		}
 		// a procedure, record constructor or function as a value
 		if p := g.userProc(n); p != nil {
@@ -1944,6 +1972,9 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		k(null) // an empty expression, as after the last ";" of { e; }
 		return
 	}
+	if g.errConv {
+		k = g.guard(n, k)
+	}
 	if v, ok := g.simple(n); ok {
 		k(v)
 		return
@@ -1959,6 +1990,8 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 			g.rangeOver(n, "rt.Features()", k)
 		case "collections", "regions", "storage":
 			g.rangeOver(n, "rt."+strings.ToUpper(n.Name[:1])+n.Name[1:]+"()", k)
+		case "errornumber", "errortext", "errorvalue":
+			g.rangeOver(n, "rt.Error"+strings.ToUpper(n.Name[5:6])+n.Name[6:]+"()", k)
 		default:
 			unsupported(n, "&%s", n.Name)
 		}
@@ -2096,7 +2129,9 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 			var parts []string
 			for _, e := range n.EList {
 				v, ok := g.simple(e)
-				if !ok {
+				if !ok || g.errConv && risky(v.s) {
+					// (an alternative that can raise an error is one
+					// that can fail)
 					parts = nil
 					break
 				}
@@ -2835,6 +2870,12 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 	if b := g.builtin(n.Fn); b.fn == "rt.Variable" && len(args) == 1 {
 		// the result is a variable, whose value may be what is wanted
 		g.each(args[0], func(v val) {
+			if g.mode(n) == mValue && !g.want(n) {
+				g.p("if _, ok := rt.Variable(%s); ok {", v.s)
+				k(null)
+				g.p("}")
+				return
+			}
 			t := g.tmp()
 			g.p("if %s, ok := rt.Variable(%s); ok {", t, v.s)
 			if g.mode(n) == mValue {
@@ -3204,6 +3245,10 @@ func (g *gen) stmt(n *ast.Node) {
 	}
 	g.comment(n)
 	n = unparen(n)
+	if g.errConv {
+		// what error conversion opens in a statement is closed at its end
+		defer g.closeTo(len(g.pending))
+	}
 	switch n.Type {
 	case "NoOp":
 	case "Compound":

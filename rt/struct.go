@@ -288,7 +288,7 @@ func section(x V, sp spanner) (V, bool) {
 		}
 		return NewList(append([]V(nil), l.e[lo:hi]...)...), true
 	}
-	s := toStr(x)
+	s := strOr(x, 110, "string or list expected")
 	lo, hi, ok := sp(len(s))
 	if !ok {
 		return nil, false
@@ -311,7 +311,7 @@ func sectionOf(x V, sp spanner) (V, bool) {
 	if _, ok := base.Get().(*List); ok {
 		return section(base.Get(), sp)
 	}
-	s := toStr(base.Get())
+	s := strOr(base.Get(), 110, "string or list expected")
 	lo, hi, ok := sp(len(s))
 	if !ok {
 		return nil, false

@@ -1,0 +1,71 @@
+#  error conversion: &error, &errornumber, &errortext, &errorvalue
+
+record pt(x, y)
+
+procedure f(x)
+   return x + 1
+end
+
+procedure gen(l)
+   suspend !l + 1
+   suspend "end"
+end
+
+procedure show(s)
+   write(s, ": ", &errornumber, " ", image(&errortext), " ", image(&errorvalue) | "no value", " ", &error)
+   errorclear()
+end
+
+procedure main()
+   local x, l, t, c, p
+   &error := -1
+   write(1 + "a") | show("add")
+   x := (5 + "x") | 7
+   write(x)
+   if 1 + [] then write("then") else show("else")
+   write(f("q") | "f failed")
+   show("in f")
+   every write(1 to "z")
+   show("to")
+   l := [1, 2]
+   write(l["a"] | "bad subscript")
+   write(!3.5 | "ok bang", " ", *x)
+   x := 10
+   x +:= "b"
+   write(x)
+   show("augmented")
+   write(?[] | "empty", " ", ?"" | "e2")
+   write(&errornumber | "cleared")
+   runerr(123, "val")
+   show("runerr")
+   every x := 1 to 3 do write(x / (x - 2) | "div")
+   show("division")
+   while write(read(5))
+   show("read")
+   #  an error in a generator, a scan, a co-expression, a record
+   every write(gen([1, "x", 3]))
+   show("gen")
+   "abc" ? write(tab(upto(5)) | "scan failed", " ", &pos)
+   show("scan")
+   c := create (1 | (2 + "b") | 3)
+   while write(@c)
+   show("coexp")
+   write(@5 | "not a co-expression")
+   p := pt(1, 2)
+   write(p.z | "no field", " ", p["w"] | "no subscript")
+   show("field")
+   write((p.x := "a") + 1 | "assigned", " ", p.x)
+   t := table()
+   write(t[[]] := 3, " ", *t)
+   write(sort(5) | "sort", " ", *5, " ", *t)
+   write((1 := 2) | "not a variable")
+   show("assign")
+   write(char(300) | "char", " ", repl("a", -1) | "repl", " ", "a" ++ [] | "cset")
+   show("functions")
+   write(if not (1 + "a") then "not" else "is")
+   write((1 + "a") | (2 + "b") | "both failed")
+   &error := 1
+   write(1 + "a") | write("one left: ", &error)
+   &error := 0
+   write(&errornumber)
+end

@@ -171,7 +171,7 @@ func Div(a, b V) V {
 	return arith(a, b,
 		func(x, y int) (int, bool) {
 			if y == 0 {
-				fail(201, "division by zero", b)
+				failBare(201, "division by zero")
 			}
 			if y == -1 {
 				return -x, x != math.MinInt
@@ -181,7 +181,7 @@ func Div(a, b V) V {
 		func(x, y float64) float64 { return x / y },
 		func(x, y *big.Int) *big.Int {
 			if y.Sign() == 0 {
-				fail(201, "division by zero", b)
+				failBare(201, "division by zero")
 			}
 			return x.Quo(x, y)
 		})
@@ -191,7 +191,7 @@ func Mod(a, b V) V {
 	return arith(a, b,
 		func(x, y int) (int, bool) {
 			if y == 0 {
-				fail(202, "remaindering by zero", b)
+				failBare(202, "remaindering by zero")
 			}
 			if y == -1 {
 				return 0, true
@@ -201,7 +201,7 @@ func Mod(a, b V) V {
 		math.Mod,
 		func(x, y *big.Int) *big.Int {
 			if y.Sign() == 0 {
-				fail(202, "remaindering by zero", b)
+				failBare(202, "remaindering by zero")
 			}
 			return x.Rem(x, y)
 		})
@@ -209,6 +209,25 @@ func Mod(a, b V) V {
 
 // Pow is a ^ b.
 func Pow(a, b V) V {
+	base := toNum(a)
+	if y, ok := toNum(b).(float64); ok {
+		// a power that is real is not taken of a negative number
+		switch x := base.(type) {
+		case int:
+			if x < 0 {
+				failBare(206, "negative first argument to real exponentiation")
+			}
+		case float64:
+			if x < 0 {
+				failBare(206, "negative first argument to real exponentiation")
+			}
+		case Big:
+			if x.neg {
+				failBare(206, "negative first argument to real exponentiation")
+			}
+		}
+		_ = y
+	}
 	return arith(a, b,
 		func(x, y int) (int, bool) {
 			if y < 0 {
@@ -242,7 +261,7 @@ func Pow(a, b V) V {
 				return x.SetInt64(0) // x is not 0, 1 or -1
 			}
 			if !y.IsInt64() || y.Int64() > 1<<24 {
-				fail(203, "integer overflow", b)
+				failBare(203, "integer overflow")
 			}
 			return x.Exp(x, y, nil)
 		})

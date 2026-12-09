@@ -19,6 +19,8 @@ package rt
 import (
 	"fmt"
 	"iter"
+	"math"
+	"math/big"
 	"os"
 	"runtime/debug"
 	"runtime/pprof"
@@ -97,10 +99,13 @@ func Image(v V) string {
 	case float64:
 		return formatReal(v)
 	case Big:
-		// Icon shows only the size of a very long one, estimated from
-		// the number of its bits
-		if digits := int(float64(v.int().BitLen()) * 0.3010299956639812); digits >= 30 {
-			return fmt.Sprintf("integer(~10^%d)", digits)
+		// Icon shows only the size of a very long one: the power of ten
+		// that is nearest to it.
+		if x := v.int(); x.BitLen() >= 99 {
+			mant := new(big.Float)
+			exp := new(big.Float).SetInt(x).MantExp(mant)
+			m, _ := mant.Abs(mant).Float64()
+			return fmt.Sprintf("integer(~10^%d)", int(math.Floor(math.Log10(m)+float64(exp)*math.Log10(2)+0.5)))
 		}
 		return v.String()
 	case *List:
@@ -182,6 +187,23 @@ func toStr(v V) string {
 	return ""
 }
 
+// isStr reports whether v is a string or can be made one.
+func isStr(v V) bool {
+	switch v.(type) {
+	case string, int, float64, Big, Cset:
+		return true
+	}
+	return false
+}
+
+// strOr is toStr, but with the error num if v cannot be a string.
+func strOr(v V, num int, msg string) string {
+	if !isStr(v) {
+		fail(num, msg, v)
+	}
+	return toStr(v)
+}
+
 // Str returns v as a string.
 func Str(v V) V { return toStr(v) }
 
@@ -206,7 +228,7 @@ func Size(a V) V {
 	case *Coexp:
 		return a.count
 	}
-	return len(toStr(a))
+	return len(strOr(a, 112, "invalid type to size operation"))
 }
 
 func SLt(a, b V) bool { return toStr(a) < toStr(b) }
@@ -250,3 +272,8 @@ func Differ(a, b V) bool { return a != b }
 
 // atExit has what is done when the program ends.
 var atExit []func()
+
+// failBare is fail for an error that has no offending value.
+func failBare(num int, msg string) {
+	panic(&Error{Num: num, Msg: msg})
+}

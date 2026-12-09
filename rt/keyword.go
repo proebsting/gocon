@@ -141,6 +141,10 @@ func Name(v V) V {
 	switch x := v.(type) {
 	case namedVar:
 		return x.name
+	case *Proc:
+		return x.name
+	case errorsVar:
+		return "&error"
 	case field:
 		return x.r.t.Name + "." + x.r.t.Fields[x.i]
 	case listElem:
@@ -159,5 +163,11 @@ func Name(v V) V {
 		return "&trace"
 	}
 	fail(111, "variable expected", v)
+	return nil
+}
+
+// Delay is delay(i): it waits i milliseconds.
+func Delay(i V) V {
+	time.Sleep(time.Duration(toInt(i)) * time.Millisecond)
 	return nil
 }

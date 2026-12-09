@@ -56,16 +56,22 @@ An early slice, to try the design on real output.  It translates:
   `write`, `writes`
 
 Anything else stops the translation with a message that says what is
-not yet supported and where.  The largest thing missing is error
-conversion (`&error`); others are tracing (`&trace` can be assigned,
-but does nothing), `loadfunc`, and the traceback of a run-time error.
+not yet supported and where.  What is missing: tracing (`&trace` can be
+assigned, but does nothing), the traceback of a run-time error,
+`loadfunc`, and the keyboard and storage-region functions and keywords.
 
-Of the 60 programs of Jcon's test suite that need no linking or
-graphics, 58 translate.  57 of them give the expected output, and
-`substring` gives Icon 9's output where Jcon's expected output differs
-from it (`s[3+:-8]`).  Of Jcon's other test programs, the 19 that
-translate give the output that Icon 9 gives, but for what depends on
-the machine.
+Error conversion (`&error`, `&errornumber`, `&errortext`, `&errorvalue`,
+`errorclear`) is there for a program that mentions `&error`.  In such a
+program each operation that can raise a run-time error is written so
+that it can fail instead (`internal/gen/guard.go`); the Go of other
+programs is as it was.
+
+All 60 programs of Jcon's test suite that need no linking or graphics
+translate.  59 of them give the expected output, and `substring` gives
+Icon 9's output where Jcon's expected output differs from it
+(`s[3+:-8]`).  Of Jcon's other test programs, the 21 that translate and
+that Icon 9 runs give the output that Icon 9 gives, but for what depends
+on the machine and for `tracing`.
 
 Where it differs from Icon 9 on purpose: the elements of a table or set
 come in the order in which they were inserted, so `?x` on a table or
