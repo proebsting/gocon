@@ -156,6 +156,7 @@ type proc struct {
 	goName    string
 	generator bool
 	mayVar    bool        // a result can be a variable
+	asValue   bool        // it is used as a value, and not only called
 	results   []*ast.Node // the expressions of its return and suspend
 }
 
@@ -225,6 +226,46 @@ var builtins = map[string]builtin{
 	"bal":   {"rt.Bal", kMulti, -1, ""},
 	"entab": {"rt.Entab", kOne, -1, ""},
 	"detab": {"rt.Detab", kOne, -1, ""},
+
+	"proc":   {"rt.ProcOf", kMaybe, 2, ""},
+	"args":   {"rt.ArgsOf", kOne, 1, ""},
+	"iand":   {"rt.Iand", kOne, 2, ""},
+	"ior":    {"rt.Ior", kOne, 2, ""},
+	"ixor":   {"rt.Ixor", kOne, 2, ""},
+	"icom":   {"rt.Icom", kOne, 1, ""},
+	"ishift": {"rt.Ishift", kOne, 2, ""},
+	"sqrt":   {"rt.Sqrt", kOne, 1, ""},
+	"exp":    {"rt.Exp", kOne, 1, ""},
+	"log":    {"rt.Log", kOne, 2, ""},
+	"sin":    {"rt.Sin", kOne, 1, ""},
+	"cos":    {"rt.Cos", kOne, 1, ""},
+	"tan":    {"rt.Tan", kOne, 1, ""},
+	"asin":   {"rt.Asin", kOne, 1, ""},
+	"acos":   {"rt.Acos", kOne, 1, ""},
+	"atan":   {"rt.Atan", kOne, 2, ""},
+	"dtor":   {"rt.Dtor", kOne, 1, ""},
+	"rtod":   {"rt.Rtod", kOne, 1, ""},
+}
+
+// iconFunctions has the names of the functions of Icon.  A name that is
+// declared nowhere is one of these or a local variable.
+var iconFunctions = map[string]bool{}
+
+func init() {
+	for _, f := range strings.Fields(`abs acos any args asin atan bal callout center char chdir
+		close collect copy cos cset delete detab display dtor entab errorclear exit exp find
+		flush function get getch getche getenv iand icom image insert integer ior ishift ixor
+		kbhit key left list loadfunc log many map match member move name numeric open ord pop
+		pos proc pull push put read reads real remove rename repl reverse right rtod runerr
+		seek seq serial set sin sort sortf sqrt stop string system tab table tan trim type
+		upto variable where write writes`) {
+		iconFunctions[f] = true
+	}
+	for name := range builtins {
+		if !iconFunctions[name] {
+			panic(name + " is not a function of Icon")
+		}
+	}
 }
 
 // The keywords that are values or Go variables.  Those of keywordSet can
@@ -325,6 +366,10 @@ type gen struct {
 	nflag     int
 	nlabel    int
 	nalt      int
+
+	// The program calls something that is not a named procedure, or
+	// looks one up by name, so every procedure must be there as a value.
+	dynamic bool
 }
 
 // Generate returns the Go source of the program whose tree is f.  src is
@@ -364,6 +409,8 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 			}
 		case "Record":
 			g.records[d.Ident.Name] = true
+		case "Invocable":
+			g.dynamic = true
 		default:
 			unsupported(d, "a %s declaration", strings.ToLower(d.Type))
 		}
@@ -419,6 +466,35 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 		usesIter = usesIter || p.generator
 		body.WriteString("\n")
 		body.WriteString(g.procedure(p))
+	}
+	// The procedures that are values.  They are assigned when the program
+	// starts: Go does not let the initial value of a variable refer to a
+	// function that refers to the variable.
+	var values, inits []string
+	for _, p := range order {
+		if !p.asValue && !g.dynamic {
+			continue
+		}
+		args := make([]string, len(p.node.ParamList))
+		for i := range args {
+			args[i] = fmt.Sprintf("a[%d]", i)
+		}
+		param := "a []rt.V"
+		if len(args) == 0 {
+			param = "[]rt.V"
+		}
+		c := fmt.Sprintf("%s(%s)", p.goName, strings.Join(args, ", "))
+		if !p.generator {
+			c = "rt.Result(" + c + ")"
+		}
+		values = append(values, g.procValue(p))
+		inits = append(inits, fmt.Sprintf("%s = rt.NewProc(%q, %d, func(%s) iter.Seq[rt.V] { return %s })",
+			g.procValue(p), p.name, len(args), param, c))
+	}
+	if len(values) > 0 {
+		usesIter = true
+		fmt.Fprintf(&body, "\n// The procedures as values.\nvar %s rt.V\n\nfunc init() {\n%s\n}\n",
+			strings.Join(values, ", "), strings.Join(inits, "\n"))
 	}
 	m := g.procs["main"]
 	if m == nil {
@@ -508,11 +584,21 @@ func (g *gen) variable(n *ast.Node) (name string, ok bool) {
 	case "undeclared":
 		// With one source file, a name that is declared nowhere is a
 		// function or a local.
-		if builtins[n.Name].fn == "" {
+		if !iconFunctions[n.Name] {
 			return mangle(n.Name), true
 		}
 	}
 	return "", false
+}
+
+// procValue returns the name of the Go variable that has the procedure
+// p as a value.
+func (g *gen) procValue(p *proc) string {
+	name := "proc_" + p.goName
+	for g.procs[name] != nil || g.globals[name] || g.records[name] {
+		name += "_"
+	}
+	return name
 }
 
 func isLocal(n *ast.Node) bool {
@@ -573,8 +659,19 @@ func (g *gen) canBeVar(n *ast.Node) bool {
 		if p := g.userProc(n.Fn); p != nil {
 			return p.mayVar
 		}
+		return g.isDynamic(n)
 	}
 	return false
+}
+
+// isDynamic reports whether the call n calls a value, and not a
+// procedure, function or record constructor by its name.
+func (g *gen) isDynamic(n *ast.Node) bool {
+	fn := n.Fn
+	if g.userProc(fn) != nil || g.record(fn) != "" {
+		return false
+	}
+	return !(fn.Type == "Ident" && fn.Sem != nil && fn.Sem.Scope == "undeclared" && iconFunctions[fn.Name])
 }
 
 // setMode records in g.modes what the result of n, and of everything in
@@ -822,7 +919,7 @@ func (g *gen) procedure(p *proc) string {
 		g.nodes[n.ID] = n
 		switch n.Type {
 		case "Ident":
-			if parent.Type == "Call" && parent.Fn == n {
+			if parent.Type == "Call" && parent.Fn == n && !g.isDynamic(parent) {
 				break
 			}
 			if _, ok := g.variable(n); !ok {
@@ -1049,6 +1146,9 @@ func (g *gen) kind1(n *ast.Node) kind {
 		if _, ok := cmpAssign(n.Op); ok {
 			return seq(g.kind(n.Left), g.kind(n.Right), kMaybe)
 		}
+		if n.Op == "!" {
+			return seq(g.kind(n.Left), g.kind(n.Right), kMulti)
+		}
 		if left := unparen(n.Left); isAssignment(n.Op) && left.Type == "Key" && left.Name == "pos" {
 			return seq(g.kind(n.Right), kMaybe)
 		}
@@ -1084,6 +1184,8 @@ func (g *gen) kind1(n *ast.Node) kind {
 			}
 		} else if b := g.builtin(n.Fn); b.fn != "" {
 			ks = append(ks, g.builtinKind(n, b))
+		} else if g.isDynamic(n) {
+			ks = append(ks, g.kind(n.Fn), kMulti)
 		}
 		return seq(ks...)
 	case "ToBy":
@@ -1230,6 +1332,17 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 	case "Ident":
 		if name, ok := g.variable(n); ok {
 			return val{s: name, atom: true, lv: true, heap: !isLocal(n)}, true
+		}
+		// a procedure, record constructor or function as a value
+		if p := g.userProc(n); p != nil {
+			p.asValue = true
+			return val{s: g.procValue(p), atom: true}, true
+		}
+		if r := g.record(n); r != "" {
+			return val{s: "rt.Constructor(" + r + ")", atom: true}, true
+		}
+		if g.builtin(n).fn != "" {
+			return val{s: fmt.Sprintf("rt.Func(%q)", n.Name), atom: true}, true
 		}
 	case "Intlit":
 		if _, err := strconv.Atoi(string(n.Int)); err != nil {
@@ -1498,7 +1611,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 	}
 	switch n.Type {
 	case "Ident":
-		unsupported(n, "%s used as a value (procedures and functions as values)", n.Name)
+		unsupported(n, "the function %s", n.Name)
 
 	case "Key":
 		if n.Name != "fail" {
@@ -1780,6 +1893,11 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 	}
 	if fn := arith[op]; fn != "" {
 		g.operands(pair, func(v []val) { k(call(fn, v...)) })
+		return
+	}
+	if op == "!" {
+		g.dynamic = true
+		g.operands(pair, func(v []val) { g.dynamicCall(n, call("rt.Apply", v...).s, k) })
 		return
 	}
 	if c, ok := compare[op]; ok {
@@ -2251,10 +2369,14 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 	}
 	p := g.userProc(n.Fn)
 	if p == nil {
-		if n.Fn.Type == "Ident" {
-			unsupported(n, "a call of %s, which is not a procedure of this file or a function that gocon has", n.Fn.Name)
+		if !g.isDynamic(n) {
+			unsupported(n, "the function %s", n.Fn.Name)
 		}
-		unsupported(n, "a call of anything but a named procedure")
+		g.dynamic = true
+		g.operands(append([]*ast.Node{n.Fn}, args...), func(v []val) {
+			g.dynamicCall(n, call("rt.Call", v...).s, k)
+		})
+		return
 	}
 	g.operands(args, func(v []val) {
 		c := call(p.goName, g.fit(v, len(p.node.ParamList))...).s
@@ -2282,6 +2404,18 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		default:
 			g.ifOK(c, k)
 		}
+	})
+}
+
+// dynamicCall writes the call c of a value, for the expression n.  The
+// results are a sequence, and any of them may be a variable.
+func (g *gen) dynamicCall(n *ast.Node, c string, k func(val)) {
+	delete(g.targets, n)
+	g.rangeOver(n, c, func(t val) {
+		if g.want(n) && g.mode(n) == mValue {
+			t = val{s: "rt.Deref(" + t.s + ")", atom: true}
+		}
+		k(t)
 	})
 }
 

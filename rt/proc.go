@@ -1,0 +1,415 @@
+package rt
+
+import (
+	"iter"
+	"math"
+)
+
+// A Proc is a procedure, function or record constructor as a value.
+//
+// A program calls its procedures and the functions directly, by name.
+// A Proc is what it has when it uses one as a value, and it is called
+// with Call, which takes the arguments as a slice and gives the results
+// as a sequence, whatever the procedure is.
+type Proc struct {
+	name  string
+	kind  string // "procedure", "function" or "record constructor"
+	arity int    // the number of parameters, or -1 if any number
+	call  func(args []V) iter.Seq[V]
+}
+
+// procs has the procedures of the program that proc(s) and a call of a
+// string can find.
+var procs = map[string]*Proc{}
+
+// NewProc makes the value of a procedure of the program.  call is given
+// as many arguments as the procedure has parameters.
+func NewProc(name string, arity int, call func(args []V) iter.Seq[V]) V {
+	p := &Proc{name, "procedure", arity, call}
+	procs[name] = p
+	return p
+}
+
+// Result is the result sequence of a procedure that does not suspend:
+// the value it returned, or nothing if it failed.
+func Result(v V, ok bool) iter.Seq[V] {
+	return func(yield func(V) bool) {
+		if ok {
+			yield(v)
+		}
+	}
+}
+
+func one(v V) iter.Seq[V] { return Result(v, true) }
+
+// Constructor is the record constructor of t as a value.
+func Constructor(t *RecordType) V {
+	if t.proc == nil {
+		t.proc = &Proc{t.Name, "record constructor", len(t.Fields), func(a []V) iter.Seq[V] {
+			return one(NewRecord(t, a...))
+		}}
+	}
+	return t.proc
+}
+
+// Func is the function called name as a value.
+func Func(name string) V {
+	if f, ok := funcs[name]; ok {
+		return f
+	}
+	panic("gocon: no function " + name)
+}
+
+// fit makes args the length that p takes.
+func (p *Proc) fit(args []V) []V {
+	if p.arity < 0 || len(args) == p.arity {
+		return args
+	}
+	out := make([]V, p.arity)
+	copy(out, args)
+	return out
+}
+
+// callable returns what a call of f with n arguments calls: a Proc, or
+// an integer for mutual evaluation.
+func callable(f V, n int) (*Proc, int) {
+	switch f := f.(type) {
+	case *Proc:
+		return f, 0
+	case int:
+		return nil, f
+	case string:
+		if i, ok := number(f); ok {
+			if k, ok := i.(int); ok {
+				return nil, k
+			}
+		}
+		if p, ok := named(f, n); ok {
+			return p, 0
+		}
+	}
+	fail(106, "procedure or integer expected", f)
+	return nil, 0
+}
+
+// named finds the procedure, function or operator of n operands that
+// the string s names.
+func named(s string, n int) (*Proc, bool) {
+	if p, ok := procs[s]; ok {
+		return p, true
+	}
+	if p, ok := funcs[s]; ok {
+		return p, true
+	}
+	if p, ok := operators[opKey{s, n}]; ok {
+		return p, true
+	}
+	return nil, false
+}
+
+// Call is f(args...) where f is not the name of a procedure or function:
+// it is a value, which may also be an integer, selecting an argument, or
+// a string that names a procedure.
+func Call(f V, args ...V) iter.Seq[V] {
+	p, i := callable(f, len(args))
+	if p != nil {
+		return p.call(p.fit(args))
+	}
+	// i(e1, e2, ...) is the i'th argument
+	return func(yield func(V) bool) {
+		if i < 0 {
+			i += len(args) + 1
+		}
+		if i >= 1 && i <= len(args) {
+			yield(args[i-1])
+		}
+	}
+}
+
+// Apply is "f ! l": f called with the elements of the list l.
+func Apply(f, l V) iter.Seq[V] {
+	x, ok := l.(*List)
+	if !ok {
+		fail(108, "list expected", l)
+	}
+	return Call(f, append([]V(nil), x.e...)...)
+}
+
+// ProcOf is proc(x, i).
+func ProcOf(x, i V) (V, bool) {
+	if p, ok := x.(*Proc); ok {
+		return p, true
+	}
+	s, ok := x.(string)
+	if !ok {
+		return nil, false
+	}
+	n := 1
+	if i != nil {
+		n = toInt(i)
+	}
+	if p, ok := procs[s]; ok {
+		return p, true
+	}
+	if p, ok := operators[opKey{s, n}]; ok {
+		return p, true
+	}
+	if p, ok := funcs[s]; ok {
+		return p, true
+	}
+	return nil, false
+}
+
+// ArgsOf is args(p).
+func ArgsOf(p V) V {
+	f, ok := p.(*Proc)
+	if !ok {
+		fail(106, "procedure or integer expected", p)
+	}
+	return f.arity
+}
+
+// ---- the functions and operators as values
+
+var funcs = map[string]*Proc{}
+
+type opKey struct {
+	name string
+	n    int
+}
+
+var operators = map[opKey]*Proc{}
+
+func function(name string, arity int, call func(a []V) iter.Seq[V]) {
+	funcs[name] = &Proc{name, "function", arity, call}
+}
+
+// atLeast makes a at least n long.
+func atLeast(a []V, n int) []V {
+	for len(a) < n {
+		a = append(a, nil)
+	}
+	return a
+}
+
+func v1(f func(V) V) func([]V) iter.Seq[V] { return func(a []V) iter.Seq[V] { return one(f(a[0])) } }
+func v2(f func(V, V) V) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { return one(f(a[0], a[1])) }
+}
+func v3(f func(V, V, V) V) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { return one(f(a[0], a[1], a[2])) }
+}
+func vn(f func(...V) V) func([]V) iter.Seq[V] { return func(a []V) iter.Seq[V] { return one(f(a...)) } }
+func v1n(f func(V, ...V) V) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { a = atLeast(a, 1); return one(f(a[0], a[1:]...)) }
+}
+func m1(f func(V) (V, bool)) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { return Result(f(a[0])) }
+}
+func m2(f func(V, V) (V, bool)) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { return Result(f(a[0], a[1])) }
+}
+func m1n(f func(V, ...V) (V, bool)) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { a = atLeast(a, 1); return Result(f(a[0], a[1:]...)) }
+}
+func g1(f func(V) iter.Seq[V]) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { return f(a[0]) }
+}
+func g2(f func(V, V) iter.Seq[V]) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { return f(a[0], a[1]) }
+}
+func g1n(f func(V, ...V) iter.Seq[V]) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { a = atLeast(a, 1); return f(a[0], a[1:]...) }
+}
+
+// test makes a comparison an operator: its result is the right operand.
+func test(f func(V, V) bool, conv func(V, V) V) func([]V) iter.Seq[V] {
+	return func(a []V) iter.Seq[V] { return Result(conv(a[0], a[1]), f(a[0], a[1])) }
+}
+
+func init() {
+	function("write", -1, vn(Write))
+	function("writes", -1, vn(Writes))
+	function("stop", -1, vn(Stop))
+	function("read", 0, func([]V) iter.Seq[V] { return Result(Read()) })
+	function("image", 1, v1(ImageOf))
+	function("type", 1, v1(Type))
+	function("integer", 1, m1(Integer))
+	function("numeric", 1, m1(Numeric))
+	function("string", 1, m1(String))
+	function("real", 1, m1(Real))
+	function("cset", 1, m1(CsetOf))
+	function("list", 2, v2(ListOf))
+	function("put", -1, v1n(Put))
+	function("push", -1, v1n(Push))
+	function("get", 1, m1(Get))
+	function("pop", 1, m1(Get))
+	function("pull", 1, m1(Pull))
+	function("table", 1, v1(TableOf))
+	function("set", 1, v1(SetOf))
+	function("insert", 3, v3(Insert))
+	function("delete", 2, v2(Delete))
+	function("member", 2, m2(Member))
+	function("key", 1, g1(Key))
+	function("seq", 2, g2(Seq))
+	function("left", 3, v3(Left))
+	function("right", 3, v3(Right))
+	function("center", 3, v3(Center))
+	function("trim", 2, v2(Trim))
+	function("map", 3, v3(Map))
+	function("repl", 2, v2(Repl))
+	function("reverse", 1, v1(Reverse))
+	function("char", 1, v1(Char))
+	function("ord", 1, v1(Ord))
+	function("find", -1, g1n(Find))
+	function("upto", -1, g1n(Upto))
+	function("many", -1, m1n(Many))
+	function("any", -1, m1n(Any))
+	function("match", -1, m1n(Match))
+	function("tab", 1, g1(TabGen))
+	function("move", 1, g1(MoveGen))
+	function("pos", 1, m1(PosIs))
+	function("sort", 2, v2(Sort))
+	function("abs", 1, v1(Abs))
+	function("copy", 1, v1(Copy))
+	function("bal", -1, func(a []V) iter.Seq[V] { return Bal(a...) })
+	function("entab", -1, v1n(Entab))
+	function("detab", -1, v1n(Detab))
+	function("proc", 2, m2(ProcOf))
+	function("args", 1, v1(ArgsOf))
+	function("iand", 2, v2(Iand))
+	function("ior", 2, v2(Ior))
+	function("ixor", 2, v2(Ixor))
+	function("icom", 1, v1(Icom))
+	function("ishift", 2, v2(Ishift))
+	function("sqrt", 1, v1(Sqrt))
+	function("exp", 1, v1(Exp))
+	function("log", 2, v2(Log))
+	function("sin", 1, v1(Sin))
+	function("cos", 1, v1(Cos))
+	function("tan", 1, v1(Tan))
+	function("asin", 1, v1(Asin))
+	function("acos", 1, v1(Acos))
+	function("atan", 2, v2(Atan))
+	function("dtor", 1, v1(Dtor))
+	function("rtod", 1, v1(Rtod))
+
+	op := func(name string, n int, call func(a []V) iter.Seq[V]) {
+		operators[opKey{name, n}] = &Proc{name, "function", n, call}
+	}
+	op("+", 2, v2(Add))
+	op("-", 2, v2(Sub))
+	op("*", 2, v2(Mul))
+	op("/", 2, v2(Div))
+	op("%", 2, v2(Mod))
+	op("^", 2, v2(Pow))
+	op("||", 2, v2(Cat))
+	op("|||", 2, v2(LCat))
+	op("++", 2, v2(Union))
+	op("--", 2, v2(Diff))
+	op("**", 2, v2(Inter))
+	op("<", 2, test(Lt, Coerced))
+	op("<=", 2, test(Le, Coerced))
+	op(">", 2, test(Gt, Coerced))
+	op(">=", 2, test(Ge, Coerced))
+	op("=", 2, test(Eq, Coerced))
+	op("~=", 2, test(Ne, Coerced))
+	str := func(a, b V) V { return Str(b) }
+	op("<<", 2, test(SLt, str))
+	op("<<=", 2, test(SLe, str))
+	op(">>", 2, test(SGt, str))
+	op(">>=", 2, test(SGe, str))
+	op("==", 2, test(SEq, str))
+	op("~==", 2, test(SNe, str))
+	same := func(a, b V) V { return b }
+	op("===", 2, test(Same, same))
+	op("~===", 2, test(Differ, same))
+	op("[]", 2, m2(Index))
+	op("...", 3, func(a []V) iter.Seq[V] {
+		if a[2] == nil {
+			return To(a[0], a[1])
+		}
+		return ToBy(a[0], a[1], a[2])
+	})
+	op("-", 1, v1(Neg))
+	op("+", 1, v1(Num))
+	op("*", 1, v1(Size))
+	op("~", 1, v1(Compl))
+	op("!", 1, g1(Bang))
+	op("?", 1, m1(Rand))
+	op("=", 1, g1(TabMatchGen))
+	op("/", 1, func(a []V) iter.Seq[V] { return Result(a[0], a[0] == nil) })
+	op(`\`, 1, func(a []V) iter.Seq[V] { return Result(a[0], a[0] != nil) })
+}
+
+// ---- the functions on bits, and of mathematics
+
+func Iand(a, b V) V { return toInt(a) & toInt(b) }
+func Ior(a, b V) V  { return toInt(a) | toInt(b) }
+func Ixor(a, b V) V { return toInt(a) ^ toInt(b) }
+func Icom(a V) V    { return ^toInt(a) }
+
+// Ishift is ishift(i, j): i shifted left by j places, or right if j is
+// negative.
+func Ishift(a, b V) V {
+	i, j := toInt(a), toInt(b)
+	switch {
+	case j >= 64:
+		return 0
+	case j >= 0:
+		return i << uint(j)
+	case j <= -64:
+		return i >> 63
+	}
+	return i >> uint(-j)
+}
+
+// real1 makes a function of mathematics one of Icon; ok says whether
+// the argument is one that the function has a value for.
+func real1(f func(float64) float64, ok func(float64) bool) func(V) V {
+	return func(a V) V {
+		x := toReal(toNum(a))
+		if ok != nil && !ok(x) {
+			fail(205, "invalid value", a)
+		}
+		return checked(f(x))
+	}
+}
+
+var (
+	Sqrt = real1(math.Sqrt, func(x float64) bool { return x >= 0 })
+	Exp  = real1(math.Exp, nil)
+	Sin  = real1(math.Sin, nil)
+	Cos  = real1(math.Cos, nil)
+	Tan  = real1(math.Tan, nil)
+	Asin = real1(math.Asin, func(x float64) bool { return x >= -1 && x <= 1 })
+	Acos = real1(math.Acos, func(x float64) bool { return x >= -1 && x <= 1 })
+	Dtor = real1(func(x float64) float64 { return x * math.Pi / 180 }, nil)
+	Rtod = real1(func(x float64) float64 { return x * 180 / math.Pi }, nil)
+)
+
+// Log is log(r1, r2): the logarithm of r1 to the base r2, which is e
+// if it is not given.
+func Log(a, b V) V {
+	x := toReal(toNum(a))
+	if x <= 0 {
+		fail(205, "invalid value", a)
+	}
+	if b == nil {
+		return math.Log(x)
+	}
+	base := toReal(toNum(b))
+	if base <= 1 {
+		fail(205, "invalid value", b)
+	}
+	return math.Log(x) / math.Log(base)
+}
+
+// Atan is atan(r1, r2): the arc tangent of r1 / r2, and r2 is 1 if it is
+// not given.
+func Atan(a, b V) V {
+	if b == nil {
+		return math.Atan(toReal(toNum(a)))
+	}
+	return math.Atan2(toReal(toNum(a)), toReal(toNum(b)))
+}

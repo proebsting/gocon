@@ -1,0 +1,92 @@
+#  procedures, functions and record constructors as values
+
+record point(x, y)
+
+global counter
+
+procedure double(x)
+   return 2 * x
+end
+
+procedure upto3()
+   suspend 1 to 3
+end
+
+procedure apply(f, x)
+   return f(x)
+end
+
+procedure compose(f, g, x)
+   return f(g(x))
+end
+
+procedure bump()
+   return counter
+end
+
+procedure twoargs(a, b)
+   return image(a) || "," || image(b)
+end
+
+procedure main()
+   local f, l, p, t, x
+   f := double
+   write(f(4), " ", apply(double, 5), " ", compose(double, double, 3), " ", apply(image, "s"))
+   write(image(f), " ", image(write), " ", image(point), " ", type(f), " ", type(write), " ", image(main))
+   every writes(apply(upto3), " ")
+   write()
+   f := upto3
+   every writes(f(), " ")
+   every writes((double | image | type)(7), " ")
+   write()
+   l := [write, writes]
+   l[1]("via a list")
+   t := table()
+   t["d"] := double
+   write(t["d"](21))
+   p := point
+   x := p(3, 4)
+   write(x.x, " ", x.y, " ", type(x))
+   write(image(f === upto3), " ", (double === double) & "same", " ", (double === upto3) | "differ")
+
+   #  a string or an integer in place of a procedure
+   write("double"(8), " ", "image"("x"), " ", "+"(2, 3), " ", "-"(5), " ", "||"("a", "b"), " ", "*"("abc"))
+   write(2("a", "b", "c"), " ", (-1)("a", "b", "c"), " ", 4("a", "b") | "no fourth", " ", "2"("p", "q"))
+   f := 1
+   write(f("first", "second"))
+   write(proc("double")(6), " ", image(proc("write")), " ", image(proc("+", 2)), " ", proc("nosuch") | "no such procedure", " ", image(proc(double)))
+   write(proc("~===", 2)(1, 2), " ", proc("<", 2)(1, 2), " ", proc("<", 2)(2, 1) | "fails")
+   write(args(double), " ", args(twoargs), " ", args(main))
+
+   #  p ! L
+   write(twoargs ! [1], " ", twoargs ! [1, 2, 3], " ", double ! [10], " ", "double" ! [11])
+   write ! ["a", "b", "c"]
+   every writes(upto3 ! [], " ")
+   write()
+   write(twoargs(1), " ", twoargs())
+   f := twoargs
+   write(f(1), " ", f(1, 2, 3))
+
+   #  a result that is a variable
+   counter := 1
+   f := bump
+   f() := 5
+   write(counter, " ", f() + 1)
+
+   #  functions that are generators or may fail
+   f := find
+   every writes(f("a", "banana"), " ")
+   write()
+   f := integer
+   write(f("12") + 1, " ", f("x") | "fails")
+   f := tab
+   "abcdef" ? (write(f(3)), write(&pos))
+
+   l := sort([write, double, 3, "s", main])
+   every writes(image(!l), "; ")
+   write()
+
+   write(iand(12, 10), " ", ior(12, 10), " ", ixor(12, 10), " ", icom(5), " ", ishift(1, 10), " ", ishift(1024, -3), " ", ishift(-8, -1))
+   write(sqrt(16), " ", sqrt(2), " ", exp(0), " ", exp(1), " ", log(&e), " ", log(100, 10), " ", log(8, 2))
+   write(sin(0), " ", cos(0), " ", tan(0), " ", asin(1), " ", acos(1), " ", atan(1), " ", atan(1, 2), " ", dtor(180), " ", rtod(&pi))
+end

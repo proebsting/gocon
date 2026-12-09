@@ -58,6 +58,8 @@ func Type(x V) V {
 		return "set"
 	case *Record:
 		return x.t.Name
+	case *Proc:
+		return "procedure"
 	}
 	return "?"
 }

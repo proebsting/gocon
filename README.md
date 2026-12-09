@@ -29,22 +29,26 @@ An early slice, to try the design on real output.  It translates:
 - `if`, `case`, `while`, `until`, `repeat`, `every`, `break` with or
   without an operand, `next`
 - the generators `to`-`by` and alternation
-- these functions: `abs`, `any`, `bal`, `center`, `copy`, `detab`,
-  `entab`, `char`, `cset`, `delete`, `find`,
-  `get`, `image`, `insert`, `integer`, `key`, `left`, `list`, `many`,
-  `map`, `match`, `member`, `move`, `numeric`, `ord`, `pop`, `pos`,
-  `pull`, `push`, `put`, `read`, `real`, `repl`, `reverse`, `right`,
-  `seq`, `set`, `sort`, `stop`, `string`, `tab`, `table`, `trim`, `type`,
-  `upto`, `write`, `writes`
+- procedures, functions and record constructors as values; calls of a
+  value, a string or an integer (`f(x)`, `"p"(x)`, `2(a, b)`), `p ! L`
+- these functions: `abs`, `acos`, `any`, `args`, `asin`, `atan`, `bal`,
+  `center`, `char`, `copy`, `cos`, `cset`, `delete`, `detab`, `dtor`,
+  `entab`, `exp`, `find`, `get`, `iand`, `icom`, `image`, `insert`,
+  `integer`, `ior`, `ishift`, `ixor`, `key`, `left`, `list`, `log`,
+  `many`, `map`, `match`, `member`, `move`, `numeric`, `ord`, `pop`,
+  `pos`, `proc`, `pull`, `push`, `put`, `read`, `real`, `repl`,
+  `reverse`, `right`, `rtod`, `seq`, `set`, `sin`, `sort`, `sqrt`,
+  `stop`, `string`, `tab`, `table`, `tan`, `trim`, `type`, `upto`,
+  `write`, `writes`
 
 Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest things missing are large
-integers, co-expressions, files, and procedures as values.
+integers, co-expressions and files.
 
 Of the 60 programs of Jcon's test suite that need no linking, graphics
-or error conversion, 39 translate.  38 of them give the expected output,
-and the other, `substring`, gives Icon 9's output where Jcon's expected
-output differs from it (`s[3+:-8]`).
+or error conversion, 45 translate.  43 of them give the expected output,
+`substring` gives Icon 9's output where Jcon's expected output differs
+from it (`s[3+:-8]`), and `arith` needs large integers.
 
 Where it differs from Icon 9 on purpose: the elements of a table or set
 come in the order in which they were inserted, so `?x` on a table or
@@ -63,6 +67,10 @@ A value is an `rt.V`, which is Go's `any`: null is `nil`, an integer an
 `int`, a string a `string`, and a structure a pointer.  A named variable
 is a Go variable.  Any other variable is an `rt.Var`, made only where an
 expression is used as a variable.
+
+A procedure is called directly, by its name.  Where a program uses one
+as a value it gets an `*rt.Proc`, which wraps the Go function so that it
+takes a slice of arguments and returns a sequence; `rt.Call` calls one.
 
 The package comment of `internal/gen` gives the rules.
 

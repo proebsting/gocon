@@ -110,6 +110,7 @@ type RecordType struct {
 	Name   string
 	Fields []string
 	count  int
+	proc   *Proc // its constructor as a value, once that is asked for
 }
 
 type Record struct {

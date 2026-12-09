@@ -82,6 +82,8 @@ func Image(v V) string {
 		return fmt.Sprintf("set_%d(%d)", v.serial, v.m.live)
 	case *Record:
 		return fmt.Sprintf("record %s_%d(%d)", v.t.Name, v.serial, len(v.f))
+	case *Proc:
+		return v.kind + " " + v.name
 	case Var:
 		return Image(v.Get())
 	case Cset:
