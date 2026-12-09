@@ -16,6 +16,26 @@ func parseNum(s string) (V, bool) {
 	if n, err := strconv.Atoi(s); err == nil {
 		return n, true
 	}
+	// a radix literal, as 16rFF
+	if i := strings.IndexAny(s, "rR"); i > 0 {
+		digits := s[:i]
+		neg := false
+		if digits[0] == '+' || digits[0] == '-' {
+			neg, digits = digits[0] == '-', digits[1:]
+		}
+		base, err := strconv.Atoi(digits)
+		if err != nil || base < 2 || base > 36 || strings.ContainsAny(s[i+1:], "+-_") {
+			return nil, false
+		}
+		n, err := strconv.ParseInt(s[i+1:], base, 64)
+		if err != nil {
+			return nil, false
+		}
+		if neg {
+			n = -n
+		}
+		return int(n), true
+	}
 	if s == "" || strings.Trim(s, "0123456789.eE+-") != "" {
 		return nil, false
 	}

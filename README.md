@@ -13,13 +13,14 @@ An early slice, to try the design on real output.  It translates:
 
 - integers, reals, strings, csets and the null value
 - lists, tables, sets and records, with subscripting, sections, fields,
-  `!x` and `*x`
+  `!x`, `?x` and `*x`
 - variables: parameters, locals, statics and globals, and the variables
   that are not names (`l[i]`, `r.f`, `!x`, a procedure's result), which
   can be assigned to wherever Icon allows it
 - arithmetic, concatenation, comparison, the cset operators, assignment
   and augmented assignment, reversible assignment and exchange (`<-`,
   `:=:`, `<->`), `&`, `\x`, `/x`, `not`
+- random selection with Icon 9's generator, and `&random`
 - string scanning (`s ? e`, `=s`, `&subject`, `&pos`), including leaving
   a scanning expression by `break`, `next`, `return`, `fail` or `suspend`
 - procedures, with `initial`, `return`, `fail` and `suspend`, called by
@@ -35,16 +36,17 @@ An early slice, to try the design on real output.  It translates:
 
 Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest things missing are large
-integers, `?x`, `break` with an operand, co-expressions, files, and
-procedures as values.
+integers, `break` with an operand, co-expressions, files, and procedures
+as values.
 
 Of the 60 programs of Jcon's test suite that need no linking, graphics
-or error conversion, 23 translate.  22 of them give the expected output,
+or error conversion, 27 translate.  26 of them give the expected output,
 and the other, `substring`, gives Icon 9's output where Jcon's expected
 output differs from it (`s[3+:-8]`).
 
 Where it differs from Icon 9 on purpose: the elements of a table or set
-come in the order in which they were inserted.
+come in the order in which they were inserted, so `?x` on a table or
+set does not choose the element that Icon 9 would.
 
 ## The design, in brief
 

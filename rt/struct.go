@@ -60,6 +60,19 @@ func (m *omap) remove(key V) {
 	}
 }
 
+// nth returns the live entry with k live entries before it.
+func (m *omap) nth(k int) (entry, bool) {
+	for _, e := range m.entries {
+		if e.live {
+			if k == 0 {
+				return e, true
+			}
+			k--
+		}
+	}
+	return entry{}, false
+}
+
 // all generates the indexes of the live entries, including those added
 // while it runs.
 func (m *omap) all(yield func(int) bool) {
@@ -156,6 +169,9 @@ func recordIndex(r *Record, i V) (int, bool) {
 	if name, ok := i.(string); ok {
 		if k, ok := r.t.index(name); ok {
 			return k, true
+		}
+		if _, ok := number(name); !ok {
+			return 0, false // not a field and not a number
 		}
 	}
 	return element(i, len(r.f))

@@ -220,12 +220,16 @@ var builtins = map[string]builtin{
 	"abs":  {"rt.Abs", kOne, 1, ""},
 }
 
-// The keywords that are values or, for &subject and &pos, Go variables.
+// The keywords that are values or Go variables.  Those of keywordSet can
+// be assigned to: rt has SetX for the assignment and XVar for the
+// keyword as a variable.
 var keywords = map[string]string{
-	"null": "nil", "subject": "rt.Subject", "pos": "rt.Pos",
+	"null": "nil", "subject": "rt.Subject", "pos": "rt.Pos", "random": "rt.Random",
 	"digits": "rt.Digits", "lcase": "rt.Lcase", "ucase": "rt.Ucase",
 	"letters": "rt.Letters", "ascii": "rt.Ascii", "cset": "rt.AllChars",
 }
+
+var keywordSet = map[string]bool{"subject": true, "pos": true, "random": true}
 
 func isPos(n *ast.Node) bool {
 	n = unparen(n)
@@ -964,7 +968,7 @@ func (g *gen) kind1(n *ast.Node) kind {
 		}
 	case "Unop":
 		switch n.Op {
-		case `\`, "/":
+		case `\`, "/", "?":
 			return seq(g.kind(n.Operand), kMaybe)
 		case "!":
 			return seq(g.kind(n.Operand), kMulti)
@@ -1175,7 +1179,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 	case "Csetlit":
 		return val{s: "rt.NewCset(" + strconv.Quote(bytesOf(n.Str)) + ")", atom: true}, true
 	case "Key":
-		if g.mode(n) != mValue && (n.Name == "pos" || n.Name == "subject") {
+		if g.mode(n) != mValue && keywordSet[n.Name] {
 			// as a variable
 			return val{s: keywords[n.Name] + "Var", atom: true}, true
 		}
@@ -1457,6 +1461,14 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 				}
 				k(a)
 				g.p("}")
+			case "?":
+				if g.mode(n) == mValue {
+					g.maybe(n, call("rt.Rand", a).s, k)
+				} else if name, ok := g.byAddress(n.Operand, g.mode(n)); ok {
+					g.maybe(n, "rt.RandVar(&"+name+")", k)
+				} else {
+					g.maybe(n, call("rt.RandOf", a).s, k)
+				}
 			case "!":
 				if g.mode(n) == mValue {
 					g.rangeOver(n, call("rt.Bang", a).s, k)
@@ -1725,15 +1737,15 @@ func (g *gen) assign(n *ast.Node, k func(val)) {
 	fn := arith[strings.TrimSuffix(n.Op, ":=")] // "" for := and for <-
 	if left := unparen(n.Left); left.Type == "Key" {
 		cur := val{s: keywords[left.Name], atom: true}
-		if left.Name != "pos" && left.Name != "subject" {
+		if !keywordSet[left.Name] {
 			unsupported(n, "assignment to &%s", left.Name)
 		}
 		g.each(n.Right, func(v val) {
 			if fn != "" {
 				v = call(fn, cur, v)
 			}
-			if left.Name == "subject" {
-				g.p("rt.SetSubject(%s)", v.s)
+			if left.Name != "pos" {
+				g.p("rt.Set%s(%s)", strings.TrimPrefix(cur.s, "rt."), v.s)
 				k(cur)
 				return
 			}
@@ -2170,7 +2182,7 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 // maybe writes the call c, which returns a value and whether it
 // succeeded, with the code of k for its success.
 func (g *gen) maybe(n *ast.Node, c string, k func(val)) {
-	if !g.want(n) {
+	if !g.want(n) && g.mode(n) == mValue {
 		g.ifOK(c, k)
 		return
 	}

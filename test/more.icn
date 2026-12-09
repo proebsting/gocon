@@ -41,6 +41,7 @@ end
 procedure main()
    local x, y, i, l, t, s
    keyvars()
+   random()
    every x := 1 | 2 | 3 | "a" | 2.0 | &null | "zz" do writes(kind(x), "; ")
    write()
    every writes(range(1 to 11), " ")
@@ -171,4 +172,31 @@ procedure keyvars()
    s[2+:2] := "X"
    s[-1-:1] := "Y"
    write(s)
+end
+
+procedure random()
+   local l, s, r, i
+   write(&random)
+   every 1 to 5 do writes(?100, " ")
+   write(&random)
+   &random := 0
+   every 1 to 5 do writes(?100, " ")
+   write(&random)
+   write(?0, " ", ?0, " ", ?"abcdef", ?"abcdef", " ", ?[1, 2, 3, 4], " ", ?'abcdef', " ", ?1, " ", ?2.9)
+   &random := 42
+   s := "abc"
+   ?s := "X"
+   l := [1, 2, 3]
+   ?l := "Y"
+   r := rec(0)
+   ?r +:= 5
+   write(s, " ", l[1], l[2], l[3], " ", r.a, " ", ?"" | "empty fails", " ", ?[] | "empty list fails")
+   &random +:= 1
+   write(&random, " ", ?10, " ", ?"10")
+   #  the choice from a table or a set is not Icon 9's, so it is not shown
+   write(*?set([7, 8, 9]), " ", ?table() | "empty table fails")
+   i := 0
+   every 1 to 1000 do i +:= ?6
+   write(i)
+   write("16r2D" + 0, " ", integer("8r17"), " ", integer("-2r101"), " ", integer("3r3") | "bad digit", " ", r["a"], " ", r["zz"] | "no such field")
 end
