@@ -84,6 +84,8 @@ func Image(v V) string {
 		return fmt.Sprintf("record %s_%d(%d)", v.t.Name, v.serial, len(v.f))
 	case *Proc:
 		return v.kind + " " + v.name
+	case *Coexp:
+		return v.image()
 	case Var:
 		return Image(v.Get())
 	case Cset:
@@ -168,6 +170,8 @@ func Size(a V) V {
 		return len(a.f)
 	case Cset:
 		return a.size()
+	case *Coexp:
+		return a.count
 	}
 	return len(toStr(a))
 }

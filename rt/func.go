@@ -60,6 +60,8 @@ func Type(x V) V {
 		return x.t.Name
 	case *Proc:
 		return "procedure"
+	case *Coexp:
+		return "co-expression"
 	}
 	return "?"
 }

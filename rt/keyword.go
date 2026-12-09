@@ -43,7 +43,7 @@ func Features() iter.Seq[V] {
 		if runtime.GOOS == "windows" {
 			system = "MS Windows"
 		}
-		for _, f := range []string{system, "ASCII", "environment variables"} {
+		for _, f := range []string{system, "ASCII", "co-expressions", "environment variables"} {
 			if !yield(f) {
 				return
 			}

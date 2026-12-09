@@ -29,6 +29,9 @@ An early slice, to try the design on real output.  It translates:
 - `if`, `case`, `while`, `until`, `repeat`, `every`, `break` with or
   without an operand, `next`, `|e`, `e \ n`
 - parameter lists that end in `name[]`
+- co-expressions that produce results (`create e`, `@c`, `^c`, `*c`), as
+  pulled Go iterators; a co-expression cannot activate its activator,
+  and it shares `&subject` and `&pos` with the rest of the program
 - `&level`, `&features`, `&date`, `&clock`, `&dateline`, `&time`, `&host`,
   `&version`, `&progname`, `&e`, `&pi`, `&phi`
 - the generators `to`-`by` and alternation
@@ -46,10 +49,10 @@ An early slice, to try the design on real output.  It translates:
 
 Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest things missing are large
-integers, co-expressions and files.
+integers, files and error conversion (`&error`).
 
 Of the 60 programs of Jcon's test suite that need no linking, graphics
-or error conversion, 47 translate.  45 of them give the expected output,
+or error conversion, 48 translate.  46 of them give the expected output,
 `substring` gives Icon 9's output where Jcon's expected output differs
 from it (`s[3+:-8]`), and `arith` needs large integers.
 
