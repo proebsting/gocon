@@ -3,10 +3,11 @@ package interp
 import (
 	"fmt"
 	"iter"
+	"os"
 	"strconv"
 	"strings"
 
-	"gocon/internal/front"
+	"gocon/internal/ucode"
 	"gocon/rt"
 )
 
@@ -19,6 +20,11 @@ type Program struct {
 	main    *procedure
 
 	tab, move, name *rt.Proc // the functions, which are called apart
+
+	// Undeclared has a line, as Icon's linker writes it, for each
+	// identifier that no file declares and that is not a function: it is
+	// a local variable of the procedure it is in.
+	Undeclared []string
 }
 
 // A procedure is a procedure of the program.
@@ -63,13 +69,10 @@ var constKeywords = map[string]rt.V{
 	"rdrag": rt.Int(-9), "resize": rt.Int(-10),
 }
 
-// Load reads the program whose main file is at path.
-func Load(path string) (*Program, error) {
-	rt.SetProgname(rt.Str(strings.TrimSuffix(strings.TrimSuffix(path, ".icn"), ".u1")))
-	files, err := front.Ucode(path)
-	if err != nil {
-		return nil, err
-	}
+// Link makes a program that can be run of the ucode of its files, the
+// main file first.  Name is what &progname is to be.
+func Link(name string, files []ucode.File) (*Program, error) {
+	rt.SetProgname(rt.Str(name))
 	var units []*unit
 	for _, f := range files {
 		u, err := read(f.Name, f.U1, f.U2)
@@ -127,7 +130,7 @@ func link(units []*unit) (*Program, error) {
 	// the procedures
 	for _, u := range units {
 		for _, up := range u.procs {
-			if err := p.procedure(up, arity[up.name], global, index); err != nil {
+			if err := p.procedure(u.name, up, arity[up.name], global, index); err != nil {
 				return nil, fmt.Errorf("%s: %v", u.name, err)
 			}
 		}
@@ -160,7 +163,7 @@ func link(units []*unit) (*Program, error) {
 }
 
 // procedure adds the procedure up to the program.
-func (p *Program) procedure(up *uproc, arity int, global func(string) int, index map[string]int) error {
+func (p *Program) procedure(file string, up *uproc, arity int, global func(string) int, index map[string]int) error {
 	proc := &procedure{name: up.name, entry: len(p.code), nparams: max(arity, -arity), varargs: arity < 0}
 
 	// What each name means: a place among the variables of a call, among
@@ -190,6 +193,10 @@ func (p *Program) procedure(up *uproc, arity int, global func(string) int, index
 				places[i] = place{opGlobal, g}
 				continue
 			}
+		}
+		if l.flags == 0 {
+			p.Undeclared = append(p.Undeclared,
+				fmt.Sprintf("%s: %q: undeclared identifier, procedure %s", file, l.name, up.name))
 		}
 		places[i] = place{opLocal, len(proc.names)}
 		proc.names = append(proc.names, l.name)
@@ -276,6 +283,30 @@ func (p *Program) call(proc *procedure) func(args []rt.V) iter.Seq[rt.V] {
 			m.run()
 		}
 	}
+}
+
+// Exec links the program prog and runs it, with the arguments args for
+// its main procedure, and ends the process.  Name is what &progname is
+// to be.  If undeclared is set, the identifiers that are declared
+// nowhere are first reported.  &trace begins as $TRACE, if that is set,
+// and otherwise as the program was linked to have it.
+func Exec(name string, prog *ucode.Program, args []string, undeclared bool) {
+	p, err := Link(name, prog.Files)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if undeclared {
+		for _, line := range p.Undeclared {
+			fmt.Fprintln(os.Stderr, line)
+		}
+	}
+	trace := prog.Trace
+	if n, err := strconv.Atoi(os.Getenv("TRACE")); err == nil {
+		trace = n
+	}
+	rt.Trace = rt.Int(trace)
+	p.Run(args)
 }
 
 // Run runs the program, with the arguments args for its main procedure,

@@ -72,7 +72,7 @@ filter() {
 
 rm -rf _build
 mkdir -p _build
-go build -o _build/gocon ../cmd/gocon || exit 1
+go build -o _build/goconc ../cmd/goconc || exit 1
 havej=; command -v java >/dev/null && havej=1
 
 echo "              gocon          icont          jcont      CPU, as a multiple of gocon's"
@@ -86,7 +86,7 @@ for p; do
 	cat $B/$l.icn >>$d/$p.icn
     done
     a=$(args $p)
-    _build/gocon -o $d/go/main.go $d/$p.icn || continue
+    _build/goconc -o $d/go/main.go $d/$p.icn || continue
     go build -o $d/$p.gox ./$d/go || continue
     (cd $d && icont -s -o $p.ixe $p.icn) || continue
     [ -n "$havej" ] && (cd $d && $JCONT -s -o $p.jxe $p >/dev/null 2>&1) || true

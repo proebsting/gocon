@@ -7,8 +7,8 @@
 #  ipl/procs, and the Go is compiled and vetted.  Nothing of the library
 #  is run.  A line is written for each program that fails, and a count.
 #
-#  With -x each program is instead read and linked by the interpreter
-#  ("goconx -c"), which does not run it either.
+#  With -x each program is instead translated and linked for the
+#  interpreter (gocont), which does not run it either.
 
 X=
 [ "$1" = -x ] && { X=1; shift; }
@@ -18,20 +18,20 @@ cd "$(dirname "$0")/.." || exit 1
 B=_library
 rm -rf $B
 mkdir -p $B
-go build -o $B/gocon ./cmd/gocon || exit 1
-go build -o $B/goconx ./cmd/goconx || exit 1
+go build -o $B/goconc ./cmd/goconc || exit 1
+go build -o $B/gocont ./cmd/gocont || exit 1
 export IPATH="$I/procs" LPATH="$I/incl"
 
 one() {
     b=$(basename $1 .icn)
     if [ -n "$X" ]; then
-	m=$($B/goconx -c $1 2>&1 | head -1)
+	m=$($B/gocont -s -o $B/program $1 2>&1 | head -1)
 	if [ -n "$m" ]; then echo "$b: $m"; else echo "$b: ok"; fi
 	return
     fi
     d=$B/$b
     mkdir -p $d
-    m=$($B/gocon -o $d/main.go $1 2>&1 | head -1)
+    m=$($B/goconc -o $d/main.go $1 2>&1 | head -1)
     [ -z "$m" ] && m=$(go build -o /dev/null ./$d 2>&1 | grep -v '^#' | head -1)
     [ -z "$m" ] && m=$(go vet ./$d 2>&1 | grep -v '^#' | head -1)
     if [ -n "$m" ]; then echo "$b: $m"; else echo "$b: ok"; fi

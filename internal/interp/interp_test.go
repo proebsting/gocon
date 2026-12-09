@@ -12,18 +12,30 @@ import (
 	"time"
 
 	"gocon/internal/interp"
+	"gocon/internal/ucode"
 )
 
-// TestPrograms runs the Icon programs of the directory test under
-// goconx and compares what they write with what icont's translation
-// wrote (name.std): the tests of gocon itself, with the interpreter in
-// place of the Go that gocon writes.  It then does the same for the
-// programs of testdata (../../test/newstd makes their name.std too).
-func TestPrograms(t *testing.T) {
-	goconx := filepath.Join(t.TempDir(), "goconx")
-	if out, err := exec.Command("go", "build", "-o", goconx, "gocon/cmd/goconx").CombinedOutput(); err != nil {
-		t.Fatalf("go build: %v\n%s", err, out)
+// commands builds the commands named and returns the directory they
+// are in.
+func commands(t *testing.T, names ...string) string {
+	bin := t.TempDir()
+	for _, name := range names {
+		if out, err := exec.Command("go", "build", "-o", filepath.Join(bin, name), "gocon/cmd/"+name).CombinedOutput(); err != nil {
+			t.Fatalf("go build: %v\n%s", err, out)
+		}
 	}
+	return bin
+}
+
+// TestPrograms has gocont translate and link the Icon programs of the
+// directory test, runs what it makes, which goconx carries out, and
+// compares what they write with what icont's translation wrote
+// (name.std): the tests of the translator to Go, with the interpreter
+// in place of the Go.  It then does the same for the programs of
+// testdata (../../test/newstd makes their name.std too).
+func TestPrograms(t *testing.T) {
+	bin := commands(t, "gocont", "goconx")
+	made := t.TempDir()
 	// testdata has programs for what the interpreter does and the Go
 	// that gocon writes does not.
 	var sources []string
@@ -49,7 +61,13 @@ func TestPrograms(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()
-			cmd := exec.CommandContext(ctx, goconx, name+".icn")
+			program := filepath.Join(made, name)
+			link := exec.Command(filepath.Join(bin, "gocont"), "-s", "-o", program, name+".icn")
+			link.Dir = dir
+			if out, err := link.CombinedOutput(); err != nil {
+				t.Fatalf("gocont: %v\n%s", err, out)
+			}
+			cmd := exec.CommandContext(ctx, program)
 			cmd.Dir = dir
 			if in, err := os.Open(filepath.Join(dir, name+".dat")); err == nil {
 				defer in.Close()
@@ -88,7 +106,64 @@ func firstDifference(got, want []byte) string {
 // internal/jtran has, which is there so that the interpreter can be the
 // translator (see internal/jtran/regen).
 func TestStoredUcode(t *testing.T) {
-	if _, err := interp.Load("../jtran/jtran.u1"); err != nil {
+	u, err := ucode.ReadPair("../jtran/jtran.u1")
+	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := interp.Link("jtran", []ucode.File{u}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestCommands tries the commands as Icon's are used.
+func TestCommands(t *testing.T) {
+	bin := commands(t, "gocon", "gocont", "goconx")
+	dir := t.TempDir()
+	write := func(name, text string) {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("p.icn", "link q\nprocedure main(args)\n   n := twice(args[1])\n   write(n)\nend\n")
+	write("q.icn", "$define TWO 2\nprocedure twice(x)\n   return TWO * x\nend\n")
+	run := func(want string, stdin string, command string, args ...string) {
+		t.Helper()
+		if !strings.Contains(command, "/") {
+			command = filepath.Join(bin, command)
+		}
+		cmd := exec.Command(command, args...)
+		cmd.Dir = dir
+		cmd.Stdin = strings.NewReader(stdin)
+		cmd.Env = append(os.Environ(), "TRACE=")
+		got, _ := cmd.CombinedOutput()
+		if string(got) != want {
+			t.Errorf("%s %s wrote\n%s\nand not\n%s", filepath.Base(command), strings.Join(args, " "), got, want)
+		}
+	}
+	undeclared := "p.icn: \"n\": undeclared identifier, procedure main\n"
+
+	// gocon, as icon
+	run(undeclared+"10\n", "", "gocon", "p.icn", "5")
+	run("14\n", "procedure main(a)\n write(2 * a[1])\nend\n", "gocon", "-", "7")
+	run("3\n", "", "gocon", "-P", "procedure main(); write(3); end")
+
+	// gocont, as icont, and what it makes
+	run("Translating:\np.icn:\n  main\nNo errors\nLinking:\n", "", "gocont", "p")
+	run("8\n", "", "./p", "4")
+	run("8\n", "", "goconx", "p", "4")
+	run(undeclared+"6\n", "", "gocont", "-s", "-u", "-o", "other", "p.icn", "-x", "3")
+	run("6\n", "", "./other", "3")
+	run("#line 0 \"q.icn\"\n\nprocedure twice(x)\n   return 2 * x\nend\n", "", "gocont", "-E", "q.icn")
+	run("             :    0  main(list_1 = [\"1\"])\np.icn        :    3  | twice(\"1\")\nq.icn        :    3  | twice returned 2\n2\np.icn        :    5  main failed\n",
+		"", "gocont", "-s", "-t", "p", "-x", "1")
+
+	// ucode: the files are left, and are a program again
+	run("", "", "gocont", "-s", "-c", "p", "q")
+	os.Remove(filepath.Join(dir, "q.icn"))
+	run("4\n", "", "goconx", "p.u1", "2")
+	run("4\n", "", "gocont", "-s", "-o", "fromucode", "p.u", "-x", "2")
+
+	// an error in a file: the others are still translated
+	write("bad.icn", "procedure main()\n   write(1 +)\nend\n")
+	run("Translating:\nbad.icn:\nFile bad.icn; Line 2 # \")\": invalid argument\np.icn:\n  main\n1 error\n", "", "gocont", "bad", "p")
 }

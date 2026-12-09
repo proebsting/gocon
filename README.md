@@ -81,32 +81,95 @@ once, on the same run-time system: see "The interpreter, goconx".
 
 ## Use
 
+The commands are named as Icon's are, and take their options:
+
+| Command | Icon's | What it does |
+|---------|--------|--------------|
+| `gocon` | `icon` | runs a source file |
+| `gocont` | `icont` | translates and links a program, to a file that can be executed |
+| `goconx` | `iconx` | runs what `gocont` made |
+| `goconc` | `iconc` | translates a program to Go |
+
 ```sh
-go build -o gocon ./cmd/gocon
-mkdir -p _hello
-./gocon -o _hello/main.go test/hello.icn
+for c in gocon gocont goconx goconc; do go build -o bin/$c ./cmd/$c; done
+
+bin/gocon test/hello.icn          # run it
+
+bin/gocont test/hello.icn         # or make the file hello,
+./hello                           # which runs when goconx is beside gocont
+
+mkdir -p _hello                   # or translate it to Go
+bin/goconc -o _hello/main.go test/hello.icn
 go run ./_hello
 ```
 
-    gocon [-o file.go] [-package name] file.icn
+The first two interpret the program; the third is the translation that
+the top of this page shows, which runs several times as fast (see
+Speed).
 
-Gocon writes the Go source to `file.go`, or to standard output.  The
+    gocon sourcefile [arg ...]
+    gocon -P 'program' [arg ...]
+
+Gocon runs the program with the arguments.  The name of the file is
+given as it is; `-` is standard input, and with `-P` the program is the
+argument itself.  A file that begins `#!/usr/bin/env gocon` is so a
+command.  Identifiers that are declared nowhere are reported.
+
+    gocont [-cstuENV] [-o file] [-v i] file ... [-x arg ...]
+
+Gocont makes one program of the files and of what they link, and writes
+it to a file named as the first one is, without the `.icn`, or to the
+file that `-o` names.  The `.icn` of a name may be left off; `-` is
+standard input; a name that ends in `.u`, `.u1` or `.u2` is a pair of
+ucode files.  After `-x` the program is also run, with the arguments
+that follow.
+
+| Option | |
+|--------|--|
+| `-c` | stop when the files are translated, and leave their ucode (`name.u1`, `name.u2`), which `icont` can link as well |
+| `-o file` | write the program to `file` |
+| `-s` | say nothing of the translating and linking (`-v 0`) |
+| `-t` | have `&trace` be -1 when the program begins |
+| `-u` | report identifiers that are declared nowhere |
+| `-E` | write what the preprocessor leaves to standard output, and do no more |
+| `-N` | do not put the place of goconx in the program |
+| `-V` | say what version this is |
+
+`-f s` is accepted, and all procedures are always kept; `-p` is
+accepted, and there is no profiling.
+
+    goconx file [arg ...]
+
+The file that gocont writes begins with a shell script, as Icon's
+does, that runs goconx on the file: the goconx that `$GOCONX` names, or
+the one in the directory of the file, or the one that was beside
+gocont, or the one in `$PATH`.  The rest of the file is the program's
+ucode, which goconx links each time it loads it.  Goconx also runs a
+`name.u1`, with the ucode files that it links.  It has no translator in
+it.
+
+    goconc [-suEV] [-o file.go] [-package name] file ...
+
+Goconc writes the Go source to `file.go`, or to standard output.  The
 source is package `main`, and imports `gocon/rt`: for now it must be
 built inside this module, in a directory of its own.  (A directory whose
 name begins with `_` is ignored by Go's `./...` and by git here.)  With
 `-package name` the source is a package of that name, whose function
-`Main` runs the program.
+`Main` runs the program.  `-u` and `-E` are as for gocont.  There is no
+`-t`: a translated program does not trace.
 
 `link name` in a program adds the declarations of `name.icn`, and of
 what that links.  The file is looked for in the directory of the file
 that links it, the directory of the main file, the current directory,
 and the directories of `$IPATH` and `$LPATH` (separated by spaces or
-colons).  A procedure or record that two of the files declare is an
-error, as it is to Icon's linker: a file that has a `main` of its own
-cannot be linked.
+colons).  Gocont and gocon take `name.u1` and `name.u2` first, if they
+are in the directory of the file that links them, the current directory
+or `$IPATH`, as Icon's linker does.  A procedure or record that two of
+the files declare is an error, as it is to Icon's linker: a file that
+has a `main` of its own cannot be linked.
 
-What cannot be translated stops the translation, with a message that
-says what and where:
+What cannot be translated to Go stops goconc, with a message that says
+what and where:
 
     prog.icn:12:8: not yet supported: &window
 
@@ -115,7 +178,9 @@ says what and where:
 | `IPATH`, `LPATH` | where `link` looks for files |
 | `JCONT` | a `jcont` command of Jcon to run for the syntax tree, in place of gocon's own copy of the translator |
 | `JTRAN` | a command to run as the translator, as a process of its own, in place of the copy inside the command: as `/dir/goconx /dir/jtran.u1` (see `internal/jtran/regen`) |
-| `GOCON_CPUPROFILE` | for a translated program: a file to write a CPU profile to (`go tool pprof`) |
+| `TRACE` | what `&trace` is when an interpreted program begins |
+| `GOCONX` | the goconx that a program made by gocont is to run |
+| `GOCON_CPUPROFILE` | a file to write a CPU profile of the program to (`go tool pprof`) |
 | `GOGC` | for a translated program: Go's garbage collection target; if it is not set, the run-time system uses 400 |
 
 ## What is there
@@ -361,7 +426,7 @@ rt.Unregister("sqlite", "open")
 ```
 
 A package would do that as it is initialized, as a database driver of
-Go does, and `gocon -import path` would have the translated program
+Go does, and `goconc -import path` would have the translated program
 import the package for that alone.
 
 What is known of the cost:
@@ -375,27 +440,15 @@ What is known of the cost:
 
 ## The interpreter, goconx
 
-Beside the translator there is an interpreter, which is apart from it:
-gocon does not need it, and it changes nothing of the Go that gocon
-writes.
-
-```sh
-go build -o goconx ./cmd/goconx
-./goconx test/hello.icn
-```
-
-    goconx [-c] file.icn [argument ...]
-
-It runs the program at once, with no Go written or compiled.  With `-c`
-it only reads and links the program.  A file `name.u1` is ucode
-already, as `icont -c` writes it, and is run with the `name.u2` beside
-it.  `link` finds files as it does for
-gocon.
+Beside the translator to Go there is an interpreter, which is apart
+from it: goconc does not need it, and it changes nothing of the Go that
+goconc writes.  The commands gocon, gocont and goconx are its, as Use
+says above.
 
 It is Icon's own interpreter over again, in 2,000 lines of Go.  Jcon's
 translator can write a program as ucode, the code of Icon's virtual
-machine, as `icont -c` does; goconx has it do that, links the ucode,
-and carries it out.  The values, operators, functions and
+machine, as `icont -c` does; gocont has it do that, and goconx links
+the ucode and carries it out.  The values, operators, functions and
 co-expressions are those of `rt`, so a program does under goconx what
 its translation does, but for what follows.
 
@@ -465,14 +518,15 @@ translates it.
 
 | Directory | What it holds |
 |-----------|---------------|
-| `cmd/gocon` | the command |
-| `cmd/goconx` | the interpreter's command |
+| `cmd/gocon`, `cmd/gocont`, `cmd/goconx`, `cmd/goconc` | the commands |
+| `internal/ucode` | the files that hold ucode, and the program that gocont writes |
+| `internal/getopt` | the options of the commands, read as Icon's are |
 | `internal/interp` | the interpreter: it reads ucode, links it and carries it out |
-| `internal/front` | gets the syntax tree of a program, and of what it links |
+| `internal/front` | gets the syntax tree of a program, or its ucode, and of what it links |
 | `internal/jtran` | Jcon's translator, as gocon translates it (generated; Jcon's licence is beside it) |
 | `internal/ast` | reads the tree |
 | `internal/gen` | the translator |
-| `rt` | the run-time system of the translated programs |
+| `rt` | the run-time system, of the translated programs and of the interpreter |
 | `test` | Icon programs and the output Icon 9 gives for them |
 | `bench` | the benchmarks |
 | `doc` | findings: what was measured, and what was left alone |

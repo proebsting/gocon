@@ -22,18 +22,21 @@ B=_suite
 rm -rf $B
 mkdir -p $B
 cp -R "$I/tests/general" $B/general
-go build -o $B/gocon ./cmd/gocon || exit 1
-go build -o $B/goconx ./cmd/goconx || exit 1
+for c in goconc gocont goconx; do
+    go build -o $B/$c ./cmd/$c || exit 1
+done
 unset LPATH JCONT
 export IPATH="$I/ipl/procs"
 
-# interpreted name: runs the program under goconx
+# interpreted name: has gocont make the program, and runs it (goconx does)
 interpreted() {
     d=$B/$1
     mkdir -p $d
     in=/dev/null
     [ -r $B/general/$1.dat ] && in=$R/$B/general/$1.dat
-    (cd $B/general && perl -e 'alarm 120; exec @ARGV' $R/$B/goconx $1.icn <$in >$R/$d/$1.out 2>&1)
+    m=$(cd $B/general && $R/$B/gocont -s -o $R/$d/$1 $1.icn 2>&1 | head -1)
+    [ -n "$m" ] && { echo "$1: not translated: $m"; return; }
+    (cd $B/general && perl -e 'alarm 120; exec @ARGV' $R/$d/$1 <$in >$R/$d/$1.out 2>&1)
     if cmp -s $B/general/$1.std $d/$1.out; then
         echo "$1: ok"
     else
@@ -45,7 +48,7 @@ one() {
     [ -n "$X" ] && { interpreted $1; return; }
     d=$B/$1
     mkdir -p $d
-    m=$(cd $B/general && $R/$B/gocon -o $R/$d/main.go $1.icn 2>&1 | head -1)
+    m=$(cd $B/general && $R/$B/goconc -o $R/$d/main.go $1.icn 2>&1 | head -1)
     [ -n "$m" ] && { echo "$1: not translated: $m"; return; }
     m=$(go build -o $d/$1 ./$d 2>&1 | grep -v '^#' | head -1)
     [ -n "$m" ] && { echo "$1: not built: $m"; return; }

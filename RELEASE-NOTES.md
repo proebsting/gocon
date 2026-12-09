@@ -67,7 +67,7 @@ The README has the full lists.
 
 ### The interpreter
 
-`goconx file.icn` runs a program with no Go written or compiled.  It is
+`gocon file.icn` runs a program with no Go written or compiled.  It is
 Icon's interpreter over again: Jcon's translator writes the program as
 ucode, and a machine in Go (`internal/interp`, 1,800 lines) carries
 that out, with the run-time system that the translated programs have.
@@ -85,6 +85,18 @@ times the CPU time of Icon 9's interpreter on Jcon's benchmarks.
 It also runs ucode that is already written (`goconx name.u1`).  Jcon's
 translator is in `internal/jtran` as ucode too, so the Go of it can be
 made again by way of the interpreter.
+
+### The commands
+
+They are named as Icon's are and take their options: `gocon` runs a
+source file, as `icon` does; `gocont` translates and links, as `icont`
+does (`-c`, `-o`, `-s`, `-t`, `-u`, `-v`, `-E`, `-N`, `-V`, and `-x`
+after the files); `goconx` runs what gocont made, as `iconx` does; and
+`goconc` translates to Go, as `iconc` did to C.  The ucode that
+`gocont -c` leaves is what `icont -c` leaves.
+
+Jcon's translator runs inside the command, with the source and what it
+writes in memory; it can still be a process of its own (`$JTRAN`).
 
 ### Speed
 

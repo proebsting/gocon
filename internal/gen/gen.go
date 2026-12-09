@@ -3622,3 +3622,32 @@ func (g *gen) exit(n *ast.Node) {
 		leave()
 	}
 }
+
+// Undeclared returns a line, as Icon's linker writes it, for each
+// identifier of the program that is declared nowhere and is not a
+// function, and so is a local variable of the procedure it is in.
+func Undeclared(f *ast.File) []string {
+	var lines []string
+	for _, d := range f.Declarations {
+		if d.Type != "ProcDecl" {
+			continue
+		}
+		seen := map[string]bool{}
+		var walk func(n *ast.Node)
+		walk = func(n *ast.Node) {
+			if n.Type == "Ident" && n.Sem != nil && n.Sem.Scope == "undeclared" && !iconFunctions[n.Name] && !seen[n.Name] {
+				seen[n.Name] = true
+				file := f.SourceFile
+				if n.Coord != nil {
+					file = n.Coord.File
+				}
+				lines = append(lines, fmt.Sprintf("%s: %q: undeclared identifier, procedure %s", file, n.Name, d.Ident.Name))
+			}
+			for _, c := range n.Children() {
+				walk(c)
+			}
+		}
+		walk(d)
+	}
+	return lines
+}

@@ -18,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"gocon/internal/ast"
@@ -37,13 +38,40 @@ func init() {
 	}
 }
 
-// translated has the translator do phases on the source file at path,
-// whose text is src, and returns the files it wrote, by name.  The file
-// is known to the translator by the last part of its path, and that is
-// the first argument of the first phase.
-func translated(path string, src []byte, phases ...string) (map[string][]byte, error) {
+// An Input is a source file.  Path names it, and Text is its text, if
+// that is not what is in the file: the text may have come from standard
+// input, or be a program that a command was given as an argument.
+type Input struct {
+	Path string
+	Text []byte
+}
+
+// File is the Input for the source file at path.
+func File(path string) Input { return Input{Path: path} }
+
+func (in Input) text() ([]byte, error) {
+	if in.Text != nil {
+		return in.Text, nil
+	}
+	return os.ReadFile(in.Path)
+}
+
+// analysis is the translator's phases from the preprocessor's lines to
+// the decorated tree.
+var analysis = []string{":", "yylex", ":", "parse", ":", "ast_sem", ":"}
+
+// translated has the translator preprocess the source file in and do
+// the phases that args name, and returns the files it wrote, by name,
+// and what it wrote to its output.  The file is known to the translator
+// by the last part of its path.
+func translated(in Input, args ...string) (files map[string][]byte, said []byte, err error) {
+	src, err := in.text()
+	if err != nil {
+		return nil, nil, err
+	}
+	path := in.Path
 	base := filepath.Base(path)
-	args := append([]string{"preproc", base, ":", "yylex", ":", "parse", ":", "ast_sem", ":"}, phases...)
+	args = append([]string{"preproc", base}, args...)
 
 	// The translator does not see the directory of the source file, so
 	// $include must be told where the files are: the current directory
@@ -54,7 +82,7 @@ func translated(path string, src []byte, phases ...string) (map[string][]byte, e
 	lpath := strings.Join(dirs, ":")
 
 	words := strings.Fields(os.Getenv("JTRAN"))
-	if jcont := os.Getenv("JCONT"); jcont != "" && phases[0] == "ast_json" {
+	if jcont := os.Getenv("JCONT"); jcont != "" && slices.Contains(args, "ast_json") {
 		words, args = []string{jcont, "-s", "-A"}, []string{base}
 	}
 	if len(words) == 0 {
@@ -64,34 +92,41 @@ func translated(path string, src []byte, phases ...string) (map[string][]byte, e
 		defer setenv("PATHSEP", ":")()
 		status, said := rt.Embed(jtran.Main, args, files)
 		if status != 0 {
-			return nil, fmt.Errorf("%s", strings.TrimSpace(string(said)))
+			return nil, nil, fmt.Errorf("%s", strings.TrimSpace(string(said)))
 		}
-		return files, nil
+		return files, said, nil
 	}
 
 	// as a process, in a directory of its own
 	dir, err := os.MkdirTemp("", "gocon")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer os.RemoveAll(dir)
 	if err := os.WriteFile(filepath.Join(dir, base), src, 0o644); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	cmd := exec.Command(words[0], append(words[1:], args...)...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "PATHSEP=:", "LPATH="+lpath)
-	if said, err := cmd.CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("%s", strings.TrimSpace(string(said)))
+	said, err = cmd.CombinedOutput()
+	if err != nil {
+		return nil, nil, fmt.Errorf("%s", strings.TrimSpace(string(said)))
 	}
-	files := map[string][]byte{}
+	files = map[string][]byte{}
 	entries, _ := os.ReadDir(dir)
 	for _, e := range entries {
 		if data, err := os.ReadFile(filepath.Join(dir, e.Name())); err == nil {
 			files[e.Name()] = data
 		}
 	}
-	return files, nil
+	return files, said, nil
+}
+
+// Preprocess returns the source file in as the preprocessor leaves it.
+func Preprocess(in Input) ([]byte, error) {
+	_, said, err := translated(in, ":", "stdout")
+	return said, err
 }
 
 // setenv sets a variable of the environment, and returns what puts it
@@ -109,8 +144,9 @@ func setenv(name, value string) (restore func()) {
 }
 
 // Tree returns the tree of the program whose main file is at path, and
-// that file's text.  The declarations of the files that the program
-// links, and of those that they link, follow its own: a file called name
+// that file's text.  The declarations of the files in more, of the
+// files that the program links, and of those that they link, follow its
+// own: a file called name
 // is name.icn in the directory of the file that links it, the directory
 // of the main file, the current directory or a directory of $IPATH or
 // $LPATH.  What a file left undeclared, and another declares, is made a
@@ -119,7 +155,7 @@ func setenv(name, value string) (restore func()) {
 // A path that ends in .json is taken to be a tree that jcont -A has
 // already written; the text is then that of the source file it names, if
 // that is beside it, and otherwise nil.
-func Tree(path string) (*ast.File, []byte, error) {
+func Tree(path string, more ...string) (*ast.File, []byte, error) {
 	f, src, err := treeOf(path)
 	if err != nil {
 		return nil, nil, err
@@ -144,6 +180,26 @@ func Tree(path string) (*ast.File, []byte, error) {
 		}
 	}
 	add(f.Declarations, filepath.Dir(path))
+	include := func(file string) error {
+		abs, _ := filepath.Abs(file)
+		if seen[abs] {
+			return nil
+		}
+		seen[abs] = true
+		lf, lsrc, err := treeOf(file)
+		if err != nil {
+			return err
+		}
+		f.Sources[lf.SourceFile] = lsrc
+		f.Declarations = append(f.Declarations, lf.Declarations...)
+		add(lf.Declarations, filepath.Dir(file))
+		return nil
+	}
+	for _, file := range more {
+		if err := include(file); err != nil {
+			return nil, nil, err
+		}
+	}
 	for len(todo) > 0 {
 		p := todo[0]
 		todo = todo[1:]
@@ -152,18 +208,9 @@ func Tree(path string) (*ast.File, []byte, error) {
 			if file == "" {
 				return nil, nil, fmt.Errorf("%s: cannot find %s.icn to link", p.decl.Coord, name)
 			}
-			abs, _ := filepath.Abs(file)
-			if seen[abs] {
-				continue
-			}
-			seen[abs] = true
-			lf, lsrc, err := treeOf(file)
-			if err != nil {
+			if err := include(file); err != nil {
 				return nil, nil, err
 			}
-			f.Sources[lf.SourceFile] = lsrc
-			f.Declarations = append(f.Declarations, lf.Declarations...)
-			add(lf.Declarations, filepath.Dir(file))
 		}
 	}
 	if err := redeclared(f); err != nil {
@@ -262,7 +309,7 @@ func treeOf(path string) (*ast.File, []byte, error) {
 		return nil, nil, err
 	}
 	out := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)) + ".json"
-	files, err := translated(path, src, "ast_json", "-pretty", "-out:"+out)
+	files, _, err := translated(Input{path, src}, append(analysis[:len(analysis):len(analysis)], "ast_json", "-pretty", "-out:"+out)...)
 	if err != nil {
 		return nil, nil, err
 	}

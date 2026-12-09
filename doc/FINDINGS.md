@@ -45,7 +45,7 @@ variable to be of any type.
 ### Where its time goes (December 2026)
 
 Profiles of `concord`, `queens` and `deal` under the first version
-(`GOCON_CPUPROFILE=file goconx prog.icn`, then `go tool pprof`):
+(`GOCON_CPUPROFILE=file gocon prog.icn`, then `go tool pprof`):
 
 | What | Share of the time | Where |
 |------|------------------:|-------|
