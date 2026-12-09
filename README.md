@@ -53,10 +53,11 @@ An early slice, to try the design on real output.  It translates:
 
 Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest thing missing is error
-conversion (`&error`).
+conversion (`&error`); others are `&trace`, `display`, `p{...}`, pipes,
+and a co-expression that activates its activator.
 
 Of the 60 programs of Jcon's test suite that need no linking or
-graphics, 56 translate.  55 of them give the expected output, and
+graphics, 58 translate.  57 of them give the expected output, and
 `substring` gives Icon 9's output where Jcon's expected output differs
 from it (`s[3+:-8]`).
 

@@ -40,6 +40,7 @@ end
 
 procedure main()
    local i, j, x, l
+   control()
    write(first([1, 2, 5, 9], 4) | "none")
    write(first([1], 4) | "none")
    write(none([1, 2]) | "failed")
@@ -81,4 +82,17 @@ procedure main()
    x := 1
    x &:= 5
    writes(x, "\n")
+end
+
+procedure control()
+   local n, x
+   #  next and break in the control expression of a loop
+   every write("c ", if next then 1 else 2)
+   every write("i ", (1 to 2) | break)
+   write("j ", every (1 to 2) | break "broke")
+   n := 0
+   while (n +:= 1) < 5 & ((n = 3 & break) | 1) do write("k ", n)
+   x := [1, 2, 3]
+   x[2] @:= create "sent"
+   write(x[2], " ", if &fail then "then" else "else")
 end

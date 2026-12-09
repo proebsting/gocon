@@ -326,6 +326,9 @@ func isExchange(op string) bool { return op == ":=:" || op == "<->" }
 // isAssignment reports whether op assigns to its left operand, as := and
 // +:= do.  The reversible assignment <- is one of these.
 func isAssignment(op string) bool {
+	if op == "@:=" {
+		return true // x @:= y is x := x @ y
+	}
 	if op == ":=" || op == "<-" || op == "&:=" {
 		return true // x &:= y is x := y, since x is a variable and so succeeds
 	}
@@ -389,6 +392,7 @@ type gen struct {
 	breakVals map[int][]*ast.Node                     // the operands of the breaks that leave each loop
 	brk       map[int]func(e *ast.Node, leave func()) // what writes "break e" for each loop
 	plain     map[int]bool                            // loops that a break with no operand leaves
+	ctlBreak  map[int]bool                            // loops that a break in their control expression leaves
 	once      map[*ast.Node]bool
 	modes     map[*ast.Node]mode
 	nodes     map[int]*ast.Node // by node_id
@@ -972,6 +976,7 @@ func (g *gen) procedure(p *proc) string {
 	g.breakVals = map[int][]*ast.Node{}
 	g.brk = map[int]func(*ast.Node, func()){}
 	g.plain = map[int]bool{}
+	g.ctlBreak = map[int]bool{}
 	g.once = map[*ast.Node]bool{}
 	g.modes = map[*ast.Node]mode{}
 	g.nodes = map[int]*ast.Node{}
@@ -1032,6 +1037,9 @@ func (g *gen) procedure(p *proc) string {
 				id := n.Sem.TargetLoop.ID
 				g.targeted[id] = true
 				if n.Type == "Break" {
+					if n.Sem.Within == "control" {
+						g.ctlBreak[id] = true
+					}
 					if n.Expr != nil && n.Expr.Type != "NoOp" {
 						g.breakVals[id] = append(g.breakVals[id], n.Expr)
 					} else {
@@ -1260,7 +1268,7 @@ func (g *gen) kind1(n *ast.Node) kind {
 		if _, ok := compare[n.Op]; ok || n.Op == "[]" {
 			return seq(g.kind(n.Left), g.kind(n.Right), kMaybe)
 		}
-		if _, ok := cmpAssign(n.Op); ok {
+		if _, ok := cmpAssign(n.Op); ok || n.Op == "@:=" {
 			return seq(g.kind(n.Left), g.kind(n.Right), kMaybe)
 		}
 		if n.Op == "!" {
@@ -1326,7 +1334,15 @@ func (g *gen) kind1(n *ast.Node) kind {
 		return k
 	case "If":
 		if g.kind(n.Expr) == kNone {
-			return kNone
+			// The condition fails, or control leaves from inside it.
+			if n.ElseExpr == nil {
+				return kNone
+			}
+			k := g.kind(n.ElseExpr)
+			if k == kMulti && g.once[n] {
+				return kMaybe
+			}
+			return k
 		}
 		if n.ElseExpr == nil {
 			if g.kind(n.ThenExpr) == kNone {
@@ -1801,7 +1817,11 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 				g.maybe(n, call("rt.Activate", a).s, k)
 			case ".":
 				// the value, now
-				k(g.atomize(val{s: a.s}))
+				if g.want(n) {
+					k(g.atomize(val{s: a.s}))
+				} else {
+					k(null)
+				}
 			case "=":
 				if g.once[n] {
 					g.maybe(n, call("rt.TabMatch", a).s, k)
@@ -2171,7 +2191,7 @@ func (g *gen) assign(n *ast.Node, k func(val)) {
 		if _, ok := g.variable(left); !ok {
 			unsupported(n, "assignment to %s, which is not a variable", left.Name)
 		}
-		if fn == "" && !isCmp {
+		if fn == "" && !isCmp && n.Op != "@:=" {
 			name, _ := g.variable(left)
 			g.targets[unparen(n.Right)] = name
 		}
@@ -2185,6 +2205,12 @@ func (g *gen) assign(n *ast.Node, k func(val)) {
 				old = call("rt.Deref", x)
 			}
 			switch {
+			case n.Op == "@:=":
+				t := g.tmp()
+				g.p("if %s, ok := rt.Transmit(%s, %s); ok {", t, old.s, v.s)
+				g.store(n, x, val{s: t, atom: true}, k)
+				g.p("}")
+				return
 			case isCmp:
 				// x <:= y assigns y if x < y
 				v = g.atomize(v)
@@ -2667,11 +2693,14 @@ func (g *gen) create(n *ast.Node) val {
 	}
 	find(n.Expr, n)
 
-	t := g.tmp()
+	t, def := "_", "="
+	if g.want(n) {
+		t, def = g.tmp(), ":="
+	}
 	if len(names) == 0 {
-		g.p("%s := rt.Create(nil, func([]rt.V) iter.Seq[rt.V] {", t)
+		g.p("%s %s rt.Create(nil, func([]rt.V) iter.Seq[rt.V] {", t, def)
 	} else {
-		g.p("%s := rt.Create([]rt.V{%s}, func(v []rt.V) iter.Seq[rt.V] {", t, strings.Join(names, ", "))
+		g.p("%s %s rt.Create([]rt.V{%s}, func(v []rt.V) iter.Seq[rt.V] {", t, def, strings.Join(names, ", "))
 		from := make([]string, len(names))
 		for i := range names {
 			from[i] = fmt.Sprintf("v[%d]", i)
@@ -2695,6 +2724,9 @@ func (g *gen) create(n *ast.Node) val {
 	g.p("}")
 	g.p("})")
 	g.usesIter = true
+	if t == "_" {
+		return null
+	}
 	return val{s: t, atom: true}
 }
 
@@ -2800,7 +2832,11 @@ func (g *gen) ifCore(n *ast.Node, branch func(*ast.Node)) {
 	if !ok {
 		switch g.kind(n.Expr) {
 		case kNone:
+			// it fails, unless control leaves from inside it
 			g.each(n.Expr, g.effect)
+			if !g.term && n.ElseExpr != nil {
+				branch(n.ElseExpr)
+			}
 			return
 		case kOne:
 			g.each(n.Expr, g.effect)
@@ -2909,7 +2945,7 @@ func (g *gen) every(n *ast.Node) {
 	g.icon[n.ID] = info
 	// A break or next needs a Go loop to act on.  If the control
 	// expression is not a generator there is none, so one is made.
-	once := g.targeted[n.ID] && (n.Expr == nil || g.kind(n.Expr) != kMulti)
+	once := g.targeted[n.ID] && (n.Expr == nil || g.kind(n.Expr) != kMulti || g.ctlBreak[n.ID])
 	if once {
 		g.openLoop("for range 1 {")
 	}
