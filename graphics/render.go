@@ -218,21 +218,71 @@ func sortFloats(a []float64) {
 	}
 }
 
-// wide adds the line from (x0, y0) to (x1, y1) that is width wide: a
-// rectangle, that goes half the width beyond each end, as X's lines do
-// that Icon draws.
-func (s *shape) wide(x0, y0, x1, y1, width int) {
-	ax, ay, bx, by := float64(x0)+0.5, float64(y0)+0.5, float64(x1)+0.5, float64(y1)+0.5
+// wide adds the lines that join the points, each to the next, width
+// wide, as X draws the lines that Icon asks it for: each line is a
+// rectangle; the first and the last go half the width beyond their
+// ends; and where two meet, the corner is filled out to a point
+// (mitred), or cut off if the angle between them is under 11 degrees.
+// If the last point is the first, the lines meet there too.
+func (s *shape) wide(pts []image.Point, width int) {
 	h := float64(width) / 2
-	ux, uy := bx-ax, by-ay
-	if n := math.Hypot(ux, uy); n > 0 {
-		ux, uy = ux/n*h, uy/n*h
-	} else {
-		ux, uy = h, 0
+	// the points, without those that repeat, and the direction of each line
+	var at, dir []point
+	for _, p := range pts {
+		q := point{float64(p.X) + 0.5, float64(p.Y) + 0.5}
+		if n := len(at); n > 0 {
+			if q == at[n-1] {
+				continue
+			}
+			d := math.Hypot(q.x-at[n-1].x, q.y-at[n-1].y)
+			dir = append(dir, point{(q.x - at[n-1].x) / d, (q.y - at[n-1].y) / d})
+		}
+		at = append(at, q)
 	}
-	s.polygon([]point{
-		{ax - ux + uy, ay - uy - ux}, {bx + ux + uy, by + uy - ux},
-		{bx + ux - uy, by + uy + ux}, {ax - ux - uy, ay - uy + ux}})
+	if len(at) == 1 { // a line of no length
+		dir, at = []point{{1, 0}}, append(at, at[0])
+	}
+	closed := len(at) > 2 && at[0] == at[len(at)-1]
+	for i, d := range dir {
+		a, b := at[i], at[i+1]
+		if !closed && i == 0 {
+			a = point{a.x - d.x*h, a.y - d.y*h}
+		}
+		if !closed && i == len(dir)-1 {
+			b = point{b.x + d.x*h, b.y + d.y*h}
+		}
+		s.polygon([]point{
+			{a.x + d.y*h, a.y - d.x*h}, {b.x + d.y*h, b.y - d.x*h},
+			{b.x - d.y*h, b.y + d.x*h}, {a.x - d.y*h, a.y + d.x*h}})
+	}
+	for i := range dir {
+		if i+1 < len(dir) {
+			s.join(at[i+1], dir[i], dir[i+1], h)
+		} else if closed {
+			s.join(at[0], dir[i], dir[0], h)
+		}
+	}
+}
+
+// join fills the corner at p where a line that comes in the direction
+// d1 meets one that leaves in the direction d2, each h to either side.
+func (s *shape) join(p, d1, d2 point, h float64) {
+	turn := d1.x*d2.y - d1.y*d2.x // positive if it turns to the side that (-d.y, d.x) is
+	if turn == 0 {
+		return
+	}
+	// the corner to fill is on the other side
+	if turn > 0 {
+		h = -h
+	}
+	n1, n2 := point{-d1.y * h, d1.x * h}, point{-d2.y * h, d2.x * h}
+	corner := []point{p, {p.x + n1.x, p.y + n1.y}, {p.x + n2.x, p.y + n2.y}}
+	cos := d1.x*d2.x + d1.y*d2.y
+	if cos >= math.Cos(169*math.Pi/180) { // the lines are 11 degrees apart or more
+		k := 1 / (1 + cos)
+		corner = []point{corner[0], corner[1], {p.x + (n1.x+n2.x)*k, p.y + (n1.y+n2.y)*k}, corner[2]}
+	}
+	s.polygon(corner)
 }
 
 // lines draws the lines that join the points, each to the next, as the
@@ -244,9 +294,7 @@ func (w *window) lines(pts []image.Point) {
 	s := w.shape()
 	x := w.x
 	if x.linewidth > 1 {
-		for i := 0; i+1 < len(pts); i++ {
-			s.wide(pts[i].X, pts[i].Y, pts[i+1].X, pts[i+1].Y, x.linewidth)
-		}
+		s.wide(pts, x.linewidth)
 		w.draw(s)
 		return
 	}
@@ -313,10 +361,10 @@ func (w *window) arc(r image.Rectangle, a1, a2 float64, filled bool) {
 			pts[i] = image.Pt(int(math.Floor(cx+rx*math.Cos(a)+0.5)), int(math.Floor(cy+ry*math.Sin(a)+0.5)))
 		}
 		d := &dasher{}
-		for i := 0; i < n; i++ {
-			if w.x.linewidth > 1 {
-				s.wide(pts[i].X, pts[i].Y, pts[i+1].X, pts[i+1].Y, w.x.linewidth)
-			} else {
+		if w.x.linewidth > 1 {
+			s.wide(pts, w.x.linewidth)
+		} else {
+			for i := 0; i < n; i++ {
 				s.thin(pts[i].X, pts[i].Y, pts[i+1].X, pts[i+1].Y, d)
 			}
 		}

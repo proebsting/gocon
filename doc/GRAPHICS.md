@@ -85,16 +85,26 @@ these functions, and no name is left undeclared.  It has not been run.
   `NewColor` fails, as it does in Icon on a screen of full colour.
 - **Colours that X names** and Icon does not ("navy", "SlateBlue") are
   not colours.
-- **Lines wider than one pixel** are not dashed, and where two meet the
-  corner is not mitred.  Arcs and wide lines may differ from X's by a
-  pixel here and there.
+- **Lines wider than one pixel** are not dashed.  Arcs may differ from
+  X's by a pixel here and there.
 - **Where a window is** (`pos`, `posx`, `posy`), whether it is an icon,
   `Raise`, `Lower`, the shape of the pointer and `Alert` are accepted
   and do nothing.  `WDefault` fails.
 - A program cannot be told that the user has made a window a new size.
 
-Nothing here could be compared with Icon 9 itself, since the Icon on
-this machine was built without graphics.  The tests compare what
+The Icon on this machine was built without graphics, so nothing could
+be run beside it.  What there is to compare with is the picture that
+comes with Icon of what its own test of graphics draws
+(`ipl/gprogs/gpxtest.icn`, and `ipl/gdata/gpxtest.gif`).  That program
+runs here, and of its tests that do not depend on the font, the
+colours of the screen or the version of the program, most draw that
+picture exactly, pixel for pixel (lines of every width, rectangles,
+the filled star, the curve but for 3 pixels, patterns, images and
+palettes); arcs and circles differ by a few pixels along their edges.
+
+The helper writes each window as a file when it is closed, if
+`$GOCON_GRAPHICS_DUMP` names a directory: that is how to see what a
+program drew that writes no image.  The tests compare what
 programs write and draw with what they wrote and drew when they were
 looked at and found right (`graphics/testdata`).
 

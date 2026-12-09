@@ -180,7 +180,8 @@ func fillPolygon(w *window, args []ext.Value) ([]ext.Value, error) {
 	}
 	corners := make([]point, len(pts))
 	for i, p := range pts {
-		corners[i] = point{float64(p.X), float64(p.Y)}
+		// a corner is at the centre of its pixel, as in X
+		corners[i] = point{float64(p.X) + 0.5, float64(p.Y) + 0.5}
 	}
 	s := w.shape()
 	s.polygon(corners)
@@ -209,7 +210,8 @@ func drawCurve(w *window, args []ext.Value) ([]ext.Value, error) {
 	} else {
 		p = append(append(append(p, pts[0]), pts...), pts[n-1])
 	}
-	var curve []image.Point
+	// The curve between each two points is drawn as lines of its own,
+	// as Icon draws it.
 	for i := 3; i < len(p); i++ {
 		x := func(j int) float32 { return float32(p[j].X) }
 		y := func(j int) float32 { return float32(p[j].Y) }
@@ -226,17 +228,15 @@ func drawCurve(w *window, args []ext.Value) ([]ext.Value, error) {
 		dy := (step3*0.5)*ay + (step2*0.5)*by + (step*0.5)*(y(i-1)-y(i-3))
 		d2x, d2y := (step3*3)*ax+step2*bx, (step3*3)*ay+step2*by
 		d3x, d3y := (step3*3)*ax, (step3*3)*ay
-		if len(curve) == 0 {
-			curve = append(curve, p[i-2])
-		}
+		curve := []image.Point{p[i-2]}
 		for range steps {
 			px, py = px+dx, py+dy
 			dx, dy = dx+d2x, dy+d2y
 			d2x, d2y = d2x+d3x, d2y+d3y
 			curve = append(curve, image.Pt(int(px), int(py)))
 		}
+		w.lines(curve)
 	}
-	w.lines(curve)
 	return ext.One(w)
 }
 
