@@ -239,6 +239,20 @@ of type `rt.V`.  Any other variable (`l[i]`, `r.f`, the result of a
 procedure) is an `rt.Var`, made only where an expression is used as a
 variable.
 
+`rt.V` is one type of Go, not an interface, and the kinds of value have
+no interface in common: a list is a `*rt.List`, a table a `*rt.Table`,
+and so on, each a type of its own, and an integer, a real and the null
+value are no object at all.  An operation finds out what it was given
+by a `switch` on the kind, and not by a call of a method.  That is what
+lets an integer or a real be held without being allocated, which a
+value in an interface cannot be.  The price is that a new kind of value
+would have a case added to each such `switch`, and not a set of methods
+written for it.  There are two uses of an interface: `rt.Var`, which
+each kind of variable implements (`Get` and `Set`), and, inside the
+run-time system, a way to have a value as Go's `any` where a type
+switch reads better and speed does not matter, as in `image` and
+`sort`.
+
 `i to j` is a counting loop of Go where the translator can see that the
 bounds are integers (literals, and sizes as in `1 to *x`); otherwise it
 is a loop over `rt.To`, which finds out as the program runs.
