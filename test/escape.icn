@@ -1,0 +1,84 @@
+#  break, next, return, fail and suspend out of the middle of an expression
+#  that generates; assignment to the names of procedures and functions; &:=
+
+procedure first(l, n)
+   local x
+   every x := !l do
+      write("checking ", (if x > n then return x else x | -x))
+   fail
+end
+
+procedure none(l)
+   every write("item ", (!l | fail))
+   return "not reached"
+end
+
+procedure gen(l)
+   local x
+   every x := !l do
+      write("after ", (if x > 2 then (suspend x | -x) else "small" | "smaller"))
+end
+
+procedure deep(n)
+   local i
+   every i := 1 to 3 do
+      every write(" ", i, ":", (1 | 2) + (if i = n then return "deep " || i else 10 | 20))
+   return "no return"
+end
+
+procedure scanning(s)
+   s ? while write(tab(upto(',')) | return "rest: " || tab(0)) do move(1)
+end
+
+procedure double(x)
+   return 2 * x
+end
+
+procedure triple(x)
+   return 3 * x
+end
+
+procedure main()
+   local i, j, x, l
+   write(first([1, 2, 5, 9], 4) | "none")
+   write(first([1], 4) | "none")
+   write(none([1, 2]) | "failed")
+   every writes(gen([1, 3, 4]), "; ")
+   write()
+   write(deep(2), " ", deep(9))
+   write(scanning("a,b,c"))
+
+   every i := 1 to 4 do {
+      writes(" ", (1 | 2 | 3) + (if i = 2 then next else if i = 4 then break else 10 | 20) \ 2)
+      writes(" end", i)
+      }
+   write()
+   every i := 1 to 3 do
+      every j := 1 to 3 do {
+         writes(" ", i, j, (if j = 2 then next else "a" | "b"))
+         if i = 2 then break
+         }
+   write()
+   i := 0
+   while (i +:= 1) < 6 do writes(" ", (i | -i) * (if i % 2 = 0 then next else 1 | 2))
+   write()
+   i := 0
+   write(repeat { i +:= 1; writes(" ", (if i > 2 then break "left with " || i else "x" | "y")) })
+
+   #  names of procedures and functions as variables
+   x := double
+   double := triple
+   write(double(5), " ", x(5), " ", image(double), " ", image(double === triple))
+   double :=: triple
+   write(double(5), " ", triple(5))
+   l := []
+   write := put
+   write(l, "via put")
+   write := x
+   put(l, write(21))
+   writes(l[1], " ", l[2], " ", image(write), "\n")
+
+   x := 1
+   x &:= 5
+   writes(x, "\n")
+end

@@ -38,6 +38,7 @@ An early slice, to try the design on real output.  It translates:
 - `&level`, `&features`, `&date`, `&clock`, `&dateline`, `&time`, `&host`,
   `&version`, `&progname`, `&e`, `&pi`, `&phi`
 - the generators `to`-`by` and alternation
+- assignment to the name of a procedure or function
 - procedures, functions and record constructors as values; calls of a
   value, a string or an integer (`f(x)`, `"p"(x)`, `2(a, b)`), `p ! L`
 - these functions: `abs`, `acos`, `any`, `args`, `asin`, `atan`, `bal`,
@@ -55,7 +56,7 @@ not yet supported and where.  The largest thing missing is error
 conversion (`&error`).
 
 Of the 60 programs of Jcon's test suite that need no linking or
-graphics, 53 translate.  52 of them give the expected output, and
+graphics, 56 translate.  55 of them give the expected output, and
 `substring` gives Icon 9's output where Jcon's expected output differs
 from it (`s[3+:-8]`).
 

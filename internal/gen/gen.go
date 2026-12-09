@@ -41,6 +41,9 @@
 //   - If the expression is not resumed (see once), each branch leaves
 //     its result in a temporary and the continuation follows.
 //   - "suspend e1 | e2" is written as "suspend e1; suspend e2".
+//   - A break, next, return, fail or suspend inside a local function
+//     sets a variable that says where to go and returns from the
+//     function; the code after the loop over the function goes there.
 //   - A case expression is a Go switch, whose branches are treated as
 //     those of an if-then-else are.
 //   - Otherwise the expression is made a local function (alt1 :=
@@ -72,6 +75,8 @@ import (
 	"bytes"
 	"fmt"
 	"go/format"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -145,9 +150,23 @@ type goLoop struct {
 
 // An iconLoop says what break and next mean for a loop of the program.
 type iconLoop struct {
+	depth int     // the number of local functions it is inside
 	every bool    // every or suspend
 	mark  int     // every: the index in gen.loops of its first Go loop
 	loop  *goLoop // the Go loop to continue for next; for the others, also to break
+}
+
+// A closure is a local iterator function that is being written.  To
+// leave it for somewhere outside, as break, next, return, fail and
+// suspend may, the code inside sets a variable to say where to and
+// returns; the code after the loop that ranges over the function then
+// goes there.
+type closure struct {
+	line  int      // index in gen.lines of its header
+	n     int      // its number
+	exits []func() // what writes each way out, in the code after the loop
+	res   bool     // it has a variable for the value of a return
+	yield string   // the name of its yield function
 }
 
 type proc struct {
@@ -307,8 +326,8 @@ func isExchange(op string) bool { return op == ":=:" || op == "<->" }
 // isAssignment reports whether op assigns to its left operand, as := and
 // +:= do.  The reversible assignment <- is one of these.
 func isAssignment(op string) bool {
-	if op == ":=" || op == "<-" {
-		return true
+	if op == ":=" || op == "<-" || op == "&:=" {
+		return true // x &:= y is x := y, since x is a variable and so succeeds
 	}
 	base, found := strings.CutSuffix(op, ":=")
 	return found && (arith[base] != "" || compare[base].fn != "")
@@ -364,6 +383,7 @@ type gen struct {
 	lines     []string
 	term      bool // the last line written was a return, break or continue
 	loops     []*goLoop
+	closures  []*closure // the local functions that the code being written is inside
 	icon      map[int]*iconLoop
 	targeted  map[int]bool                            // loops that some break or next names
 	breakVals map[int][]*ast.Node                     // the operands of the breaks that leave each loop
@@ -386,6 +406,10 @@ type gen struct {
 	// looks one up by name, so every procedure must be there as a value.
 	dynamic bool
 
+	// The procedures and functions that the program assigns to.  Such a
+	// name is a variable, and a call of it is a call of its value.
+	reassigned map[string]bool
+
 	usesLevel bool // the program uses &level, so the procedures count their calls
 	usesIter  bool // the code names the package iter
 }
@@ -405,6 +429,35 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}}
 	if src != nil {
 		g.src = strings.Split(string(src), "\n")
+	}
+
+	g.reassigned = map[string]bool{}
+	var findAssigned func(n *ast.Node)
+	findAssigned = func(n *ast.Node) {
+		if n.Type == "Binop" && (isAssignment(n.Op) || isExchange(n.Op)) {
+			operands := []*ast.Node{n.Left}
+			if isExchange(n.Op) {
+				operands = append(operands, n.Right)
+			}
+			for _, x := range operands {
+				x = unparen(x)
+				if x == nil || x.Type != "Ident" || x.Sem == nil {
+					continue
+				}
+				if x.Sem.Scope == "global" && x.Sem.GlobalKind == "procedure" ||
+					x.Sem.Scope == "undeclared" && builtins[x.Name].fn != "" {
+					g.reassigned[x.Name] = true
+				}
+			}
+		}
+		for _, c := range n.Children() {
+			findAssigned(c)
+		}
+	}
+	for _, d := range f.Declarations {
+		if d.Type == "ProcDecl" {
+			findAssigned(d.Code)
+		}
 	}
 
 	var order []*proc
@@ -498,7 +551,7 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 	// function that refers to the variable.
 	var values, inits []string
 	for _, p := range order {
-		if !p.asValue && !g.dynamic {
+		if !p.asValue && !g.dynamic && !g.reassigned[p.name] {
 			continue
 		}
 		args := make([]string, len(p.node.ParamList))
@@ -526,6 +579,11 @@ func Generate(f *ast.File, src []byte) (out []byte, err error) {
 		g.usesIter = true
 		fmt.Fprintf(&body, "\n// The procedures as values.\nvar %s rt.V\n\nfunc init() {\n%s\n}\n",
 			strings.Join(values, ", "), strings.Join(inits, "\n"))
+	}
+	for _, name := range slices.Sorted(maps.Keys(g.reassigned)) {
+		if g.procs[name] == nil {
+			fmt.Fprintf(&body, "var fn_%s = rt.Func(%q) // the program assigns to it\n", name, name)
+		}
 	}
 	m := g.procs["main"]
 	if m == nil {
@@ -612,7 +670,13 @@ func (g *gen) variable(n *ast.Node) (name string, ok bool) {
 		if n.Sem.GlobalKind == "variable" {
 			return mangle(n.Name), true
 		}
+		if n.Sem.GlobalKind == "procedure" && g.reassigned[n.Name] {
+			return g.procValue(g.procs[n.Name]), true
+		}
 	case "undeclared":
+		if g.reassigned[n.Name] {
+			return "fn_" + n.Name, true
+		}
 		// With one source file, a name that is declared nowhere is a
 		// function or a local.
 		if !iconFunctions[n.Name] {
@@ -633,7 +697,8 @@ func (g *gen) procValue(p *proc) string {
 }
 
 func isLocal(n *ast.Node) bool {
-	return n.Sem != nil && n.Sem.Scope != "global" && n.Sem.Scope != "static"
+	return n.Sem != nil && n.Sem.Scope != "global" && n.Sem.Scope != "static" &&
+		!(n.Sem.Scope == "undeclared" && iconFunctions[n.Name])
 }
 
 // canBeVar reports whether a result of n, which is the expression of a
@@ -702,7 +767,8 @@ func (g *gen) isDynamic(n *ast.Node) bool {
 	if g.userProc(fn) != nil || g.record(fn) != "" {
 		return false
 	}
-	return !(fn.Type == "Ident" && fn.Sem != nil && fn.Sem.Scope == "undeclared" && iconFunctions[fn.Name])
+	return !(fn.Type == "Ident" && fn.Sem != nil && fn.Sem.Scope == "undeclared" && iconFunctions[fn.Name]) ||
+		g.reassigned[fn.Name]
 }
 
 // setMode records in g.modes what the result of n, and of everything in
@@ -900,6 +966,7 @@ func (g *gen) procedure(p *proc) string {
 	g.lines = nil
 	g.term = false
 	g.loops = nil
+	g.closures = nil
 	g.icon = map[int]*iconLoop{}
 	g.targeted = map[int]bool{}
 	g.breakVals = map[int][]*ast.Node{}
@@ -952,7 +1019,7 @@ func (g *gen) procedure(p *proc) string {
 			if _, ok := g.variable(n); !ok {
 				break
 			}
-			if !declared[n.Name] && n.Sem.Scope == "undeclared" {
+			if !declared[n.Name] && n.Sem.Scope == "undeclared" && !iconFunctions[n.Name] {
 				declared[n.Name] = true
 				locals = append(locals, n.Name)
 			}
@@ -1326,14 +1393,14 @@ func (g *gen) kind1(n *ast.Node) kind {
 
 func (g *gen) userProc(fn *ast.Node) *proc {
 	if fn != nil && fn.Type == "Ident" && fn.Sem != nil &&
-		fn.Sem.Scope == "global" && fn.Sem.GlobalKind == "procedure" {
+		fn.Sem.Scope == "global" && fn.Sem.GlobalKind == "procedure" && !g.reassigned[fn.Name] {
 		return g.procs[fn.Name]
 	}
 	return nil
 }
 
 func (g *gen) builtin(fn *ast.Node) builtin {
-	if fn != nil && fn.Type == "Ident" && fn.Sem != nil && fn.Sem.Scope == "undeclared" {
+	if fn != nil && fn.Type == "Ident" && fn.Sem != nil && fn.Sem.Scope == "undeclared" && !g.reassigned[fn.Name] {
 		return builtins[fn.Name]
 	}
 	return builtin{}
@@ -1887,11 +1954,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		g.ret(n)
 	case "Fail":
 		g.endScans(g.scansAround(n, nil))
-		if g.cur.generator {
-			g.p("return")
-		} else {
-			g.p("return nil, false")
-		}
+		g.returnFail()
 	case "Break", "Next":
 		g.exit(n)
 
@@ -1932,24 +1995,77 @@ func (g *gen) rangeOver(n *ast.Node, seq string, k func(val)) {
 // written by body, and ranges over it.  body is given the continuation
 // that yields a result.
 func (g *gen) local(n *ast.Node, k func(val), body func(yield func(val))) {
-	if n.Sem != nil && len(n.Sem.Escapes) > 0 {
-		unsupported(n, "%s inside an alternation or a generating if-then-else that has a result",
-			strings.Join(n.Sem.Escapes, ", "))
-	}
 	g.nalt++
-	name := fmt.Sprintf("alt%d", g.nalt)
-	g.p("%s := func(yield func(rt.V) bool) {", name)
+	c := &closure{line: len(g.lines), n: g.nalt, yield: "yield"}
+	if n.Sem != nil && slices.Contains(n.Sem.Escapes, "suspend") {
+		// "yield" is the procedure's, which a suspend inside calls
+		c.yield = fmt.Sprintf("yield%d", c.n)
+	}
+	name := fmt.Sprintf("alt%d", c.n)
+	g.p("%s := func(%s func(rt.V) bool) {", name, c.yield)
 	saved := g.loops
 	g.loops = nil
+	g.closures = append(g.closures, c)
 	body(func(v val) {
 		v = g.box(n, v)
-		g.p("if !yield(%s) {", v.s)
+		g.p("if !%s(%s) {", c.yield, v.s)
 		g.p("return")
 		g.p("}")
 	})
+	g.closures = g.closures[:len(g.closures)-1]
 	g.loops = saved
 	g.p("}")
 	g.rangeOver(n, name, k)
+	for i, exit := range c.exits {
+		g.p("if esc%d == %d {", c.n, i+1)
+		exit()
+		g.p("}")
+	}
+}
+
+// escape writes the code that leaves the innermost local function for
+// somewhere outside it; after writes the rest of the way, and is called
+// when the code after the function is written.
+func (g *gen) escape(after func()) {
+	c := g.closures[len(g.closures)-1]
+	if len(c.exits) == 0 {
+		g.lines[c.line] = fmt.Sprintf("esc%d := 0 // where to go after alt%d, if it is left\n", c.n, c.n) + g.lines[c.line]
+	}
+	c.exits = append(c.exits, after)
+	g.p("esc%d = %d", c.n, len(c.exits))
+	g.p("return")
+}
+
+// returnValue writes the return of v from the procedure, and returnFail
+// its failure.  The scanning expressions have been ended.
+func (g *gen) returnValue(v val) {
+	switch {
+	case len(g.closures) > 0:
+		c := g.closures[len(g.closures)-1]
+		res := fmt.Sprintf("res%d", c.n)
+		if !c.res {
+			c.res = true
+			g.lines[c.line] = fmt.Sprintf("var %s rt.V // the value of a return inside alt%d\n", res, c.n) + g.lines[c.line]
+		}
+		g.p("%s = %s", res, v.s)
+		g.escape(func() { g.returnValue(val{s: res, atom: true}) })
+	case g.cur.generator:
+		g.p("yield(%s)", v.s)
+		g.p("return")
+	default:
+		g.p("return %s, true", v.s)
+	}
+}
+
+func (g *gen) returnFail() {
+	switch {
+	case len(g.closures) > 0:
+		g.escape(g.returnFail)
+	case g.cur.generator:
+		g.p("return")
+	default:
+		g.p("return nil, false")
+	}
 }
 
 func (g *gen) binop(n *ast.Node, k func(val)) {
@@ -2789,7 +2905,7 @@ func (g *gen) stmt(n *ast.Node) {
 
 // every writes "every e do body" and "suspend e do body".
 func (g *gen) every(n *ast.Node) {
-	info := &iconLoop{every: true, mark: len(g.loops)}
+	info := &iconLoop{every: true, mark: len(g.loops), depth: len(g.closures)}
 	g.icon[n.ID] = info
 	// A break or next needs a Go loop to act on.  If the control
 	// expression is not a generator there is none, so one is made.
@@ -2810,7 +2926,7 @@ func (g *gen) every(n *ast.Node) {
 				g.p("%s.Swap()", name)
 			}
 			g.p("if !yield(%s) {", v.s)
-			g.p("return")
+			g.returnFail() // the caller wants no more
 			g.p("}")
 			for i := len(scans) - 1; i >= 0; i-- {
 				g.p("%s.Swap()", scans[i])
@@ -2845,7 +2961,7 @@ func (g *gen) every(n *ast.Node) {
 
 // while writes while, until and repeat.
 func (g *gen) while(n *ast.Node) {
-	info := &iconLoop{}
+	info := &iconLoop{depth: len(g.closures)}
 	g.icon[n.ID] = info
 	if n.Type == "Repeat" {
 		info.loop = g.openLoop("for {")
@@ -2886,12 +3002,7 @@ func (g *gen) ret(n *ast.Node) {
 			v = g.atomize(v)
 		}
 		g.endScans(scans)
-		if g.cur.generator {
-			g.p("yield(%s)", v.s)
-			g.p("return")
-		} else {
-			g.p("return %s, true", v.s)
-		}
+		g.returnValue(v)
 	}
 	if n.Expr == nil {
 		leave(null)
@@ -2902,11 +3013,7 @@ func (g *gen) ret(n *ast.Node) {
 		return
 	}
 	g.endScans(scans)
-	if g.cur.generator {
-		g.p("return")
-	} else {
-		g.p("return nil, false")
-	}
+	g.returnFail()
 }
 
 // loopExpr writes a loop, which loop does, with what is needed for a
@@ -2974,10 +3081,16 @@ func (g *gen) exit(n *ast.Node) {
 	if info == nil {
 		panic(fmt.Sprintf("%s: %s has no loop", n.Coord, n.Type))
 	}
+	if n.Type == "Next" && info.every && n.Sem.Within == "control" {
+		return // as &fail: there is no result, so the expression is resumed
+	}
+	if info.depth < len(g.closures) {
+		// The loop is outside the local function that this is in.
+		g.endScans(g.scansAround(n, g.nodes[n.Sem.TargetLoop.ID].Sem.EnclosingScan))
+		g.escape(func() { g.exit(n) })
+		return
+	}
 	if n.Type == "Next" {
-		if info.every && n.Sem.Within == "control" {
-			return // as &fail: there is no result, so the expression is resumed
-		}
 		g.endScans(g.scansAround(n, g.nodes[n.Sem.TargetLoop.ID].Sem.EnclosingScan))
 		g.jump("continue", info.loop)
 		return
