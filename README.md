@@ -18,16 +18,19 @@ An early slice, to try the design on real output.  It translates:
   that are not names (`l[i]`, `r.f`, `!x`, a procedure's result), which
   can be assigned to wherever Icon allows it
 - arithmetic, concatenation, comparison, the cset operators, assignment
-  and augmented assignment, reversible assignment and exchange (`<-`,
-  `:=:`, `<->`), `&`, `\x`, `/x`, `not`
+  and augmented assignment (including `x <:= y` and `x ?:= e`),
+  reversible assignment and exchange (`<-`, `:=:`, `<->`), list
+  concatenation, the set operators, `&`, `\x`, `/x`, `not`
 - random selection with Icon 9's generator, and `&random`
 - string scanning (`s ? e`, `=s`, `&subject`, `&pos`), including leaving
   a scanning expression by `break`, `next`, `return`, `fail` or `suspend`
 - procedures, with `initial`, `return`, `fail` and `suspend`, called by
   name
-- `if`, `case`, `while`, `until`, `repeat`, `every`, `break`, `next`
+- `if`, `case`, `while`, `until`, `repeat`, `every`, `break` with or
+  without an operand, `next`
 - the generators `to`-`by` and alternation
-- these functions: `abs`, `any`, `center`, `char`, `cset`, `delete`, `find`,
+- these functions: `abs`, `any`, `bal`, `center`, `copy`, `detab`,
+  `entab`, `char`, `cset`, `delete`, `find`,
   `get`, `image`, `insert`, `integer`, `key`, `left`, `list`, `many`,
   `map`, `match`, `member`, `move`, `numeric`, `ord`, `pop`, `pos`,
   `pull`, `push`, `put`, `read`, `real`, `repl`, `reverse`, `right`,
@@ -36,11 +39,10 @@ An early slice, to try the design on real output.  It translates:
 
 Anything else stops the translation with a message that says what is
 not yet supported and where.  The largest things missing are large
-integers, `break` with an operand, co-expressions, files, and procedures
-as values.
+integers, co-expressions, files, and procedures as values.
 
 Of the 60 programs of Jcon's test suite that need no linking, graphics
-or error conversion, 27 translate.  26 of them give the expected output,
+or error conversion, 39 translate.  38 of them give the expected output,
 and the other, `substring`, gives Icon 9's output where Jcon's expected
 output differs from it (`s[3+:-8]`).
 

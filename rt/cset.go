@@ -83,18 +83,27 @@ func CsetOf(x V) (V, bool) {
 
 // Union is c1 ++ c2.
 func Union(a, b V) V {
+	if x, ok := a.(*Set); ok {
+		return setOp(x, b, 0)
+	}
 	x, y := toCset(a), toCset(b)
 	return Cset{x[0] | y[0], x[1] | y[1], x[2] | y[2], x[3] | y[3]}
 }
 
 // Inter is c1 ** c2.
 func Inter(a, b V) V {
+	if x, ok := a.(*Set); ok {
+		return setOp(x, b, 1)
+	}
 	x, y := toCset(a), toCset(b)
 	return Cset{x[0] & y[0], x[1] & y[1], x[2] & y[2], x[3] & y[3]}
 }
 
 // Diff is c1 -- c2.
 func Diff(a, b V) V {
+	if x, ok := a.(*Set); ok {
+		return setOp(x, b, 2)
+	}
 	x, y := toCset(a), toCset(b)
 	return Cset{x[0] &^ y[0], x[1] &^ y[1], x[2] &^ y[2], x[3] &^ y[3]}
 }
@@ -132,4 +141,26 @@ func imageCset(c Cset) string {
 	}
 	b.WriteByte('\'')
 	return b.String()
+}
+
+// setOp is ++ (op 0), ** (1) or -- (2) on sets.
+func setOp(x *Set, b V, op int) V {
+	y, ok := b.(*Set)
+	if !ok {
+		fail(119, "set expected", b)
+	}
+	out := SetOf(nil).(*Set)
+	for i := range x.m.all {
+		key := x.m.entries[i].key
+		_, in := y.m.get(key)
+		if op == 0 || in == (op == 1) {
+			out.m.put(key, nil)
+		}
+	}
+	if op == 0 {
+		for i := range y.m.all {
+			out.m.put(y.m.entries[i].key, nil)
+		}
+	}
+	return out
 }

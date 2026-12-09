@@ -17,6 +17,7 @@ type omap struct {
 	idx     map[V]int
 	entries []entry
 	live    int
+	walks   int // the number of generations of its members under way
 }
 
 func (m *omap) get(key V) (V, bool) {
@@ -47,7 +48,9 @@ func (m *omap) remove(key V) {
 	delete(m.idx, key)
 	m.entries[i] = entry{}
 	m.live--
-	if len(m.entries) > 32 && m.live < len(m.entries)/2 {
+	// The space of removed entries is reclaimed, but not while members
+	// are being generated: that goes by position.
+	if m.walks == 0 && len(m.entries) > 32 && m.live < len(m.entries)/2 {
 		kept := m.entries[:0]
 		for _, e := range m.entries {
 			if e.live {
@@ -76,6 +79,8 @@ func (m *omap) nth(k int) (entry, bool) {
 // all generates the indexes of the live entries, including those added
 // while it runs.
 func (m *omap) all(yield func(int) bool) {
+	m.walks++
+	defer func() { m.walks-- }()
 	for i := 0; i < len(m.entries); i++ {
 		if m.entries[i].live && !yield(i) {
 			return

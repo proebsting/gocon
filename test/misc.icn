@@ -1,0 +1,114 @@
+#  copy, bal, entab, detab, |||, x <:= y and its kind, x ?:= e, break e
+
+record point(x, y)
+
+procedure first(l)
+   local x
+   every x := !l do if x > 2 then break x
+   return "none over 2"
+end
+
+procedure firstOver(l, n)
+   return every (if !l > n then break "found")
+end
+
+procedure exits()
+   "abc" ? {
+      repeat break return tab(2)
+      }
+end
+
+procedure main()
+   local l, m, t, s, r, x, i, c
+   l := [1, [2], 3]
+   m := copy(l)
+   put(m, 4)
+   m[2][1] := "shared"
+   write(*l, " ", *m, " ", l[2][1], " ", image(copy("s")), " ", copy(5))
+   t := table(0)
+   t["a"] := 1
+   x := copy(t)
+   x["b"] := 2
+   write(*t, " ", *x, " ", x["zz"], " ", type(x))
+   s := set([1, 2])
+   x := copy(s)
+   insert(x, 3)
+   write(*s, " ", *x)
+   r := point(1, 2)
+   x := copy(r)
+   x.x := 10
+   write(r.x, " ", x.x, " ", type(x))
+   l := [1, 2] ||| [3] ||| []
+   every writes(!l, " ")
+   write(*l)
+   l |||:= [9]
+   write(*l)
+
+   every writes(bal(',', , , "a,(b,c),d,e"), " ")
+   write()
+   every writes(bal('(x', , , "(a)x(b)"), " ")
+   write()
+   every writes(bal(, '[', ']', "[a]b[c"), " ")
+   write()
+   "f(a,b),g(c)" ? write(tab(bal(',')), " | ", (move(1), tab(0)))
+   write(bal('+', , , "a)+b") | "unbalanced fails")
+   every writes(bal('+', , , "a+(b+c)+d+e", 3, 10), " ")
+   write()
+
+   write(image(detab("a\tb\tc")), " ", image(detab("a\tb", 5)), " ", image(detab("ab\tc\td", 4, 6)))
+   write(image(entab("a       b        c")), " ", image(entab("a   b c", 5)), " ", image(entab("    x  y", 3)))
+   write(image(entab("a b")), " ", image(detab("x\n\ty")), " ", image(entab("ab      \tc")))
+
+   x := 5
+   x <:= 3
+   write(x)
+   x <:= 8
+   write(x, " ", (x >:= 2), " ", x, " ", (x =:= 2), " ", (x ~=:= 7), " ", x)
+   write((x =:= 3) | "not equal", " ", x >:= 1, " ", x)
+   s := "abc"
+   s <<:= "abd"
+   write(s, " ", (s ==:= "abd"), " ", (s >>:= "zzz") | "not greater", " ", s)
+   x := 2.5
+   x <:= 3
+   write(x)
+   l := [1, 5, 2]
+   l[1] <:= l[2]
+   write(l[1], " ", (l[3] ===:= 2), " ", (l[3] ~===:= 2) | "same")
+   i := 0
+   every i <:= !l
+   write(i)
+
+   s := "hello world"
+   s ?:= tab(upto(' '))
+   write(s)
+   s ?:= (move(1), tab(0))
+   write(s)
+   write((s ?:= ="x") | "no match", " ", s)
+   l := ["one two"]
+   l[1] ?:= (tab(upto(' ')), move(1), tab(0))
+   write(l[1])
+   every write(s ?:= move(1 to 2))
+   write(s)
+
+   write(first([1, 2, 3, 4]), " ", first([1, 2]))
+   write(firstOver([1, 5], 3), " ", firstOver([1], 3) | "not found")
+   write(exits())
+   every writes(" ", while 1 do break 1 to 3) | write()
+   every writes(" ", repeat { i := 7; break i | i + 1 }) | write()
+   every writes(" ", every i := 1 to 5 do if i = 3 then break (i | "three")) | write()
+   every writes(" ", repeat if 1 = 1 then break ("a" | "b") else break "c") | write()
+   every writes(" ", repeat repeat break break 1 | 2) | write()
+   every writes(" ", (until 1 = 2 do break (1 | 2)) + (10 | 20)) | write()
+   write(while (i +:= 1) < 10 do x := (break i + 100))
+   i := 0
+   write(repeat x := { i +:= 1; if i > 3 then break "done" })
+   x := 0
+   every i := 1 to 5 do x := (break i) + 1
+   write(i, " ", x)
+   every write("98765" ? repeat break upto(&digits))
+   every write("12345" ? repeat { "67890" ? { write(move(1)); break upto(&digits) } })
+   c := 0
+   while c < 5 do { c +:= 1; if c = 3 then break write("leaving at ", c) }
+   write(c, " ", &e, " ", &pi, " ", &phi)
+   if (while c < 10 do { c +:= 1; if c = 7 then break }) then write("no") else write("a plain break fails")
+end
