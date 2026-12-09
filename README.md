@@ -169,6 +169,14 @@ Different:
   variables refer to one another in a circle, and one that is dropped
   while it waits for a co-expression that it activated and that never
   gives it a result.
+
+  The ending is done when the program next creates or activates a
+  co-expression, and not before.  So those that were dropped after the
+  last time it did either stay until the program ends.  That is a fixed
+  number, which does not grow: a program that makes no co-expressions
+  drops no more of them.  A program that wants them gone can call
+  `collect()` and then evaluate `create 1`; since Go reports what it
+  collected a moment after the collection, that may still miss some.
 - `system` returns the exit status of the command (Icon 9 on some
   systems returns the wait status, which is 256 times that).
 - `&version` and `&features` are gocon's.  The preprocessor's

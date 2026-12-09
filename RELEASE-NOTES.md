@@ -38,7 +38,10 @@ random sequence.
 - A co-expression that the program drops before its last result is
   collected, with its goroutine, some time after Go's collector finds
   that nothing refers to it.  Co-expressions that refer to one another
-  in a circle are not.
+  in a circle are not.  The collecting is done when the program next
+  creates or activates a co-expression, so those dropped after the last
+  time it did either stay until the program ends; their number does not
+  grow.
 - `system` returns the exit status of the command.
 - The preprocessor's predefined symbols are those of Jcon.
 
