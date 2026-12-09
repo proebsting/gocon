@@ -15,21 +15,29 @@ import (
 // TestPrograms runs the Icon programs of the directory test under
 // goconx and compares what they write with what icont's translation
 // wrote (name.std): the tests of gocon itself, with the interpreter in
-// place of the Go that gocon writes.
+// place of the Go that gocon writes.  It then does the same for the
+// programs of testdata (../../test/newstd makes their name.std too).
 func TestPrograms(t *testing.T) {
-	dir, err := filepath.Abs("../../test")
-	if err != nil {
-		t.Fatal(err)
-	}
-	sources, _ := filepath.Glob(filepath.Join(dir, "*.icn"))
-	if len(sources) == 0 {
-		t.Fatal("no programs")
-	}
 	goconx := filepath.Join(t.TempDir(), "goconx")
 	if out, err := exec.Command("go", "build", "-o", goconx, "gocon/cmd/goconx").CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
+	// testdata has programs for what the interpreter does and the Go
+	// that gocon writes does not.
+	var sources []string
+	for _, where := range []string{"../../test", "testdata"} {
+		dir, err := filepath.Abs(where)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found, _ := filepath.Glob(filepath.Join(dir, "*.icn"))
+		if len(found) == 0 {
+			t.Fatalf("no programs in %s", where)
+		}
+		sources = append(sources, found...)
+	}
 	for _, source := range sources {
+		dir := filepath.Dir(source)
 		name := strings.TrimSuffix(filepath.Base(source), ".icn")
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

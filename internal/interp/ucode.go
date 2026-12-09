@@ -103,6 +103,14 @@ const (
 	opFile
 	opQuit
 	opInvokeAll
+
+	// what the linker makes of an operation that makes a variable, where
+	// only the value is used: see shortcut.go
+	opLocalValue
+	opStaticValue
+	opGlobalValue
+	opSubscValue
+	opFieldValue
 )
 
 // ops has the operations by their names in a ucode file.

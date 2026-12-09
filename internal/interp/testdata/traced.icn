@@ -1,0 +1,29 @@
+#  tracing, and the message of a run-time error
+
+global g
+
+procedure main()
+   local l
+   &trace := -1
+   g := "abc"
+   every gen(2)
+   one("x") | write("failed")
+   l := [1, 2]
+   &trace := 0
+   deep(l, 2)
+end
+
+procedure gen(n)
+   suspend 1 to n
+   suspend g
+   return n
+end
+
+procedure one(s)
+   if s == "x" then fail
+end
+
+procedure deep(l, n)
+   if n > 0 then return deep(l, n - 1)
+   return l[1] + l[2] + &null
+end

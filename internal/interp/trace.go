@@ -90,8 +90,8 @@ var (
 	}
 	// those that are given a variable as it is, and not its value
 	takesVar = map[op]bool{
-		opAsgn: true, opSwap: true, opRasgn: true, opRswap: true, opCoact: true, opSubsc: true, opSect: true,
-		opRandom: true, opBang: true,
+		opAsgn: true, opSwap: true, opRasgn: true, opRswap: true, opCoact: true, opSubsc: true,
+		opSubscValue: true, opSect: true, opRandom: true, opBang: true,
 	}
 )
 
@@ -126,13 +126,13 @@ func (m *machine) operation() string {
 			name = strings.Fields(name)[1] // its image is "function tab"
 		}
 		return name + "(" + strings.Join(args, ",") + ")"
-	case opSubsc:
+	case opSubsc, opSubscValue:
 		return fmt.Sprintf("{%s[%s]}", operand(2), operand(1))
 	case opSect:
 		return fmt.Sprintf("{%s[%s:%s]}", operand(3), operand(2), operand(1))
 	case opToby:
 		return fmt.Sprintf("{%s to %s by %s}", operand(3), operand(2), operand(1))
-	case opField:
+	case opField, opFieldValue:
 		return fmt.Sprintf("{%s . field}", operand(1))
 	case opBscan:
 		return fmt.Sprintf("{%s ? ..}", operand(1))

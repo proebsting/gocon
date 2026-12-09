@@ -1,0 +1,22 @@
+traced.icn   :    9  | gen(2)
+traced.icn   :   17  | gen suspended 1
+traced.icn   :    9  | gen resumed
+traced.icn   :   17  | gen suspended 2
+traced.icn   :    9  | gen resumed
+traced.icn   :   18  | gen suspended (variable = "abc")
+traced.icn   :    9  | gen resumed
+traced.icn   :   19  | gen returned 2
+traced.icn   :   10  | one("x")
+traced.icn   :   23  | one failed
+failed
+
+Run-time error 102
+File traced.icn; Line 28
+numeric expected
+offending value: &null
+Traceback:
+main()
+deep(list_1 = [1,2],2) from line 13 in traced.icn
+deep(list_1 = [1,2],1) from line 27 in traced.icn
+deep(list_1 = [1,2],0) from line 27 in traced.icn
+{3 + &null} from line 28 in traced.icn

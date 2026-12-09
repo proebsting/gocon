@@ -50,6 +50,12 @@ func (m *machine) exec() (done bool) {
 			m.push(rt.Ref(&m.fr.proc.statics[in.n]))
 		case opGlobal:
 			m.push(rt.Ref(&m.p.globals[in.n]))
+		case opLocalValue: // (these three where only the value is used: see shortcut.go)
+			m.push(m.fr.vars[in.n])
+		case opStaticValue:
+			m.push(m.fr.proc.statics[in.n])
+		case opGlobalValue:
+			m.push(m.p.globals[in.n])
 		case opKeywd:
 			m.keyword(in.s)
 		case opPop:
@@ -211,6 +217,12 @@ func (m *machine) exec() (done bool) {
 			} else {
 				m.fail()
 			}
+		case opSubscValue: // x[i] where only the value is used
+			if v, ok := rt.Index(rt.Deref(m.stack[n-2]), rt.Deref(m.stack[n-1])); ok {
+				m.binary(v)
+			} else {
+				m.fail()
+			}
 		case opSect:
 			v, ok := rt.SectionOf(m.stack[n-3], rt.Deref(m.stack[n-2]), rt.Deref(m.stack[n-1]))
 			if ok {
@@ -221,6 +233,8 @@ func (m *machine) exec() (done bool) {
 			}
 		case opField:
 			m.unary(rt.FieldVar(rt.Deref(m.stack[n-1]), in.s))
+		case opFieldValue: // r.f where only the value is used
+			m.unary(rt.Field(rt.Deref(m.stack[n-1]), in.s))
 		case opLlist:
 			elems := make([]rt.V, in.n)
 			for i := range elems {

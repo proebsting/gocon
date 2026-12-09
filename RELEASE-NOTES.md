@@ -38,6 +38,10 @@ traceback and `name`: see below.
 - `&allocated`, `&collections`, `&regions` and `&storage` report Go's
   heap.
 - `&subject` and `&pos` are shared by all co-expressions.
+- The value of an operand that is `x[i]` or `r.f` is found when the
+  operand is evaluated, and not when the operation is done, which
+  shows only if a generator between the two is resumed after the
+  element has been assigned to.  The interpreter does as Icon 9 does.
 - A co-expression that the program drops before its last result is
   collected, with its goroutine, some time after Go's collector finds
   that nothing refers to it.  Co-expressions that refer to one another
@@ -52,7 +56,7 @@ The README has the full lists.
 
 ### How it was tested
 
-- gocon's own tests: 21 programs, each compared with what Icon 9
+- gocon's own tests: 22 programs, each compared with what Icon 9
   (`icont` 9.5) writes.
 - Jcon's test suite: all 60 programs that need no graphics translate,
   and 59 give the expected output; the other gives what Icon 9 gives.
@@ -76,10 +80,10 @@ It is apart from the translator, which does not need it.
 It traces (`&trace`), and the message of a run-time error has the file,
 the line and the traceback, as under Icon 9.
 
-It passes gocon's 21 tests, the same 59 of Jcon's 60, and 84 of the 89
+It passes gocon's 22 tests, the same 59 of Jcon's 60, and 84 of the 89
 of Icon's suite; it reads and links the same 273 programs of the Icon
 program library; and Jcon's translator, run by it on its own source,
-writes the same syntax tree as under Icon 9.  It takes from 0.5 to 2.7
+writes the same syntax tree as under Icon 9.  It takes from 0.5 to 2.6
 times the CPU time of Icon 9's interpreter on Jcon's benchmarks.
 
 ### Speed

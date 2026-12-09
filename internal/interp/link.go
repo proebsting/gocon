@@ -258,6 +258,8 @@ func (p *Program) procedure(up *uproc, arity int, global func(string) int, index
 		p.code = append(p.code, in)
 	}
 
+	p.shortcuts(proc.entry)
+
 	proc.value = rt.NewProcOf(up.name, arity, proc, p.call(proc))
 	p.globals[global(up.name)] = proc.value
 	return nil

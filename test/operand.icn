@@ -1,0 +1,34 @@
+#  the value of an operand that is a variable is found when the operation
+#  is done, and not when the operand is evaluated
+
+record r(f)
+
+procedure main()
+   local x, a, t, p
+   x := 1
+   write(x + (x := 5))
+   a := [1, 2, 3]
+   write(a[1] + (a[1] := 10))
+   p := r(4)
+   write(p.f + (p.f := 20))
+   x := "abc"
+   write(x[2] || (x := "xyz"))
+
+   #  where only the value is used, and where the variable is
+   t := table(0)
+   write(t["k"] + 1, " ", *t)
+   write(name(a[3]), " ", name(p.f), " ", name(x))
+   a[3] +:= 1; p.f -:= 1
+   write(a[3], " ", p.f)
+   write(a[2] < a[3] | "no", " ", [a[1], p.f][2])
+   write(a[-1] * a[1] - p.f, " ", -a[1], " ", *x[1:3])
+   every write(!a + 1)
+   /t["new"] := a[1]
+   write(t["new"], " ", *t)
+   write(swapped(a), " ", a[1], " ", a[3])
+end
+
+procedure swapped(l)
+   l[1] :=: l[3]
+   return l[1] + l[3]
+end

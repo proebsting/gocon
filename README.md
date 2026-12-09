@@ -167,6 +167,12 @@ Different:
 - `&allocated`, `&collections`, `&regions` and `&storage` report Go's
   heap, as the block region; the static and string regions are empty.
 - `&subject` and `&pos` are shared by all co-expressions.
+- The value of an operand that is `x[i]` or `r.f` is found when the
+  operand is evaluated, where Icon 9 finds it when the operation is
+  done.  The two differ only if a generator between the operand and the
+  operation is resumed after the element has been assigned to:
+  `every write(a[2] + (1 to 2) + (a[2] +:= 100))` writes 105 and 206,
+  and under Icon 9, and under the interpreter, 105 and 306.
 - A co-expression is a goroutine from the time it is first activated.
   One that the program drops before its last result is ended when Go's
   collector finds that nothing refers to it, which is some time after;
@@ -403,7 +409,7 @@ It runs the program at once, with no Go written or compiled.  With `-c`
 it only reads and links the program.  `link` finds files as it does for
 gocon.
 
-It is Icon's own interpreter over again, in 1,800 lines of Go.  Jcon's
+It is Icon's own interpreter over again, in 2,000 lines of Go.  Jcon's
 translator can write a program as ucode, the code of Icon's virtual
 machine, as `icont -c` does; goconx has it do that, links the ucode,
 and carries it out.  The values, operators, functions and
@@ -440,10 +446,29 @@ suspends stays where it is, under a generator frame, and a function of
 `iter.Pull`.  A co-expression is a machine of its own in the goroutine
 that `rt` gives it.
 
+The linker makes one change to the code, which
+`internal/interp/shortcut.go` describes.  Ucode makes a variable of
+`x`, `x[i]` and `r.f` wherever they are, and the operation that takes
+one as an operand finds its value; for `x[i]` and `r.f` the variable is
+allocated.  A scan of each procedure finds those whose value is all
+that is used, as in `a[i] + 1` or `y := r.f`, and changes each to an
+operation that gives the value.  It follows the code from the one
+operation to the one that takes its result, and gives up at anything
+between them that could assign to a variable or be resumed, since Icon
+finds the value of an operand when the operation is done.  It does not
+take a call to want only the values of its arguments, since `name(v)`
+does not and what is called is not known until the program runs: so
+`write(a[i])` still makes the variable.  Of the subscripts in Jcon's
+translator, the scan changes one in six, and of the field references
+two in five.
+
 It is tested as gocon is:
 
 - `go test ./...` also runs the programs of `test` under goconx; all
-  21 give what Icon 9 gives.
+  22 give what Icon 9 gives.  So do those of
+  `internal/interp/testdata`, which are of tracing, of the message of
+  an error, and of the one thing found that the Go that gocon writes
+  does otherwise (see the differences from Icon 9, above).
 - Of the 60 programs of Jcon's suite, the same 59 give the expected
   output.
 - Of the 89 programs of Icon's suite, 84 give the expected output
@@ -460,13 +485,13 @@ of the table under Speed, as made larger there, but one run of each:
 
 | Program | icont | goconx | gocon | goconx / icont | goconx / gocon |
 |---------|------:|-------:|------:|---------------:|---------------:|
-| concord | 0.31 | 0.84 | 0.12 | 2.7 | 7 |
-| deal | 1.14 | 2.11 | 1.18 | 1.9 | 1.8 |
-| ipxref | 5.01 | 2.40 | 0.33 | 0.5 | 7 |
-| queens | 0.95 | 1.83 | 0.45 | 1.9 | 4.1 |
-| rsg | 0.97 | 2.20 | 0.52 | 2.3 | 4.2 |
+| concord | 0.32 | 0.83 | 0.12 | 2.6 | 7 |
+| deal | 1.14 | 2.12 | 1.18 | 1.9 | 1.8 |
+| ipxref | 5.02 | 2.39 | 0.33 | 0.5 | 7 |
+| queens | 0.95 | 1.46 | 0.45 | 1.5 | 3.2 |
+| rsg | 0.98 | 2.15 | 0.52 | 2.2 | 4.1 |
 | tgrlink | 0.13 | 0.20 | 0.05 | 1.5 | 4 |
-| geddump | 0.11 | 0.21 | 0.06 | 1.9 | 4 |
+| geddump | 0.11 | 0.19 | 0.06 | 1.7 | 3 |
 
 The times of icont and goconx are each of a single run, so their second
 digit is not to be relied on.  That of goconx has in it the writing of
