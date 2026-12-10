@@ -41,7 +41,8 @@ type Canvas struct {
 	// lastEvent.
 	events    *ext.List
 	arrived   []any
-	gone      bool // the user closed it
+	gone      bool        // the user closed it
+	newSize   image.Point // the size the user made it, if not zero
 	lastEvent time.Time
 
 	initial *image.RGBA     // the attribute image, while the window is opened
@@ -56,6 +57,10 @@ func (c *Canvas) Image() *image.RGBA { return c.img }
 
 // Label returns the label of the window.
 func (c *Canvas) Label() string { return c.label }
+
+// Resizable reports whether the user may make the window a new size:
+// whether its attribute resize is on.
+func (c *Canvas) Resizable() bool { return c.resize }
 
 // ID returns a number that this canvas alone has.
 func (c *Canvas) ID() int { return c.serial }
@@ -140,8 +145,8 @@ type Display interface {
 	// no longer is.
 	Opened(c *Canvas)
 	Closed(c *Canvas)
-	// Changed is called when the pixels of c.Dirty(), or the size or
-	// the label of the canvas, have changed.
+	// Changed is called when the pixels of c.Dirty(), or the size, the
+	// label or whether it is Resizable, have changed.
 	Changed(c *Canvas)
 	// Interactive reports whether events can come.  If they cannot, a
 	// program that waits for one ends with run-time error 141, as it

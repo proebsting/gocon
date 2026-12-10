@@ -1,0 +1,11 @@
+# A window that the user makes a new size: see TestResize.
+procedure main(args)
+   local e
+   &window := open("resize", "g", "size=60,40", "resize=on", "bg=yellow") | stop("no window")
+   FillRectangle(10, 10, 20, 20)
+   write(WAttrib("size"))
+   e := Event()
+   write(if e === &resize then "resize" else image(e), " ", &x, " ", &y, " ", WAttrib("size"))
+   DrawLine(0, 0, WAttrib("width") - 1, WAttrib("height") - 1)
+   WriteImage(args[1]) | stop("cannot write ", args[1])
+end

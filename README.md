@@ -553,6 +553,7 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `internal/gen` | the translator |
 | `rt` | the run-time system, of the translated programs and of the interpreter |
 | `graphics` | Icon's graphics, an extension, which is a module of its own |
+| `graphics/desktop` | its windows on the screen, with GLFW: a module of its own again, which needs cgo |
 | `ext` | what an extension is written with, and how an Icon system reaches one; `ext/extest` is one for the tests |
 | `test` | Icon programs and the output Icon 9 gives for them |
 | `bench` | the benchmarks |

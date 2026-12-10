@@ -154,3 +154,16 @@ func TestEvents(t *testing.T) {
 	out, img := run(t, "events", scripted{})
 	compare(t, "events", out, img)
 }
+
+// resizer is a display whose user makes the window of the program a new
+// size.
+type resizer struct{ Headless }
+
+func (resizer) Opened(c *Canvas) { c.Resized(100, 50) }
+
+// TestResize runs a program whose window the user makes a new size: it
+// is told, and draws on the larger canvas.
+func TestResize(t *testing.T) {
+	out, img := run(t, "resize", resizer{})
+	compare(t, "resize", out, img)
+}

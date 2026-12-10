@@ -19,29 +19,46 @@ The module draws for itself, into an image in memory: lines, arcs,
 polygons, text and the rest are its own code, and the font is the one
 that X calls "fixed".  So every pixel is the same wherever a window is
 shown, and a window need not be shown at all.  What shows one is a
-`Display`, a small interface; there are two:
+`Display`, a small interface; there are three:
 
 | Display | Where | What it does |
 |---------|-------|--------------|
 | none (`Headless`) | the helper `gocon-graphics` | Nothing is shown.  A program draws, and writes what it drew with `WriteImage`.  A program that waits for an event ends with run-time error 141, as it would if its window were closed. |
+| the screen | the helper `gocon-graphics` of `graphics/desktop` | A window is a window of the system's, and the mouse and the keys go to the program.  It is the helper to have, where a program is to be seen. |
 | the page | `graphics/cmd/goconweb`, which is what `web/build` makes | A window is a canvas above the output, and the mouse and the keys go to the program. |
+| files (`Dump`) | either helper, if `$GOCON_GRAPHICS_DUMP` names a directory | Nothing is shown, and each window is written as a PNG file in the directory when it is closed or the program ends. |
 
-There is no display yet that opens a window on a desktop.
+The windows on the screen are GLFW's (www.glfw.org), with OpenGL to
+put the pixels in them.  GLFW is C, and so `graphics/desktop` is a
+module of its own, which needs cgo; `graphics` needs nothing but Go.
+On a Mac it needs the command-line tools of Xcode, and on Linux the
+headers of X11 and OpenGL (as Debian's `libgl1-mesa-dev` and
+`xorg-dev`).
+
+A pixel of the canvas is a pixel of the screen as the system counts
+them: on a Mac whose screen has twice as many, it is a square of four,
+so that a window is the size a program expects.  Where the helper of
+the screen cannot use it, it shows nothing, as the other does: when it
+was started by `ssh` on a Mac, or where Linux has no `$DISPLAY`.
 
 ## Having it
 
 **In the browser** there is nothing to do: the page has it, and three of
 its examples use it.
 
-**With the commands**, build the helper and write its manifest where
+**With the commands**, build a helper and write its manifest where
 the Icon system has its extensions, which is the directory `ext` beside
-the commands (or a directory of `$GOCONEXT`):
+the commands (or a directory of `$GOCONEXT`).  The helper that shows
+windows on the screen:
 
 ```
-cd graphics
-go build -o ../bin/ext/gocon-graphics ./cmd/gocon-graphics
-../bin/ext/gocon-graphics -manifest > ../bin/ext/gocon-graphics.ext
+cd graphics/desktop
+go build -o ../../bin/ext/gocon-graphics ./cmd/gocon-graphics
+../../bin/ext/gocon-graphics -manifest > ../../bin/ext/gocon-graphics.ext
 ```
+
+or, with no cgo, the one that shows nothing (from `graphics`, `go
+build -o ../bin/ext/gocon-graphics ./cmd/gocon-graphics`).
 
 Every program then has graphics, with no `link`, under `gocon`,
 `gocont` and `goconx`, and as Go that `goconc` wrote.  The helper is
@@ -92,10 +109,17 @@ been used by hand.
   not colours.
 - **Lines wider than one pixel** are not dashed.  Arcs may differ from
   X's by a pixel here and there.
-- **Where a window is** (`pos`, `posx`, `posy`), whether it is an icon,
+- **Where a window is** on the screen (`pos`, `posx`, `posy`) is the
+  system's choice, and the wheel of the mouse gives no events.
+- Whether a window is an icon,
   `Raise`, `Lower`, the shape of the pointer and `Alert` are accepted
   and do nothing.  `WDefault` fails.
-- A program cannot be told that the user has made a window a new size.
+- A window that the user makes a new size (if its attribute `resize`
+  is on) gives a `&resize` event, with the new size as `&x` and `&y`,
+  and the canvas is that size when the program sees the event, as in
+  Icon.  What it had stays; what is new is its background.
+- A program that ends closes its windows, as in Icon: one that is to
+  be seen calls `WDone()` (of `link graphics`), or waits for an event.
 - `close(w)` takes the window from the screen though other windows
   share its canvas, as in Icon, and they can still draw on it.
 
@@ -142,3 +166,5 @@ has been closed stays to be seen until the program opens another.
 | `graphics/font.go`, `fontdata.go` | the font, which is in the public domain |
 | `graphics/cmd/gocon-graphics` | the helper |
 | `graphics/cmd/goconweb` | gocon for the page, with graphics |
+| `graphics/dump.go` | the display that writes files |
+| `graphics/desktop` | the display of the screen, and its helper: a module of its own |

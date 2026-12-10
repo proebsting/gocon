@@ -132,7 +132,11 @@ func (g *graphics) setAttrib(w *window, name, val string) (bool, error) {
 		}
 		return true, nil
 	case "resize":
-		return flag(&c.resize)
+		ok, err := flag(&c.resize)
+		if c.shown {
+			c.g.display.Changed(c) // whether it is Resizable
+		}
+		return ok, err
 	case "row":
 		if isInt {
 			c.y = w.rowToY(n) + x.dy

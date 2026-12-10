@@ -123,11 +123,13 @@ windows that are not only for Microsoft Windows, its keywords and
 attributes.  It draws for itself, in the font that X calls "fixed", so
 a window is the same wherever it is shown, and can be drawn and written
 as a file with nothing to show it.  The page in the browser shows
-windows as canvases, with the mouse and the keys, and a program there
+windows as canvases, with the mouse and the keys; and the helper of
+`graphics/desktop` (GLFW, with cgo) shows them as windows on the
+screen, or shows nothing where it cannot.  A program in the page
 can link the Icon program library, of which only what it links is
-fetched.  There is no display
-yet that opens a window on a desktop, and nothing could be compared
-with Icon 9, which was built here without graphics.
+fetched.  Icon 9 here was built without graphics, so the comparison
+with it is of the picture that comes with Icon of its own test of
+graphics (gpxtest), most of which is drawn pixel for pixel.
 
 ### Speed
 

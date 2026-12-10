@@ -1,6 +1,7 @@
 package graphics
 
 import (
+	"image"
 	"time"
 
 	"gocon/ext"
@@ -68,6 +69,20 @@ func (c *Canvas) Enqueue(what any, x, y int, control, meta, shift bool) {
 	g.wake()
 }
 
+// Resized tells the canvas that the user has made its window a new
+// size: a Display calls it, from any goroutine, if the canvas is
+// Resizable.  The program is given a &resize event, and the canvas is
+// made the size when the program next looks at its events.
+func (c *Canvas) Resized(width, height int) {
+	if width < 1 || height < 1 {
+		return
+	}
+	c.g.mu.Lock()
+	c.newSize = image.Pt(width, height)
+	c.g.mu.Unlock()
+	c.Enqueue(Resize, width, height, false, false, false)
+}
+
 // Gone tells the canvas that the user has closed its window: a Display
 // calls it, from any goroutine.  The program ends when it next waits
 // for an event, as Icon's does.
@@ -91,9 +106,14 @@ func (g *graphics) wake() {
 // those that have arrived have been put with them.
 func (c *Canvas) pending() []ext.Value {
 	c.g.mu.Lock()
-	arrived := c.arrived
-	c.arrived = nil
+	arrived, size := c.arrived, c.newSize
+	c.arrived, c.newSize = nil, image.Point{}
 	c.g.mu.Unlock()
+	if size != (image.Point{}) && !c.closed {
+		// the user has made the window a new size: the canvas is
+		// made that size as its event is seen, as in Icon
+		c.first.resize(size.X, size.Y)
+	}
 	q := c.events.Get()
 	if len(arrived) > 0 {
 		q = append(q, arrived...)
