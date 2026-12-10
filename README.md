@@ -181,6 +181,8 @@ what and where:
 | `TRACE` | what `&trace` is when an interpreted program begins |
 | `GOCONX` | the goconx that a program made by gocont is to run |
 | `GOCONEXT` | directories, which colons separate, of extensions that every program has (see [doc/EXTENSIONS.md](doc/EXTENSIONS.md)), before the directory `ext` beside the commands |
+| `GOCON_GRAPHICS_DUMP` | a directory in which the helper for graphics writes each window, as a PNG file, when it is closed |
+| `ICON` | for `web/build`: where the Icon distribution is, whose program library the page is given (otherwise `_ipl`) |
 | `GOCON_CPUPROFILE` | a file to write a CPU profile of the program to (`go tool pprof`) |
 | `GOGC` | for a translated program: Go's garbage collection target; if it is not set, the run-time system uses 400 |
 

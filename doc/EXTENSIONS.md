@@ -152,6 +152,7 @@ answered at a time.  A helper need not be written in Go.
 |---|---|
 | `ext/ext.go` | what an extension is written with: `Package`, `Func`, `Keyword`, `Object`, `Value` |
 | `ext/wire.go`, `serve.go`, `connect.go` | the messages, the helper's end, and the Icon system's |
+| `ext/list.go` | `List`, a list that an extension shares with the program |
 | `ext/manifest.go` | the manifest, and where extensions are looked for |
 | `rt/ext.go` | all that the run-time system has for it: the kind of value, the copying, `Use` |
 | `ext/extest` | the extension that the tests use |

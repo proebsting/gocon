@@ -1,6 +1,8 @@
 package sandbox
 
 import (
+	"gocon/internal/front"
+	"gocon/internal/ucode"
 	"strings"
 	"testing"
 
@@ -85,5 +87,37 @@ func TestExtension(t *testing.T) {
 	// and a program that follows has nothing of it
 	if c := Check("procedure main()\n   Counter()\nend"); len(c.Problems) != 1 || !c.Problems[0].Warning {
 		t.Errorf("without the extension: %+v", c)
+	}
+}
+
+// A program links the files of a library, and is told of those that
+// are not there.
+func TestLibrary(t *testing.T) {
+	translate := func(name, source string) ucode.File {
+		u, err := front.Translate(front.Input{Path: name + ".icn", Text: []byte(source)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return u
+	}
+	lib := Library{
+		"twice": translate("twice", "link once\nprocedure twice(x)\n   return once(once(x))\nend\n"),
+		"once":  translate("once", "procedure once(x)\n   return x || x\nend\n"),
+	}
+	source := "link twice\nprocedure main()\n   write(twice(\"ab\"))\nend"
+	if c := Check(source); c.OK || len(c.Need) != 1 || c.Need[0] != "twice" {
+		t.Errorf("with no library: %+v", c)
+	}
+	if c := (Library{"twice": lib["twice"]}).Check(source); c.OK || len(c.Need) != 1 || c.Need[0] != "once" {
+		t.Errorf("with half of it: %+v", c)
+	}
+	c := lib.Check(source)
+	if !c.OK || len(c.Problems) != 0 {
+		t.Fatalf("not translated: %+v", c)
+	}
+	var out strings.Builder
+	end := Run{U1: c.U1, U2: c.U2, Output: &out, Errout: &out, Library: lib}.Do()
+	if out.String() != "abababab\n" || end.Status != 0 {
+		t.Errorf("it wrote %q and ended %+v", out.String(), end)
 	}
 }

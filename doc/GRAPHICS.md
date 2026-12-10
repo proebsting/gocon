@@ -30,7 +30,7 @@ There is no display yet that opens a window on a desktop.
 
 ## Having it
 
-**In the browser** there is nothing to do: the page has it, and two of
+**In the browser** there is nothing to do: the page has it, and three of
 its examples use it.
 
 **With the commands**, build the helper and write its manifest where
