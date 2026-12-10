@@ -258,10 +258,19 @@ func (f *File) readLine() (V, bool) {
 // Read is read(f): the next line of f, which is &input if it is null.
 func Read(x V) (V, bool) {
 	if r, ok := objectReader(x); ok {
-		s, ok := r.ReadLine()
-		return Str(s), ok
+		return readObject(r.ReadLine())
 	}
 	return toFile(x, Input).readLine()
+}
+
+// readObject is what an object of an extension read: it fails at the
+// end.
+func readObject(s string, err error) (V, bool) {
+	if err == io.EOF {
+		return Null, false
+	}
+	extFailed(err)
+	return Str(s), true
 }
 
 // objectReader returns x as what reads, if it is an object of an
@@ -284,8 +293,7 @@ func Reads(x, i V) (V, bool) {
 		fail(205, "invalid value", i)
 	}
 	if r, ok := objectReader(x); ok {
-		s, ok := r.ReadString(n)
-		return Str(s), ok
+		return readObject(r.ReadString(n))
 	}
 	f := toFile(x, Input)
 	if f.dir {

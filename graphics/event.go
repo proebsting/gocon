@@ -180,15 +180,15 @@ func (g *graphics) event(w *window) (ext.Value, error) {
 }
 
 // key is the next event of the window that is a key: the others are
-// dropped.  It is false if none can come.
-func (g *graphics) key(w *window) (string, bool) {
+// dropped.  It is an error if none can come.
+func (g *graphics) key(w *window) (string, error) {
 	for {
 		e, err := g.event(w)
 		if err != nil {
-			return "", false
+			return "", err
 		}
 		if s, ok := e.(string); ok {
-			return s, true
+			return s, nil
 		}
 	}
 }

@@ -273,6 +273,12 @@ func (s *server) answer(msg []byte) (reply []byte) {
 		}
 		return results([]Value{v}, nil)
 	}
+	read := func(s string, err error) []byte {
+		if err == io.EOF {
+			return results(nil, nil)
+		}
+		return results([]Value{s}, err)
+	}
 	unable := func(o Object, what string) []byte {
 		return fail(fmt.Errorf("%s cannot be %s", o.Image(), what))
 	}
@@ -327,13 +333,13 @@ func (s *server) answer(msg []byte) (reply []byte) {
 	case 'R':
 		o := object()
 		if r, ok := o.(Reader); ok {
-			return maybe(valued(r.ReadLine()))
+			return read(r.ReadLine())
 		}
 		return unable(o, "read")
 	case 'N':
 		o := object()
 		if r, ok := o.(Reader); ok {
-			return maybe(valued(r.ReadString(d.int())))
+			return read(r.ReadString(d.int()))
 		}
 		return unable(o, "read")
 	case 'X':
@@ -357,4 +363,3 @@ func (s *server) answer(msg []byte) (reply []byte) {
 	panic(malformed{})
 }
 
-func valued(s string, ok bool) (Value, bool) { return s, ok }

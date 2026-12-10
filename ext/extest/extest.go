@@ -4,6 +4,7 @@ package extest
 
 import (
 	"fmt"
+	"io"
 	"strings"
 
 	"gocon/ext"
@@ -128,26 +129,26 @@ func (c *counter) WriteString(s string) error {
 }
 
 // (what is read is what was written)
-func (c *counter) ReadLine() (string, bool) {
+func (c *counter) ReadLine() (string, error) {
 	s := c.written.String()
 	if s == "" {
-		return "", false
+		return "", io.EOF
 	}
 	line, rest, _ := strings.Cut(s, "\n")
 	c.written.Reset()
 	c.written.WriteString(rest)
-	return line, true
+	return line, nil
 }
 
-func (c *counter) ReadString(n int) (string, bool) {
+func (c *counter) ReadString(n int) (string, error) {
 	s := c.written.String()
 	if s == "" {
-		return "", false
+		return "", io.EOF
 	}
 	n = min(n, len(s))
 	c.written.Reset()
 	c.written.WriteString(s[n:])
-	return s[:n], true
+	return s[:n], nil
 }
 
 func (c *counter) Close() error {

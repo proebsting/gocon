@@ -147,15 +147,22 @@ func (r *remote) WriteString(s string) error {
 	return err
 }
 
-func (r *remote) ReadLine() (string, bool) { return text(one(r.ask('R', nil))) }
+func (r *remote) ReadLine() (string, error) { return text(r.ask('R', nil)) }
 
-func (r *remote) ReadString(n int) (string, bool) {
-	return text(one(r.ask('N', func(e *encoder) error { e.int(n); return nil })))
+func (r *remote) ReadString(n int) (string, error) {
+	return text(r.ask('N', func(e *encoder) error { e.int(n); return nil }))
 }
 
-func text(v Value, ok bool) (string, bool) {
-	s, _ := v.(string)
-	return s, ok
+// text is what was read, or io.EOF if nothing was.
+func text(vs []Value, err error) (string, error) {
+	if err != nil {
+		return "", err
+	}
+	if len(vs) == 0 {
+		return "", io.EOF
+	}
+	s, _ := vs[0].(string)
+	return s, nil
 }
 
 func (r *remote) Close() error {

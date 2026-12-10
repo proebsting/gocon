@@ -71,27 +71,27 @@ func (w *window) control(ch byte) {
 }
 
 // ReadLine is read(w): a line that the user types, which is shown as
-// it is typed if the attribute echo is on.  It is false if no more can
-// be typed.
-func (w *window) ReadLine() (string, bool) {
+// it is typed if the attribute echo is on.  It is an error if no more
+// can be typed (run-time error 141 when the window is gone), as in Icon.
+func (w *window) ReadLine() (string, error) {
 	var line []byte
 	for {
-		k, ok := w.c.g.key(w)
-		if !ok {
-			return string(line), len(line) > 0
+		k, err := w.c.g.key(w)
+		if err != nil {
+			return "", err
 		}
 		switch ch := k[0]; ch {
 		case '\r', '\n':
 			if w.c.echo {
 				w.control('\n')
 			}
-			return string(line), true
+			return string(line), nil
 		case '\b', 0x7F:
 			if len(line) > 0 {
-				line = line[:len(line)-1]
 				if w.c.echo {
-					w.control(ch)
+					w.rubOut(line[len(line)-1])
 				}
+				line = line[:len(line)-1]
 			}
 		default:
 			line = append(line, k...)
@@ -103,14 +103,26 @@ func (w *window) ReadLine() (string, bool) {
 	}
 }
 
+// rubOut takes back the character ch, which was the last written: the
+// text cursor goes back over it, and where it was is the background.
+func (w *window) rubOut(ch byte) {
+	c, f := w.c, w.x.font
+	width := f.textWidth(string(ch))
+	if c.x-width < w.x.dx {
+		return
+	}
+	c.x -= width
+	w.erase(image.Rect(c.x, c.y-f.ascent(), c.x+width, c.y-f.ascent()+f.height()))
+}
+
 // ReadString is reads(w, n): the next n characters that the user
-// types.
-func (w *window) ReadString(n int) (string, bool) {
+// types.  It is an error if they cannot all be typed, as in Icon.
+func (w *window) ReadString(n int) (string, error) {
 	var got []byte
 	for len(got) < n {
-		k, ok := w.c.g.key(w)
-		if !ok {
-			return string(got), len(got) > 0
+		k, err := w.c.g.key(w)
+		if err != nil {
+			return "", err
 		}
 		got = append(got, k...)
 		if w.c.echo {
@@ -121,5 +133,5 @@ func (w *window) ReadString(n int) (string, bool) {
 			w.c.flush()
 		}
 	}
-	return string(got), true
+	return string(got), nil
 }

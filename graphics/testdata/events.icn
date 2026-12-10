@@ -32,4 +32,6 @@ procedure main(args)
    WriteImage(args[1])
    &error := 1
    write(image(Event()) | ("error " || &errornumber || ": " || &errortext))
+   &error := 1
+   write(image(read(w)) | ("error " || &errornumber || ": " || &errortext))
 end

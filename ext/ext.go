@@ -99,11 +99,12 @@ type Writer interface {
 }
 
 // A Reader can be read, as a file can.  ReadLine is read(x): a line
-// without its end, and false at the end.  ReadString is reads(x, n): up
-// to n characters.
+// without its end.  ReadString is reads(x, n): up to n characters.
+// Each returns io.EOF at the end, which read and reads fail at, and any
+// other error is a run-time error.
 type Reader interface {
-	ReadLine() (string, bool)
-	ReadString(n int) (string, bool)
+	ReadLine() (string, error)
+	ReadString(n int) (string, error)
 }
 
 // A Closer is told of close(x).
