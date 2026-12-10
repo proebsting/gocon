@@ -16,8 +16,8 @@ end
 ## How it is put together
 
 The module draws for itself, into an image in memory: lines, arcs,
-polygons, text and the rest are its own code, and the font is the one
-that X calls "fixed".  So every pixel is the same wherever a window is
+polygons, text and the rest are its own code, and its fonts are
+those of X that Icon asks X for, which come with it.  So every pixel is the same wherever a window is
 shown, and a window need not be shown at all.  What shows one is a
 `Display`, a small interface; there are three:
 
@@ -97,9 +97,19 @@ been used by hand.
 
 ## What differs from Icon on X
 
-- **The font.**  There is one, X's "fixed" (6 by 13).  Another family
-  or size is that font at the scale nearest the size asked for, and
-  bold is the same made heavier.  Text is therefore never proportional.
+- **Fonts.**  The fonts are those that an X server has, and that Icon
+  asks it for: for `sans` Adobe's Helvetica, for `serif` Times, for
+  `typewriter` Courier, and for `mono` X's fixed fonts (Icon asks for
+  Lucida Typewriter, which is not free to give), each roman and bold,
+  and italic or oblique, at sizes from 7 to 34 pixels.  A window
+  begins with "fixed", X's 6 by 13.  Icon on X has a font only if X
+  has the size asked for; this has the size nearest it, and one
+  larger than any there is is a smaller one made larger, pixel by
+  pixel.  Those families may be named as X names them (`helvetica`,
+  `times`, `courier`), and fonts by X's own names, such as `9x15` and
+  `-adobe-times-bold-r-normal--17-*`; a family that is none of these
+  is `mono`.  The fonts are in `graphics/fonts`, of which the
+  README says where they come from, and their licences.
 - **Gamma.**  The attribute `gamma` begins as 1.0, so a colour is the
   value it is given.  Icon on X begins at 2.5, which lightens every
   colour that is not pure; set `gamma=2.5` for that.
@@ -107,8 +117,7 @@ been used by hand.
   `NewColor` fails, as it does in Icon on a screen of full colour.
 - **Colours that X names** and Icon does not ("navy", "SlateBlue") are
   not colours.
-- **Lines wider than one pixel** are not dashed.  Arcs may differ from
-  X's by a pixel here and there.
+- **Arcs** may differ from X's by a pixel here and there.
 - **Where a window is** on the screen (`pos`, `posx`, `posy`) is the
   system's choice, and the wheel of the mouse gives no events.
 - Whether a window is an icon,
@@ -127,11 +136,12 @@ The Icon on this machine was built without graphics, so nothing could
 be run beside it.  What there is to compare with is the picture that
 comes with Icon of what its own test of graphics draws
 (`ipl/gprogs/gpxtest.icn`, and `ipl/gdata/gpxtest.gif`).  That program
-runs here, and of its tests that do not depend on the font, the
-colours of the screen or the version of the program, most draw that
-picture exactly, pixel for pixel (lines of every width, rectangles,
-the filled star, the curve but for 3 pixels, patterns, images and
-palettes); arcs and circles differ by a few pixels along their edges.
+runs here, and of its tests that do not depend on the colours of the
+screen or the version of the program, most draw that picture exactly,
+pixel for pixel (lines of every width, rectangles, the filled star, the
+curve but for 3 pixels, patterns, images and palettes); arcs and
+circles differ by a few pixels along their edges.  Its tests of fonts
+draw what it does but where it has Lucida Typewriter.
 
 The helper writes each window as a file when it is closed, if
 `$GOCON_GRAPHICS_DUMP` names a directory: that is how to see what a
@@ -163,7 +173,7 @@ has been closed stays to be seen until the program opens another.
 | `graphics/event.go`, `text.go` | events and keywords; a window as a file |
 | `graphics/color.go`, `palette.go` | colours and palettes, from Icon's `rcolor.r` |
 | `graphics/image.go` | image strings and files |
-| `graphics/font.go`, `fontdata.go` | the font, which is in the public domain |
+| `graphics/font.go`, `fonts` | the fonts, in X's form (BDF) |
 | `graphics/cmd/gocon-graphics` | the helper |
 | `graphics/cmd/goconweb` | gocon for the page, with graphics |
 | `graphics/dump.go` | the display that writes files |

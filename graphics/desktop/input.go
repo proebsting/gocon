@@ -12,6 +12,7 @@ var keys = map[glfw.Key]int{
 	glfw.KeyHome: 65360, glfw.KeyLeft: 65361, glfw.KeyUp: 65362, glfw.KeyRight: 65363,
 	glfw.KeyDown: 65364, glfw.KeyPageUp: 65365, glfw.KeyPageDown: 65366, glfw.KeyEnd: 65367,
 	glfw.KeyInsert: 65379,
+
 	glfw.KeyF1: 65470, glfw.KeyF2: 65471, glfw.KeyF3: 65472, glfw.KeyF4: 65473,
 	glfw.KeyF5: 65474, glfw.KeyF6: 65475, glfw.KeyF7: 65476, glfw.KeyF8: 65477,
 	glfw.KeyF9: 65478, glfw.KeyF10: 65479, glfw.KeyF11: 65480, glfw.KeyF12: 65481,

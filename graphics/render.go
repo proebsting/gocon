@@ -219,25 +219,37 @@ func sortFloats(a []float64) {
 }
 
 // wide adds the lines that join the points, each to the next, width
-// wide, as X draws the lines that Icon asks it for: each line is a
-// rectangle; the first and the last go half the width beyond their
-// ends; and where two meet, the corner is filled out to a point
-// (mitred), or cut off if the angle between them is under 11 degrees.
-// If the last point is the first, the lines meet there too.
+// wide, as X draws the lines that Icon asks it for.
 func (s *shape) wide(pts []image.Point, width int) {
-	h := float64(width) / 2
-	// the points, without those that repeat, and the direction of each line
-	var at, dir []point
+	s.path(centres(pts), float64(width)/2, true, true)
+}
+
+// centres are the centres of the pixels of pts, without those that
+// repeat.
+func centres(pts []image.Point) []point {
+	var at []point
 	for _, p := range pts {
 		q := point{float64(p.X) + 0.5, float64(p.Y) + 0.5}
-		if n := len(at); n > 0 {
-			if q == at[n-1] {
-				continue
-			}
-			d := math.Hypot(q.x-at[n-1].x, q.y-at[n-1].y)
-			dir = append(dir, point{(q.x - at[n-1].x) / d, (q.y - at[n-1].y) / d})
+		if len(at) == 0 || q != at[len(at)-1] {
+			at = append(at, q)
 		}
-		at = append(at, q)
+	}
+	return at
+}
+
+// path adds the lines that join the points, each to the next, h to
+// either side of them, as X draws wide lines: each line is a
+// rectangle; the first goes h beyond its start if capStart, and the
+// last beyond its end if capEnd; and where two meet, the corner is
+// filled out to a point (mitred), or cut off if the angle between them
+// is under 11 degrees.  If the last point is the first, the lines meet
+// there too.
+func (s *shape) path(at []point, h float64, capStart, capEnd bool) {
+	var dir []point // the direction of each line
+	for i := 0; i+1 < len(at); i++ {
+		a, b := at[i], at[i+1]
+		d := math.Hypot(b.x-a.x, b.y-a.y)
+		dir = append(dir, point{(b.x - a.x) / d, (b.y - a.y) / d})
 	}
 	if len(at) == 1 { // a line of no length
 		dir, at = []point{{1, 0}}, append(at, at[0])
@@ -245,10 +257,10 @@ func (s *shape) wide(pts []image.Point, width int) {
 	closed := len(at) > 2 && at[0] == at[len(at)-1]
 	for i, d := range dir {
 		a, b := at[i], at[i+1]
-		if !closed && i == 0 {
+		if capStart && !closed && i == 0 {
 			a = point{a.x - d.x*h, a.y - d.y*h}
 		}
-		if !closed && i == len(dir)-1 {
+		if capEnd && !closed && i == len(dir)-1 {
 			b = point{b.x + d.x*h, b.y + d.y*h}
 		}
 		s.polygon([]point{
@@ -262,6 +274,29 @@ func (s *shape) wide(pts []image.Point, width int) {
 			s.join(at[0], dir[i], dir[0], h)
 		}
 	}
+}
+
+// dashes cuts the path that joins the points into pieces each long
+// along it, but the last, which may be shorter: the first is a dash,
+// the second the space after it, and so on.
+func dashes(at []point, long float64) [][]point {
+	var pieces [][]point
+	piece := []point{at[0]}
+	left := long // of the piece
+	for i := 0; i+1 < len(at); i++ {
+		a, b := at[i], at[i+1]
+		length := math.Hypot(b.x-a.x, b.y-a.y)
+		gone := 0.0 // along the line from a
+		for length-gone > left {
+			gone += left
+			p := point{a.x + (b.x-a.x)*gone/length, a.y + (b.y-a.y)*gone/length}
+			pieces = append(pieces, append(piece, p))
+			piece, left = []point{p}, long
+		}
+		left -= length - gone
+		piece = append(piece, b)
+	}
+	return append(pieces, piece)
 }
 
 // join fills the corner at p where a line that comes in the direction
@@ -291,13 +326,12 @@ func (w *window) lines(pts []image.Point) {
 	if len(pts) == 0 {
 		return
 	}
-	s := w.shape()
 	x := w.x
 	if x.linewidth > 1 {
-		s.wide(pts, x.linewidth)
-		w.draw(s)
+		w.wideLines(pts)
 		return
 	}
+	s := w.shape()
 	d := &dasher{}
 	if x.linestyle != "solid" {
 		d.length, d.off = 4, w.shape()
@@ -313,6 +347,41 @@ func (w *window) lines(pts []image.Point) {
 	}
 	if x.linestyle == "striped" {
 		w.fill(d.off, x.bg)
+	}
+	w.draw(s)
+}
+
+// wideLines draws lines wider than a pixel.  As Icon has X draw them,
+// a dash and the space after it are each three times the width long,
+// and a dash goes on from one line to the next that is joined to it.
+// A line that is dashed has a dash's ends as it has its own, half the
+// width beyond the dash.  One that is striped has its spaces in the
+// background colour, and the dashes and spaces meet where they end.
+func (w *window) wideLines(pts []image.Point) {
+	x, s := w.x, w.shape()
+	at := centres(pts)
+	h := float64(x.linewidth) / 2
+	if x.linestyle == "solid" || len(at) < 2 {
+		s.path(at, h, true, true)
+		w.draw(s)
+		return
+	}
+	pieces := dashes(at, float64(3*x.linewidth))
+	spaces := w.shape()
+	for i, p := range pieces {
+		if i%2 == 1 {
+			spaces.path(p, h, false, false)
+		} else if x.linestyle == "dashed" {
+			s.path(p, h, true, true)
+		} else {
+			s.path(p, h, i == 0, i == len(pieces)-1)
+		}
+	}
+	if x.linestyle == "striped" {
+		if len(pieces)%2 == 0 { // the path ends with a space
+			spaces.path(pieces[len(pieces)-1], h, false, true)
+		}
+		w.fill(spaces, x.bg)
 	}
 	w.draw(s)
 }
@@ -360,14 +429,8 @@ func (w *window) arc(r image.Rectangle, a1, a2 float64, filled bool) {
 			a := a1 + a2*float64(i)/float64(n)
 			pts[i] = image.Pt(int(math.Floor(cx+rx*math.Cos(a)+0.5)), int(math.Floor(cy+ry*math.Sin(a)+0.5)))
 		}
-		d := &dasher{}
-		if w.x.linewidth > 1 {
-			s.wide(pts, w.x.linewidth)
-		} else {
-			for i := 0; i < n; i++ {
-				s.thin(pts[i].X, pts[i].Y, pts[i+1].X, pts[i+1].Y, d)
-			}
-		}
+		w.lines(pts)
+		return
 	}
 	w.draw(s)
 }
@@ -377,19 +440,24 @@ func (w *window) arc(r image.Rectangle, a1, a2 float64, filled bool) {
 // glyphs adds the characters of str, the left end of whose baseline is
 // at (x, y).
 func (s *shape) glyphs(f *font, x, y int, str string) {
-	top := y - f.ascent()
+	k, wider := f.scale, 0
+	if f.bold {
+		wider = 1
+	}
 	for i := 0; i < len(str); i++ {
-		left := x + i*f.width()
-		if left >= s.area.Max.X || left+f.width() <= s.area.Min.X {
+		g := f.face.glyphs[str[i]]
+		if g == nil {
 			continue
 		}
-		for gy := 0; gy < f.height(); gy++ {
-			for gx := 0; gx < f.width(); gx++ {
-				if f.set(str[i], gx, gy) {
-					s.set(left+gx, top+gy)
+		left, top := x+g.x*k, y+g.y*k
+		for r := range g.rows {
+			for c := 0; c < g.w; c++ {
+				if g.on(r, c) {
+					s.rect(image.Rect(left+c*k, top+r*k, left+(c+1)*k+wider, top+(r+1)*k))
 				}
 			}
 		}
+		x += g.advance * k
 	}
 }
 

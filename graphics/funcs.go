@@ -496,7 +496,7 @@ func uncouple(args []ext.Value) ([]ext.Value, error) {
 	if w.closed {
 		return nil, failure(142, w)
 	}
-	w.Close()
+	w.uncouple()
 	return ext.One(w)
 }
 

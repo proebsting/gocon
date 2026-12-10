@@ -96,7 +96,7 @@ func compare(t *testing.T, name, out string, img *image.RGBA) {
 // TestPrograms runs the programs of testdata that need no events, and
 // compares what they write and draw with what they are to.
 func TestPrograms(t *testing.T) {
-	for _, name := range []string{"shapes", "text", "images"} {
+	for _, name := range []string{"shapes", "text", "images", "fonts", "dashes"} {
 		out, img := run(t, name, Headless{})
 		compare(t, name, out, img)
 	}
@@ -166,4 +166,25 @@ func (resizer) Opened(c *Canvas) { c.Resized(100, 50) }
 func TestResize(t *testing.T) {
 	out, img := run(t, "resize", resizer{})
 	compare(t, "resize", out, img)
+}
+
+// A watcher is a display that writes down when canvases are shown and
+// no longer shown.
+type watcher struct {
+	Headless
+	seen *[]string
+}
+
+func (d watcher) Opened(c *Canvas) { *d.seen = append(*d.seen, "opened") }
+func (d watcher) Closed(c *Canvas) { *d.seen = append(*d.seen, "closed") }
+
+// TestUncouple runs a program that uncouples a clone of a window, which
+// is still shown.
+func TestUncouple(t *testing.T) {
+	var seen []string
+	out, img := run(t, "uncouple", watcher{seen: &seen})
+	compare(t, "uncouple", out, img)
+	if got := strings.Join(seen, " "); got != "opened" {
+		t.Errorf("the window was %s", got)
+	}
 }

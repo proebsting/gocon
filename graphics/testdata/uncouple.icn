@@ -1,0 +1,13 @@
+# Uncouple closes a window only when no other has its canvas: this one
+# is shown until the program ends.
+procedure main(args)
+   local w, c
+   w := open("uncouple", "g", "size=60,40") | stop("no window")
+   c := Clone(w, "fg=red")
+   Uncouple(c)
+   &error := 1
+   write(FillRectangle(c) | "uncoupled: " || &errornumber)
+   FillRectangle(w, 10, 10, 20, 20)
+   WriteImage(w, args[1])
+   write("the window is shown")
+end

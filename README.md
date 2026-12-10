@@ -584,7 +584,9 @@ fewer.
 
 Gocon is under the MIT licence (`LICENSE`).  `internal/jtran` is Jcon's
 translator in another form, and is under Jcon's licence
-(`internal/jtran/COPYRIGHT`).
+(`internal/jtran/COPYRIGHT`).  The fonts of graphics are X's: Adobe's,
+under Adobe's notice, and others in the public domain
+(`graphics/fonts/README.md`).
 
 ## Credits
 

@@ -120,8 +120,9 @@ not call the program.
 Icon's graphics is an extension, in a module of its own (`graphics`,
 and `doc/GRAPHICS.md`): `open(name, "g")`, Icon's 48 functions for
 windows that are not only for Microsoft Windows, its keywords and
-attributes.  It draws for itself, in the font that X calls "fixed", so
-a window is the same wherever it is shown, and can be drawn and written
+attributes.  It draws for itself, with the fonts that Icon has an X
+server give it (Helvetica, Times, Courier and X's fixed fonts), so a
+window is the same wherever it is shown, and can be drawn and written
 as a file with nothing to show it.  The page in the browser shows
 windows as canvases, with the mouse and the keys; and the helper of
 `graphics/desktop` (GLFW, with cgo) shows them as windows on the

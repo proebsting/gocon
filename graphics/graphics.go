@@ -35,12 +35,10 @@ type graphics struct {
 // New returns Icon's graphics as an extension, anew, with its windows
 // on the display d.
 func New(d Display) *ext.Package {
-	g := &graphics{display: d, last: defaultFont(), lastLeading: glyphHeight, woken: make(chan struct{}, 1)}
+	g := &graphics{display: d, last: defaultFont(), lastLeading: defaultFont().height(), woken: make(chan struct{}, 1)}
 	p := &ext.Package{Name: "gocon-graphics", Funcs: g.funcs(), Keywords: g.keywords()}
 	return p
 }
-
-func defaultFont() *font { return &font{name: "fixed", scale: 1} }
 
 // ---- run-time errors
 
@@ -202,11 +200,11 @@ func (g *graphics) openWindow(args []ext.Value) ([]ext.Value, error) {
 	g.ncontexts++
 	c := &Canvas{serial: g.ncanvases, label: name, state: "normal", echo: true, g: g, bindings: 1, events: ext.NewList()}
 	x := &context{serial: g.ncontexts, fg: colour{name: "black"}, bg: colour{name: "white", r: 255, g: 255, b: 255},
-		font: defaultFont(), leading: glyphHeight, linestyle: "solid", fillstyle: "solid", drawop: "copy",
+		font: defaultFont(), leading: defaultFont().height(), linestyle: "solid", fillstyle: "solid", drawop: "copy",
 		pattern: "black", bits: patterns["black"], gamma: 1}
 	w := &window{c: c, x: x}
 	c.first = w
-	c.img = image.NewRGBA(image.Rect(0, 0, 80*glyphWidth, 12*glyphHeight))
+	c.img = image.NewRGBA(image.Rect(0, 0, 80*x.font.width(), 12*x.font.height()))
 	c.y = x.font.ascent()
 	for _, a := range args[min(2, len(args)):] {
 		if a == nil {
@@ -263,23 +261,30 @@ func (g *graphics) show(c *Canvas) {
 // is no longer shown, though other windows have it (those that Clone
 // made): they can still draw on it, and read it, as in Icon.
 func (w *window) Close() error {
-	if w.closed {
-		return nil
+	if !w.closed {
+		w.c.closed = true
+		w.uncouple()
 	}
+	return nil
+}
+
+// uncouple is Uncouple(w): the window can no longer be used, and its
+// canvas is no longer shown if no other window has it.
+func (w *window) uncouple() {
 	w.closed = true
 	c := w.c
 	c.flush()
 	c.bindings--
-	c.closed = true
 	g := c.g
 	g.show(c)
-	for i, o := range g.open {
-		if o == c {
-			g.open = append(g.open[:i], g.open[i+1:]...)
-			break
+	if c.closed || c.bindings == 0 {
+		for i, o := range g.open {
+			if o == c {
+				g.open = append(g.open[:i], g.open[i+1:]...)
+				break
+			}
 		}
 	}
-	return nil
 }
 
 // erase fills the rectangle with the background, whatever the drawing

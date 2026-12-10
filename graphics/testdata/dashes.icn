@@ -1,0 +1,19 @@
+# Wide lines dashed and striped, of lines, polygons and arcs: the dashes
+# go on from one line to the next.
+procedure main(args)
+   local w
+   w := open("dash", "g", "size=300,220", "bg=white") | stop("no window")
+   every WAttrib(w, "linestyle=" || ("solid" | "dashed" | "striped")) do {
+      WAttrib(w, "linewidth=1"); DrawLine(w, 10, 10, 290, 10)
+      }
+   WAttrib(w, "linewidth=4", "linestyle=dashed", "fg=black")
+   DrawLine(w, 10, 30, 290, 30)
+   DrawLine(w, 10, 50, 150, 50, 150, 120, 20, 120)
+   WAttrib(w, "linestyle=striped", "bg=orange")
+   DrawLine(w, 170, 50, 290, 50, 290, 120, 180, 120)
+   WAttrib(w, "linewidth=6", "linestyle=dashed")
+   DrawCircle(w, 70, 170, 40)
+   WAttrib(w, "linestyle=striped", "linewidth=3")
+   DrawRectangle(w, 150, 140, 120, 60)
+   WriteImage(w, args[1])
+end

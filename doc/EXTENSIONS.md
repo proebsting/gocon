@@ -40,7 +40,7 @@ of that name.
 | `Field`, `SetField` | refer to `x.name`, and assign to it |
 | a field whose value is `ext.Method(...)` | call `x.name(a, b)` |
 | `WriteString` | `write(x, ...)` and `writes(x, ...)` |
-| `ReadLine`, `ReadString` | `read(x)` and `reads(x, n)` |
+| `ReadLine`, `ReadString` | `read(x)` and `reads(x, n)`, which fail at `io.EOF` |
 | `Close` | `close(x)` |
 
 ## Writing one

@@ -1,0 +1,21 @@
+# Fonts: Icon's families and X's names, their sizes and widths.
+procedure main(args)
+   local w, y, f
+   w := open("fonts", "g", "size=420,520") | stop("no window")
+   y := 0
+   every f := "fixed" | "mono" | "mono,bold" | "typewriter" | "typewriter,bold,italic" |
+         "sans" | "sans,bold" | "sans,italic,10" | "serif" | "serif,bold" | "serif,italic,18" |
+         "Helvetica,24" | "serif,34" | "sans,bold,60" | "9x15" | "9x15bold" |
+         "-adobe-times-medium-i-normal--17-*" | "no such family,12" do {
+      Font(w, f) | stop("no font ", f)
+      y +:= WAttrib(w, "ascent")
+      DrawString(w, 4, y, "Icon: Grumpy wizards, \xbd \xd7 \xe9.")
+      write(left(f, 36), WAttrib(w, "fheight"), " ", WAttrib(w, "ascent"), " ",
+         WAttrib(w, "descent"), " ", WAttrib(w, "fwidth"), " ", TextWidth(w, "Icon"))
+      y +:= WAttrib(w, "descent") + 2
+      }
+   write(Font(w, "sans,12,14") | "two sizes: no font")
+   write(Font(w, "") | "no family: no font")
+   write(Font(w))
+   WriteImage(w, args[1])
+end
