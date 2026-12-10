@@ -1,0 +1,30 @@
+#!/bin/sh
+# Try gocon's windows on the screen: run this from a Terminal on the
+# computer itself, not over ssh.
+#    try            builds gocon and the helper, and runs each program in turn
+#    try file.icn   runs that one
+# The programs that link the library need a copy of Icon's sources in
+# ../../../_ipl (git clone https://github.com/gtownsend/icon _ipl), or
+# wherever $ICON says.
+D=$(cd "$(dirname "$0")" && pwd)
+G=$(cd "$D/../../.." && pwd)
+B=$D/_bin
+I=${ICON:-$G/_ipl}/ipl
+set -e
+if [ ! -x "$B/ext/gocon-graphics" ] || [ -z "$1" ]; then
+	echo "building (the first time takes a minute or two)..."
+	(cd "$G" && go build -o "$B/" ./cmd/gocon)
+	mkdir -p "$B/ext"
+	(cd "$G/graphics/desktop" && go build -o "$B/ext/" ./cmd/gocon-graphics)
+	"$B/ext/gocon-graphics" -manifest > "$B/ext/gocon-graphics.ext"
+fi
+export IPATH="$I/gprocs $I/procs" LPATH="$I/gincl $I/incl"
+if [ -n "$1" ]; then exec "$B/gocon" "$@"; fi
+cd "$D"
+for p in rose sketch resize dialog; do
+	echo; echo "== $p.icn  (close its window, or q, to go on)"
+	head -4 $p.icn | grep '^#' || true
+	"$B/gocon" $p.icn || true
+done
+echo; echo "== Icon's own test of graphics (Quit to end)"
+"$B/gocon" "$I/gprogs/gpxtest.icn" || true

@@ -1,0 +1,25 @@
+# The Icon program library is here to link: only what a program
+# links is fetched.  This asks a question in a dialog box of the
+# library, and draws the answer.  A dialog box is a window of its own,
+# as it is in Icon: it comes below the picture.
+
+link graphics
+
+procedure main()
+   local colour
+   WOpen("size=360,200", "label=library") | stop("no window")
+   repeat {
+      case TextDialog("A colour?", , "dark green", 20, ["Draw", "Quit"]) of {
+         "Quit": break
+         "Draw": {
+            colour := dialog_value[1]
+            if Fg(colour) then {
+               FillCircle(180, 100, 60)
+               write("drew ", colour, ", which is ", ColorValue(colour))
+               }
+            else Notice(colour || " is not a colour.")
+            }
+         }
+      }
+   write("done")
+end

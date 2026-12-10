@@ -1,0 +1,19 @@
+# Press and drag in the window to draw.  Click in it and type: the
+# digits change the colour, "c" clears, and "q" ends the program.
+
+procedure main()
+   local e, x, y, colours
+   &window := open("sketch", "g", "size=480,300") | stop("no window")
+   colours := ["black", "red", "dark green", "blue", "orange", "purple"]
+   WAttrib("linewidth=3")
+   GotoRC(1, 1)
+   writes(&window, " drag to draw; 1-6 colour, c clear, q quit")
+   repeat case e := Event() of {
+      &lpress:  { x := &x; y := &y; FillCircle(x, y, 1) }
+      &ldrag:   { DrawLine(x, y, &x, &y); x := &x; y := &y }
+      !"123456": { Fg(colours[e]); write("colour: ", Fg()) }
+      "c":      EraseArea()
+      "q":      break
+      }
+   write("done")
+end

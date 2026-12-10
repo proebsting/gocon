@@ -1,0 +1,21 @@
+# Drag a corner of the window to make it a new size; q to quit.
+link graphics
+
+procedure main()
+   local e
+   WOpen("size=300,200", "resize=on", "label=resize me") | stop("no window")
+   draw()
+   repeat {
+      e := Event()
+      if e === &resize then draw()
+      else if e === "q" then break
+      }
+end
+
+procedure draw()
+   EraseArea()
+   DrawLine(0, 0, WAttrib("width") - 1, WAttrib("height") - 1)
+   DrawLine(0, WAttrib("height") - 1, WAttrib("width") - 1, 0)
+   GotoRC(1, 1)
+   WWrites(WAttrib("size"), "   (q to quit)")
+end

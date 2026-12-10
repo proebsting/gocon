@@ -1,0 +1,20 @@
+link graphics
+# A window is opened as a file is, with the mode "g".  The picture
+# appears above the output.
+
+procedure main()
+   local i, n, x, y
+   &window := open("a rose", "g", "size=400,400", "bg=black") | stop("no window")
+   n := 7
+   every i := 0 to 3600 do {
+      Fg(PaletteColor("c1", "ABCDEFGHIJKLMNOPQRSTUVWX"[i / 150 + 1]))
+      x := 200 + 180 * cos(n * i * &pi / 1800) * cos(i * &pi / 1800)
+      y := 200 + 180 * cos(n * i * &pi / 1800) * sin(i * &pi / 1800)
+      FillCircle(x, y, 2)
+      }
+   Fg("white")
+   Font("sans,26")
+   DrawString(10, 30, "r = cos 7t")
+   write("drawn: ", WAttrib("size"), " pixels")
+   WDone()
+end
