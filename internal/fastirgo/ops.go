@@ -67,7 +67,7 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 		}
 		return maybe("rt.RandOf", r(0)), nil
 	case "@1":
-		return maybe("rt.Activate", d(0)), nil
+		return maybe("f.Activate", d(0)), nil
 	case "#1": // the limit of a limitation
 		return maybe("run.Limit", d(0)), nil
 	case "!1":

@@ -64,7 +64,7 @@ type (
 		ResumeLabel, ThenLabel, ElseLabel      *jLabel
 		Join                                   *jJoin
 		Flag                                   *jID
-		SiteList                               []jID
+		SiteList, JoinList                     []jID
 		Expr, Value, Rhs, Target, Subject, Pos *jTmp
 		Field                                  string
 		Rval                                   *string // of a Var: its value will do

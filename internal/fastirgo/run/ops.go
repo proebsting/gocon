@@ -84,6 +84,60 @@ func (f *Frame) operands(a, b rt.V) {
 	f.T[in.Args[0]], f.T[in.Args[1]] = a, b
 }
 
+// The Try functions are for a program that mentions &error: each makes
+// an error in f that &error makes a failure a failure of f.  They are
+// rt's, but for an error that is fatal, as 301 is.
+
+// Try returns the value of f.
+func Try(f func() rt.V) (v rt.V, ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			if !rt.Converted(r) {
+				panic(r)
+			}
+			v, ok = rt.Null, false
+		}
+	}()
+	return f(), true
+}
+
+// Try2 is Try for an f that can itself fail.
+func Try2(f func() (rt.V, bool)) (v rt.V, ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			if !rt.Converted(r) {
+				panic(r)
+			}
+			v, ok = rt.Null, false
+		}
+	}()
+	return f()
+}
+
+// TryIs is Try for a condition.
+func TryIs(f func() bool) (ok bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			if !rt.Converted(r) {
+				panic(r)
+			}
+			ok = false
+		}
+	}()
+	return f()
+}
+
+// TryDo is Try for an f that is called for what it does: an invocation
+// whose results go to a closure, which makes failures of its own errors.
+func TryDo(f func()) {
+	defer func() {
+		if r := recover(); r != nil && !rt.Converted(r) {
+			panic(r)
+		}
+	}()
+	f()
+}
+
 // Null is /x: x, if its value is null.
 func Null(x rt.V) (rt.V, bool) { return x, Deref(x).IsNull() }
 
@@ -113,6 +167,13 @@ func ScanSwap(subject, pos *rt.V) {
 	s, p := *subject, *pos
 	*subject, *pos = rt.Str(rt.Subject), rt.Int(rt.Pos)
 	rt.Subject, rt.Pos = rt.StringOf(s), rt.IntOf(p)
+}
+
+// Reversible is x <- v, done in place: it returns what x had, which is
+// given back to it if the assignment is resumed.
+func Reversible(x, v rt.V) (rt.V, bool) {
+	old := rt.Deref(x)
+	return old, rt.Assign(x, v)
 }
 
 // RevAssign is x <- v, which gives x its value back if it is resumed.

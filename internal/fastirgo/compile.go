@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/format"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,7 +26,8 @@ func Compile(name string, files ...string) ([]byte, error) {
 		}
 		docs = append(docs, d)
 	}
-	c := &compiler{index: map[string]int{}, lits: map[string]string{}}
+	c := &compiler{index: map[string]int{}, lits: map[string]string{},
+		declared: map[string]string{}, suspends: map[string]bool{}}
 
 	// The declarations first, so that a procedure knows which of the
 	// names it uses are global.
@@ -35,6 +37,7 @@ func Compile(name string, files ...string) ([]byte, error) {
 			case "Global":
 				for _, n := range dc.NameList {
 					c.global(n)
+					c.declared[n] = "global"
 				}
 			case "Record":
 				fields := ""
@@ -43,11 +46,15 @@ func Compile(name string, files ...string) ([]byte, error) {
 				}
 				c.inits = append(c.inits, fmt.Sprintf("globals[%d] = rt.Constructor(rt.NewRecordType(%q%s))",
 					c.global(dc.Name), dc.Name, fields))
+				c.declared[dc.Name] = "record"
 			case "Function":
 				c.global(dc.Name)
+				c.declared[dc.Name] = "procedure"
+				c.suspends[dc.Name] = len(dc.Suspends) > 0 && string(dc.Suspends) != "null"
 			}
 		}
 	}
+	c.uses(docs)
 	for _, d := range docs {
 		for _, dc := range d.Declarations {
 			if dc.Type == "Function" {
@@ -71,6 +78,109 @@ type compiler struct {
 
 	procs []string     // of the procedures, the Go names
 	code  bytes.Buffer // of the procedures
+
+	// What the program uses that costs every procedure something
+	frames  bool // display, variable or name: the locals are in the frame, where these find them
+	errConv bool // &error: an operation that can raise an error is written so that it can fail
+
+	// What is known of the globals that name procedures (see fixed)
+	other    map[string]bool   // the globals used other than to be called
+	declared map[string]string // what each global is declared as: "procedure", "record" or "global"
+	suspends map[string]bool   // the procedures that may have more than one result
+}
+
+// uses finds whether the program may call display, variable or name,
+// or use &dump, or mention &error, and which globals are fixed (see
+// compiler).
+func (c *compiler) uses(docs []jDoc) {
+	reach := map[string]bool{"display": true, "variable": true, "name": true}
+	c.other = map[string]bool{}
+	for _, d := range docs {
+		for _, dc := range d.Declarations {
+			if dc.Type != "Function" {
+				continue
+			}
+			declared := slices.Concat(dc.ParamList, dc.LocalList, dc.StaticList)
+			p := &procedure{d: dc}
+			p.load()
+			for k, in := range p.insns {
+				switch in.Type {
+				case "Var":
+					if slices.Contains(declared, in.Name) {
+						break // (not the global)
+					}
+					_, global := c.index[in.Name]
+					if reach[in.Name] && !global {
+						c.frames = true
+					}
+					if in.Rval == nil && !p.calledOnly(k) {
+						c.other[in.Name] = true
+					}
+				case "StrLit": // (what may be called by its name)
+					if reach[literalBytes(in.Val)] {
+						c.frames = true
+					}
+				case "Key":
+					switch in.Name {
+					case "dump":
+						c.frames = true
+					case "error":
+						c.errConv = true
+					}
+				}
+			}
+		}
+	}
+}
+
+// fixed reports whether the global name names a procedure, a record
+// constructor or a function of the run-time system, and keeps it: the
+// program never assigns it, nor uses it other than to call it.
+func (c *compiler) fixed(name string) bool {
+	_, function := rt.Function(name)
+	kind := c.declared[name]
+	return !c.other[name] && !c.frames && (kind == "procedure" || kind == "record" || kind == "" && function)
+}
+
+// calledOnly reports whether the variable that the instruction k puts
+// in its temporary is only called: whatever reads the temporary before
+// it is set again calls it.
+func (p *procedure) calledOnly(k int) bool {
+	t := p.insns[k].Lhs
+	if t == nil {
+		return true
+	}
+	if p.preds == nil {
+		p.preds = p.predecessors()
+	}
+	next := make([][]int, len(p.preds))
+	for j, from := range p.preds {
+		for _, i := range from {
+			next[i] = append(next[i], j)
+		}
+	}
+	seen := map[int]bool{}
+	work := slices.Clone(next[k])
+	for len(work) > 0 {
+		j := work[len(work)-1]
+		work = work[:len(work)-1]
+		if seen[j] || j >= len(p.insns) {
+			continue
+		}
+		seen[j] = true
+		in := &p.insns[j]
+		reads := p.readNames(in)
+		if in.Type == "Call" && in.Fn.Name == t.Name {
+			reads = p.readNames(&jInsn{ArgList: in.ArgList}) // (what it calls is not one)
+		}
+		if slices.Contains(reads, t.Name) {
+			return false
+		}
+		if in.Lhs == nil || in.Lhs.Name != t.Name {
+			work = append(work, next[j]...)
+		}
+	}
+	return true
 }
 
 // global returns the index of the global variable called name, which it
@@ -124,40 +234,39 @@ func (c *compiler) program(name string) ([]byte, error) {
 // A procedure is what is known of one as it is compiled.
 type procedure struct {
 	d       jDecl
-	names   []string       // the parameters and locals, and names declared nowhere
-	local   map[string]int // by name
-	static  map[string]int //
-	insns   []jInsn        // the instructions of all the chunks
-	chunk   []int          // where the chunk of each instruction begins
-	labels  map[string]int // the first instruction of each chunk
-	labelAt map[int]string // and the reverse
-	resumed map[string]bool
+	names   []string        // the variables in the frame: the parameters, and perhaps the locals
+	local   map[string]int  // their index, by name
+	goLocal map[string]bool // the locals that are Go variables (l_name)
+	static  map[string]int  //
+	insns   []jInsn         // the instructions of all the chunks
+	chunk   []int           // where the chunk of each instruction begins
+	labels  map[string]int  // the first instruction of each chunk
+	labelAt map[int]string  // and the reverse
+	resumed map[string]bool // the sites that are resumed
 
 	ntmps int // the temporaries are numbered below this
 
 	// What each temporary is known to hold at the instruction being
 	// compiled: the Go of the variable it is (such as v[2], a local),
 	// or "value" if it is a value and not a variable.  It is known from
-	// the instructions before, in the same chunk: one is entered only at
-	// its beginning or after an instruction of it that was carried out,
-	// and Jcon's IR does not change a temporary that is still to be read.
+	// the instructions before, in the same chunk, which have been carried
+	// out if the instruction is, and Jcon's IR does not change a
+	// temporary that is still to be read.
 	known map[int]string
+	cells map[int]string   // the variable of each Var, by instruction
+	ops   map[int]operator // the operator of each OpFunction and Key, by instruction
 
-	targets    map[int]bool     // the instructions that a goto goes to
-	at         int              // the instruction being compiled
-	next       [][]int          // where each goes on, when it has done what it does
-	failNext   [][]int          // and where it goes when it fails
-	held       map[int]bool     // the temporaries held in Go variables
-	entries    map[int]bool     // and those that may be gone to by number, by the switch
-	dispatched bool             // the code goes to the switch from inside itself
-	cells      map[int]string   // the variable of each Var, by instruction
-	ops        map[int]operator // the operator of each OpFunction, by instruction
+	// The Go functions of the code (see functions.go)
+	fn    []int // the function of each instruction, or -1 if nothing goes to it
+	funcs []*function
+	cur   int // the function being compiled
 
-	// The sites, joins and flags, numbered
-	sites, joins, flags map[string]int
+	// How each site that is resumed is resumed (see modes)
+	mode  map[string]byte
+	preds [][]int // the instructions that may come before each
 }
 
-// tmp returns the number of the temporary t, which is the IR's: t[3] is
+// tmp returns the number of the temporary t, which is the IR's: t3 is
 // tmp3.
 func (p *procedure) tmp(t *jTmp) int {
 	if t == nil {
@@ -169,6 +278,11 @@ func (p *procedure) tmp(t *jTmp) int {
 	}
 	p.ntmps = max(p.ntmps, n+1)
 	return n
+}
+
+// t returns the Go of the temporary n, a Go variable.
+func (p *procedure) t(n int) string {
+	return fmt.Sprintf("t%d", n)
 }
 
 func numbered(m map[string]int, id string) int {
@@ -187,33 +301,11 @@ func (p *procedure) label(l *jLabel) int {
 	return p.labels[l.Value]
 }
 
-// site returns the number of the site of in, or -1 if it is never
-// resumed.
-func (p *procedure) site(in *jInsn) int {
-	if in.Site == nil || !p.resumed[in.Site.ID] {
-		return -1
-	}
-	return numbered(p.sites, in.Site.ID)
-}
-
-// procedure compiles the procedure d: the Go function that is its code,
-// and the run.Proc that has it.
-func (c *compiler) procedure(d jDecl) error {
-	p := &procedure{
-		d: d, local: map[string]int{}, static: map[string]int{}, labels: map[string]int{},
-		resumed: map[string]bool{}, sites: map[string]int{},
-		cells: map[int]string{}, ops: map[int]operator{},
-		joins: map[string]int{}, flags: map[string]int{},
-	}
-	p.names = append(append(p.names, d.ParamList...), d.LocalList...)
-	for i, n := range p.names {
-		p.local[n] = i
-	}
-	for i, n := range d.StaticList {
-		p.static[n] = i
-	}
-	p.labelAt = map[int]string{}
-	for _, ch := range d.CodeList {
+// load puts the instructions of the procedure's chunks in p.insns, and
+// notes its labels and the sites that are resumed.
+func (p *procedure) load() {
+	p.labels, p.labelAt, p.resumed = map[string]int{}, map[int]string{}, map[string]bool{}
+	for _, ch := range p.d.CodeList {
 		p.labels[ch.Label.Value] = len(p.insns)
 		p.labelAt[len(p.insns)] = ch.Label.Value
 		start := len(p.insns)
@@ -225,70 +317,82 @@ func (c *compiler) procedure(d jDecl) error {
 			p.chunk = append(p.chunk, start)
 		}
 	}
-	p.keepVariables()
+}
 
-	// The code of each instruction.  It is made twice: first with every
-	// temporary in the frame, to learn where the code goes, and then with
-	// the temporaries that can be held in Go variables held so.
-	var bodies []string
+// procedure compiles the procedure d: the Go function that is its code,
+// and the run.Proc that has it.
+func (c *compiler) procedure(d jDecl) (err error) {
+	p := &procedure{
+		d: d, local: map[string]int{}, goLocal: map[string]bool{}, static: map[string]int{},
+		labels: map[string]int{}, labelAt: map[int]string{}, resumed: map[string]bool{},
+		cells: map[int]string{}, ops: map[int]operator{},
+		mode: map[string]byte{},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("procedure %s: %v", d.Name, r)
+		}
+	}()
+	p.names = append(p.names, d.ParamList...)
+	if c.frames {
+		p.names = append(p.names, d.LocalList...)
+	} else {
+		for _, n := range d.LocalList {
+			p.goLocal[n] = true
+		}
+	}
+	for i, n := range p.names {
+		p.local[n] = i
+	}
+	for i, n := range d.StaticList {
+		p.static[n] = i
+	}
+	p.load()
+	p.keepVariables()
+	c.modes(p)
+	if err := p.functions(); err != nil {
+		return fmt.Errorf("procedure %s: %v", d.Name, err)
+	}
+
+	// The code of each instruction, in the function it is in
 	var table bytes.Buffer
-	p.held = map[int]bool{}
-	for pass := 1; pass <= 2; pass++ {
-		p.targets, p.entries = map[int]bool{}, map[int]bool{}
-		p.next, p.failNext = make([][]int, len(p.insns)), make([][]int, len(p.insns))
-		p.enter(p.label(d.CodeStart))
-		bodies = make([]string, len(p.insns))
-		table.Reset()
-		for k := range p.insns {
-			if k == p.chunk[k] {
-				p.known = map[int]string{}
-			}
-			p.at = k
-			body, err := c.instruction(p, k)
-			if err != nil {
-				return fmt.Errorf("procedure %s: %v", d.Name, err)
-			}
-			if strings.Contains(body, "f.At = ") {
-				p.enter(p.failure(k)) // where an error that &error makes a failure goes
-				if !p.ops[k].spills {
-					body = p.spill(k) + body
-				}
-			}
-			if last := lastLine(body); !strings.HasPrefix(last, "goto ") &&
-				!strings.HasPrefix(last, "return") && !strings.HasPrefix(last, "panic") {
-				p.next[k] = append(p.next[k], k+1)
-			}
-			bodies[k] = body
-			p.learn(k)
-			table.WriteString(p.insn(k) + ",\n")
-		}
-		if pass == 1 {
-			p.held = p.holdable()
-		}
-	}
-	var code bytes.Buffer
-	for k, body := range bodies {
+	for k := range p.insns {
 		if k == p.chunk[k] {
-			fmt.Fprintf(&code, "\n// %s:\n", p.labelAt[k])
+			p.known = map[int]string{}
 		}
-		fmt.Fprintf(&code, "// %d: %s\n", k, describe(&p.insns[k]))
-		if p.targets[k] || p.entries[k] {
-			fmt.Fprintf(&code, "L%d:\n", k)
+		table.WriteString(p.insn(k) + ",\n")
+		if p.fn[k] < 0 {
+			continue // (nothing goes to it)
 		}
+		p.cur = p.fn[k]
+		body, err := c.instruction(p, k)
+		if err != nil {
+			return fmt.Errorf("procedure %s: %v", d.Name, err)
+		}
+		if strings.Contains(body, "f.At = ") && !p.ops[k].spills {
+			body = p.spill(k) + body
+		}
+		code := &p.funcs[p.cur].code
+		if k == p.chunk[k] {
+			fmt.Fprintf(code, "\n// %s:\n", p.labelAt[k])
+		}
+		fmt.Fprintf(code, "// %d: %s\n\x00L%d\x00", k, describe(&p.insns[k]), k)
 		code.WriteString(body)
-	}
-	if n := len(p.insns); slices.Contains(p.next[n-1], n) || p.targets[n] || p.entries[n] {
-		if p.targets[n] || p.entries[n] { // (a label after the last instruction)
-			fmt.Fprintf(&code, "L%d:\n", n)
+		if last := lastLine(body); !strings.HasPrefix(last, "goto ") &&
+			!strings.HasPrefix(last, "return") && !strings.HasPrefix(last, "panic") {
+			switch {
+			case k+1 >= len(p.insns) || p.fn[k+1] != p.cur:
+				code.WriteString("panic(\"fastirgo: the code ends\")\n")
+			case p.chunk[k+1] == k+1:
+				code.WriteString(p.jump(k + 1)) // (the next chunk need not follow in this function)
+			}
 		}
-		code.WriteString("panic(\"fastirgo: the code ends\")\n")
+		p.learn(k)
 	}
-	var dispatch bytes.Buffer // the instructions that may be gone to by number
-	for k := 0; k <= len(p.insns); k++ {
-		if p.entries[k] {
-			fmt.Fprintf(&dispatch, "case %d:\ngoto L%d\n", k, k)
-		}
+	for _, f := range p.funcs {
+		f.head = p.head(f)
 	}
+	p.place()
 
 	name := d.Name
 	c.procs = append(c.procs, "proc_"+name)
@@ -304,30 +408,16 @@ func (c *compiler) procedure(d jDecl) error {
 	if len(d.StaticList) > 0 {
 		fmt.Fprintf(w, "Statics: make([]rt.V, %d), Snames: %#v,\n", len(d.StaticList), d.StaticList)
 	}
-	fmt.Fprintf(w, "Temps: %d, Sites: %d, Joins: %d, Flags: %d,\n", p.ntmps, len(p.sites), len(p.joins), len(p.flags))
-	fmt.Fprintf(w, "Start: %d, Suspends: %v,\n", p.label(d.CodeStart), len(d.Suspends) > 0 && string(d.Suspends) != "null")
+	fmt.Fprintf(w, "Temps: %d, Suspends: %v,\n", p.ntmps, len(d.Suspends) > 0 && string(d.Suspends) != "null")
 	fmt.Fprintf(w, "Code: code_%s, Insns: insns_%s,\n}\n\n", name, name)
-
-	fmt.Fprintf(w, "func code_%s(f *run.Frame, pc, level int) run.Sig {\n", name)
-	fmt.Fprintf(w, "t, v, s, g := f.T, f.Vars, f.P.Statics, globals\n")
-	fmt.Fprintf(w, "var sg run.Sig\n_, _, _, _, _ = t, v, s, g, sg\n")
-	if len(p.held) > 0 {
-		var held []string
-		for n := range p.ntmps {
-			if p.held[n] {
-				held = append(held, p.t(n))
-			}
-		}
-		fmt.Fprintf(w, "var %s rt.V // temporaries held here, not in the frame\n", strings.Join(held, ", "))
-		fmt.Fprintf(w, "%s = %s\n", strings.Repeat("_, ", len(held)-1)+"_", strings.Join(held, ", "))
-	}
-	if p.dispatched {
-		fmt.Fprintf(w, "dispatch:\n")
-	}
-	fmt.Fprintf(w, "switch pc { // the instructions that are gone to by number, not by goto\n%s}\n", dispatch.String())
-	fmt.Fprintf(w, "panic(\"fastirgo: no such instruction\")\n%s}\n\n", code.String())
+	fmt.Fprintf(w, "func code_%s(f *run.Frame) (rt.V, bool) {\n%s}\n\n", name, p.assemble(0))
 	fmt.Fprintf(w, "var insns_%s = []run.Insn{\n%s}\n\n", name, table.String())
 	return nil
+}
+
+func lastLine(s string) string {
+	s = strings.TrimSuffix(s, "\n")
+	return s[strings.LastIndex(s, "\n")+1:]
 }
 
 // learn notes what the instruction k leaves in the temporary it sets.
@@ -388,40 +478,105 @@ func (p *procedure) assign(x int, v string) string {
 	return ""
 }
 
-// jump returns the Go that goes to the instruction pc.
+// jump returns the Go that goes to the instruction pc, which is in the
+// function being compiled.
 func (p *procedure) jump(pc int) string {
-	p.targets[pc] = true
-	p.next[p.at] = append(p.next[p.at], pc)
-	return fmt.Sprintf("goto L%d\n", pc)
-}
-
-// failTo returns the Go that goes to the instruction pc when the
-// instruction being compiled fails, which has not set its temporary.
-func (p *procedure) failTo(pc int) string {
-	p.targets[pc] = true
-	p.failNext[p.at] = append(p.failNext[p.at], pc)
-	return fmt.Sprintf("goto L%d\n", pc)
-}
-
-// t returns the Go of the temporary n: t[n] in the frame, or tn, a Go
-// variable, if it is held.
-func (p *procedure) t(n int) string {
-	if p.held[n] {
-		return fmt.Sprintf("t%d", n)
+	if p.fn[pc] != p.cur {
+		panic(fmt.Sprintf("a jump from function %d to %d, at instruction %d", p.cur, p.fn[pc], pc))
 	}
-	return fmt.Sprintf("t[%d]", n)
+	p.funcs[p.cur].targets[pc] = true
+	return fmt.Sprintf("goto L%d\n", pc)
 }
 
-// spill returns the Go that puts the instruction k's operands that are
-// held in Go variables in the frame, where the support code finds them:
-// a call's, and those of an instruction that may fail with an error,
-// which a traceback shows.
+// leave returns the Go that ends this function, when what it called has
+// ended because of a Cut further out, or because the call is over.
+func (p *procedure) leave() string {
+	switch p.funcs[p.cur].kind {
+	case 'P':
+		return "return f.Result()\n"
+	case 'C':
+		return "return\n"
+	}
+	return "return false\n"
+}
+
+// exit returns the Go that ends the call (or the co-expression).
+func (p *procedure) exit() string {
+	switch p.funcs[p.cur].kind {
+	case 'P', 'C':
+		return p.leave()
+	}
+	return "out = run.Exit\nreturn false\n"
+}
+
+// after returns the Go that follows a call of a closure or a join's
+// function that may have ended because of a Cut or the end of the call:
+// it goes on here, if it is a Cut that ends in this function, and
+// otherwise leaves it.
+func (p *procedure) after() string {
+	s := ""
+	if cuts := p.funcs[p.cur].cutTo; len(cuts) > 0 {
+		s += "switch out {\n"
+		for _, c := range cuts {
+			s += fmt.Sprintf("case %d:\nout = run.None\n%s", c, p.jump(c+1))
+		}
+		s += "}\n"
+	}
+	return s + p.leave()
+}
+
+// invokeEach returns the Go of the instruction k, an invocation that is
+// resumed: call, which is given the closure that takes each result, and
+// what follows.
+func (p *procedure) invokeEach(c *compiler, k int, call string) string {
+	in := &p.insns[k]
+	g := p.siteFn(in.Site.ID)
+	s := fmt.Sprintf("at_%s = %d\n", in.Site.ID, k)
+	inv := fmt.Sprintf("%sfunc(result rt.V) bool {\n\x00F%d\x00})\n", call, g)
+	if c.errConv {
+		inv = "run.TryDo(func() {\n" + inv + "})\n"
+	}
+	s += inv
+	// When it has no more results, the code goes on at the failure label
+	// of the invocation, or of the ResumeSite that resumed it last.
+	fails := map[int]int{k: p.failure(k)}
+	for _, r := range p.resumesOf(in.Site.ID) {
+		fails[r] = p.failure(r)
+	}
+	var targets []int
+	for _, t := range fails {
+		targets = append(targets, t)
+	}
+	slices.Sort(targets)
+	if targets = slices.Compact(targets); len(targets) == 1 {
+		s += "if out == run.None { // no more results\n" + p.jump(targets[0]) + "}\n"
+	} else {
+		s += fmt.Sprintf("if out == run.None { // no more results\nswitch at_%s {\n", in.Site.ID)
+		var from []int
+		for r := range fails {
+			from = append(from, r)
+		}
+		slices.Sort(from)
+		for _, r := range from {
+			s += fmt.Sprintf("case %d:\n%s", r, p.jump(fails[r]))
+		}
+		s += "}\n}\n"
+	}
+	return s + p.after()
+}
+
+// siteFn returns the function that is the closure of site.
+func (p *procedure) siteFn(site string) int {
+	return slices.IndexFunc(p.funcs, func(f *function) bool { return f.kind == 'S' && f.id == site })
+}
+
+// spill returns the Go that puts the instruction k's operands in the
+// frame, where the support code finds them: a call's, and those of an
+// instruction that may fail with an error, which a traceback shows.
 func (p *procedure) spill(k int) string {
 	s := ""
 	for _, n := range p.operands(k) {
-		if p.held[n] {
-			s += fmt.Sprintf("t[%d] = t%d\n", n, n)
-		}
+		s += fmt.Sprintf("f.T[%d] = t%d\n", n, n)
 	}
 	return s
 }
@@ -445,126 +600,6 @@ func (p *procedure) operands(k int) []int {
 		args = append(args, p.tmp(in.Expr))
 	}
 	return args
-}
-
-// holdable returns the temporaries that can be held in Go variables:
-// those that are set, in the present run of the code, wherever they are
-// read.  A run begins at an instruction gone to by number (an entry),
-// with only what is in the frame.  The support code finds the operands
-// of an instruction in the frame (see spill), and ScanSwap swaps two
-// temporaries in place, so those are left there.
-func (p *procedure) holdable() map[int]bool {
-	n := len(p.insns)
-	// set[k][t]: the temporary t is surely set when the instruction k
-	// begins, in the present run.  This begins as true but at entries,
-	// and is made false wherever some way to k does not set t.
-	set := make([][]bool, n+1)
-	for k := range set {
-		set[k] = make([]bool, p.ntmps)
-		for t := range set[k] {
-			set[k][t] = !p.entries[k]
-		}
-	}
-	for changed := true; changed; {
-		changed = false
-		for k := range n {
-			after := slices.Clone(set[k])
-			if lhs := p.tmp(p.insns[k].Lhs); lhs >= 0 {
-				after[lhs] = true
-			}
-			for _, e := range []struct {
-				to  []int
-				has []bool
-			}{{p.next[k], after}, {p.failNext[k], set[k]}} {
-				for _, j := range e.to {
-					for t, ok := range set[j] {
-						if ok && !e.has[t] {
-							set[j][t], changed = false, true
-						}
-					}
-				}
-			}
-		}
-	}
-	held := map[int]bool{}
-	for t := range p.ntmps {
-		held[t] = true
-	}
-	for k := range n {
-		in := &p.insns[k]
-		for _, t := range p.reads(in) {
-			if !set[k][t] {
-				held[t] = false
-			}
-		}
-		if in.Type == "ScanSwap" {
-			held[p.tmp(in.Subject)], held[p.tmp(in.Pos)] = false, false
-		}
-	}
-	for t, ok := range held {
-		if !ok {
-			delete(held, t)
-		}
-	}
-	return held
-}
-
-// reads returns the temporaries that the instruction in reads.
-func (p *procedure) reads(in *jInsn) []int {
-	var ts []int
-	for _, t := range []*jTmp{in.Rhs, in.Value, in.Target, in.Expr, in.Subject, in.Pos} {
-		if t != nil {
-			ts = append(ts, p.tmp(t))
-		}
-	}
-	for _, list := range [][]jTmp{in.ArgList, in.ValueList} {
-		for i := range list {
-			ts = append(ts, p.tmp(&list[i]))
-		}
-	}
-	if in.Type == "Call" {
-		ts = append(ts, p.tmp(&jTmp{in.Fn.Name}))
-	}
-	return ts
-}
-
-// enter notes that the code may begin at, or go on at, the instruction
-// pc found as it runs: at the beginning of a call, a run for a result,
-// or a co-expression; where a join goes on; or where an error that
-// &error makes a failure goes.
-func (p *procedure) enter(pc int) {
-	p.entries[pc] = true
-}
-
-// redispatch returns the Go that goes to the instruction pc, which is
-// known only as the code runs.
-func (p *procedure) redispatch() string {
-	p.dispatched = true
-	return "goto dispatch\n"
-}
-
-// failure returns where the instruction k goes if it has no result.
-func (p *procedure) failure(k int) int {
-	if fail := p.label(p.insns[k].FailLabel); fail >= 0 {
-		return fail
-	}
-	return k + 1 // failure goes on where success does
-}
-
-// invoked returns the Go of the end of an invocation by the instruction
-// k, call, which gives where the code goes on: after k, which follows,
-// or, if the invocation was nested, where the code that used its last
-// result left off, which is known only as the code runs.
-func (p *procedure) invoked(k int, call string) string {
-	p.enter(k + 1) // where a run for a result begins
-	p.enter(p.failure(k))
-	return fmt.Sprintf("if pc, sg = %s; sg.Kind != run.Go {\nreturn sg\n} else if pc != %d {\n%s}\n",
-		call, k+1, p.redispatch())
-}
-
-func lastLine(s string) string {
-	s = strings.TrimSuffix(s, "\n")
-	return s[strings.LastIndex(s, "\n")+1:]
 }
 
 // keepVariables notes which Vars may fetch the variable's value, as rval
@@ -597,7 +632,6 @@ func (p *procedure) insn(k int) string {
 	if in.Coord != nil {
 		s += fmt.Sprintf("File: %q, Line: %d, ", in.Coord.File, in.Coord.Line)
 	}
-	args := p.operands(k)
 	switch in.Type {
 	case "OpFunction":
 		s += fmt.Sprintf("Op: %q, ", in.Fn.Name)
@@ -605,31 +639,11 @@ func (p *procedure) insn(k int) string {
 		s += `Op: "call", `
 	case "Field":
 		s += `Op: "field", `
-	case "Cut":
-		if cut := p.cut(in); len(cut) > 0 {
-			s += fmt.Sprintf("Cut: %s, ", ints(cut))
-		}
 	}
-	if args != nil {
+	if args := p.operands(k); args != nil {
 		s += fmt.Sprintf("Args: %s, ", ints(args))
 	}
-	site := -1
-	if in.Type != "ResumeSite" {
-		site = p.site(in)
-	}
-	return s + fmt.Sprintf("Lhs: %d, Fail: %d, Site: %d}", p.tmp(in.Lhs), p.label(in.FailLabel), site)
-}
-
-// cut returns the sites that the Cut in abandons, of those that are
-// resumed.
-func (p *procedure) cut(in *jInsn) []int {
-	var cut []int
-	for _, id := range in.SiteList {
-		if p.resumed[id.ID] {
-			cut = append(cut, numbered(p.sites, id.ID))
-		}
-	}
-	return cut
+	return strings.TrimSuffix(s, ", ") + "}"
 }
 
 func ints(a []int) string {
@@ -638,6 +652,857 @@ func ints(a []int) string {
 		s[i] = strconv.Itoa(n)
 	}
 	return "[]int{" + strings.Join(s, ", ") + "}"
+}
+
+// instruction returns the Go of the instruction k.
+func (c *compiler) instruction(p *procedure, k int) (string, error) {
+	in := &p.insns[k]
+	lhs := p.tmp(in.Lhs)
+	t := func(x *jTmp) string { return p.t(p.tmp(x)) }
+	set := func(expr string) string { // the result is expr
+		if lhs < 0 {
+			return ""
+		}
+		return fmt.Sprintf("%s = %s\n", p.t(lhs), expr)
+	}
+	at := fmt.Sprintf("f.At = %d\n", k) // for an error
+
+	switch in.Type {
+	case "Goto":
+		return p.jump(p.label(in.TargetLabel)), nil
+	case "Var":
+		code, cell := p.variable(c, in.Name, in.Rval != nil)
+		p.cells[k] = cell
+		return set(code), nil
+	case "Key":
+		file, line := "", 0
+		if in.Coord != nil {
+			file, line = in.Coord.File, in.Coord.Line
+		}
+		o := keyword(in.Name, file, line, rt.HasKeyword(in.Name))
+		p.ops[k] = o
+		return c.operation(p, k, o)
+	case "IntLit":
+		lit := string(in.Val)
+		v, ok := rt.Numeric(rt.Str(lit))
+		if !ok {
+			return "", fmt.Errorf("integer %s", lit)
+		}
+		if n, ok := rt.AsInt(v); ok && strconv.Itoa(n) == lit {
+			return set(fmt.Sprintf("rt.Int(%d)", n)), nil
+		}
+		return set(c.literal(call("run.Number", strconv.Quote(lit)))), nil
+	case "RealLit":
+		var lit string
+		json.Unmarshal(in.Val, &lit)
+		if _, ok := rt.RealOf(rt.Str(lit)); !ok {
+			return "", fmt.Errorf("real %s", lit)
+		}
+		return set(c.literal(call("run.Real", strconv.Quote(lit)))), nil
+	case "StrLit":
+		return set(call("rt.Str", strconv.Quote(literalBytes(in.Val)))), nil
+	case "CsetLit":
+		return set(c.literal(call("rt.NewCset", strconv.Quote(literalBytes(in.Val))))), nil
+	case "Move":
+		return set(t(in.Rhs)), nil
+	case "Deref":
+		return set(p.value(p.tmp(in.Value))), nil
+	case "Assign":
+		if store := p.assign(p.tmp(in.Target), p.value(p.tmp(in.Value))); store != "" {
+			return store, nil
+		}
+		assign := call("rt.Assign", t(in.Target), p.value(p.tmp(in.Value)))
+		if c.errConv {
+			return at + "run.TryIs(func() bool { return " + assign + " })\n", nil
+		}
+		return at + assign + "\n", nil
+	case "MakeList":
+		elems := make([]string, len(in.ValueList))
+		for i := range in.ValueList {
+			elems[i] = p.value(p.tmp(&in.ValueList[i]))
+		}
+		return at + set(call("rt.NewList", elems...)), nil
+	case "Field":
+		field := call("rt.FieldVar", p.value(p.tmp(in.Expr)), strconv.Quote(in.Field))
+		if c.errConv {
+			return at + p.maybe(k, "run.Try(func() rt.V { return "+field+" })"), nil
+		}
+		return at + set(field), nil
+	case "OpFunction":
+		args := make([]int, len(in.ArgList))
+		for i := range in.ArgList {
+			args[i] = p.tmp(&in.ArgList[i])
+		}
+		o, err := op(in.Fn.Name, in.Fn.Arity, in.Fn.Rval != nil, args, k, p.t, p.value)
+		if err != nil {
+			return "", err
+		}
+		p.ops[k] = o
+		return c.operation(p, k, o)
+	case "Call":
+		p.tmp(&jTmp{in.Fn.Name})
+		for i := range in.ArgList {
+			p.tmp(&in.ArgList[i])
+		}
+		// the arguments' values go in f.Args, if there is room
+		args := ""
+		if len(in.ArgList) <= 8 {
+			for i := range in.ArgList {
+				args += fmt.Sprintf("f.Args[%d] = %s\n", i, p.value(p.tmp(&in.ArgList[i])))
+			}
+		}
+		fn := p.value(p.tmp(&jTmp{in.Fn.Name}))
+		if p.isResumed(in) {
+			return at + args + p.invokeEach(c, k, fmt.Sprintf("f.CallEach(%d, %s, %d, ", k, fn, len(in.ArgList))), nil
+		}
+		switch p.siteMode(in) {
+		case 'U':
+			args += fmt.Sprintf("pos_%s = rt.Pos\n", in.Site.ID)
+		case 'T':
+			return at + args + fmt.Sprintf("step_%s = f.Stepper(%d, %s, %d)\n", in.Site.ID, k, fn, len(in.ArgList)) +
+				c.first(p, k, fmt.Sprintf("step_%s()", in.Site.ID)), nil
+		}
+		return at + args + c.first(p, k, fmt.Sprintf("f.Call1(%d, %s, %d)", k, fn, len(in.ArgList))), nil
+
+	case "ResumeSite":
+		return c.resumeSite(p, k), nil
+	case "Cut":
+		if p.fn[k+1] == p.cur {
+			return "", nil // (it ends nothing that is under way)
+		}
+		return fmt.Sprintf("out = %d\nreturn false\n", k), nil
+	case "EnterInit":
+		return fmt.Sprintf("if f.P.Inited {\n%s}\nf.P.Inited = true\n", p.jump(p.label(in.StartLabel))), nil
+	case "Deliver":
+		return fmt.Sprintf("if %s() {\n%s}\n", in.Join.ID, p.jump(p.label(in.ResumeLabel))) +
+			p.after(), nil
+	case "ResumeJoin":
+		return "return true\n", nil
+	case "ClearFlag":
+		return in.Flag.ID + " = false\n", nil
+	case "SetFlag":
+		return in.Flag.ID + " = true\n", nil
+	case "GotoIf":
+		return fmt.Sprintf("if %s {\n%s}\n", in.Flag.ID, p.jump(p.label(in.ThenLabel))) +
+			p.jump(p.label(in.ElseLabel)), nil
+
+	case "Succeed":
+		if in.ResumeLabel == nil {
+			if p.funcs[p.cur].kind == 'P' {
+				return at + fmt.Sprintf("return f.Return(%d, %s)\n", k, t(in.Expr)), nil
+			}
+			return at + fmt.Sprintf("f.Return(%d, %s)\n", k, t(in.Expr)) + p.exit(), nil
+		}
+		return at + fmt.Sprintf("if !f.Suspend(%d, %s) {\n%s}\n", k, t(in.Expr), p.exit()) +
+			p.jump(p.label(in.ResumeLabel)), nil
+	case "Fail":
+		if p.funcs[p.cur].kind == 'P' {
+			return fmt.Sprintf("return f.Fail(%d)\n", k), nil
+		}
+		return fmt.Sprintf("f.Fail(%d)\n", k) + p.exit(), nil
+	case "Create":
+		co := slices.IndexFunc(p.funcs, func(f *function) bool { return f.kind == 'C' && f.at == k })
+		return set(fmt.Sprintf("f.Create(%d, \x00V%d\x00, func(f *run.Frame, vars []rt.V) {\n\x00F%d\x00})", k, co, co)), nil
+	case "CoRet":
+		return at + fmt.Sprintf("if !f.CoRet(%d, %s) {\n%s}\n", k, t(in.Value), p.exit()) +
+			p.jump(p.label(in.ResumeLabel)), nil
+	case "CoFail":
+		return fmt.Sprintf("f.CoFail(%d)\n", k) + p.exit(), nil
+	case "ScanSwap":
+		return fmt.Sprintf("run.ScanSwap(&%s, &%s)\n", t(in.Subject), t(in.Pos)), nil
+	case "Unreachable":
+		return "panic(\"fastirgo: unreachable code reached\")\n", nil
+	}
+	return "", fmt.Errorf("instruction %s is not known", in.Type)
+}
+
+// isResumed reports whether in is an invocation that is resumed, and
+// is given a closure for its results.
+func (p *procedure) isResumed(in *jInsn) bool {
+	return in.Site != nil && p.resumed[in.Site.ID] && p.mode[in.Site.ID] == 'N'
+}
+
+// modes decides how each site that is resumed is resumed, from what its
+// invocation is known to be:
+//
+//	'N'  it is given a closure, which runs the code that uses each result
+//	'1'  it has one result at most, and its ResumeSite fails
+//	'U'  tab, move or =s: its ResumeSite puts &pos back, and fails
+//	'R'  x <- v: its ResumeSite gives x back its value, and fails
+//	'T'  find or upto: its ResumeSite steps to the next result
+//
+// Only the first nests; the others go on in the same function.
+func (c *compiler) modes(p *procedure) {
+	none := func(int) string { return "" }
+	for k := range p.insns {
+		in := &p.insns[k]
+		if in.Site == nil || !p.resumed[in.Site.ID] || in.Type == "ResumeSite" {
+			continue
+		}
+		mode := byte('N')
+		var o operator
+		switch in.Type {
+		case "OpFunction":
+			o, _ = op(in.Fn.Name, in.Fn.Arity, in.Fn.Rval != nil, make([]int, len(in.ArgList)), k, none, none)
+		case "Key":
+			o = keyword(in.Name, "", 0, rt.HasKeyword(in.Name))
+		case "Call":
+			switch name := p.callee(k); {
+			case name == "" || !c.fixed(name):
+			case c.declared[name] == "procedure":
+				if !c.suspends[name] {
+					mode = '1'
+				}
+			case c.declared[name] == "record":
+				mode = '1'
+			case name == "tab" || name == "move":
+				mode = 'U'
+			case name == "find" || name == "upto":
+				mode = 'T'
+			default:
+				fn, _ := rt.Function(name)
+				if q, _ := rt.Callee(fn, len(in.ArgList)); q != nil && q.Single() {
+					mode = '1'
+				}
+			}
+		}
+		switch o.kind {
+		case "value", "maybe", "test", "assign", "fail":
+			mode = '1'
+		case "match":
+			mode = 'U'
+		}
+		if in.Type == "OpFunction" && in.Fn.Name == "<-" && in.Fn.Arity == 2 {
+			mode = 'R'
+		}
+		p.mode[in.Site.ID] = mode
+	}
+}
+
+// callee returns the name of the global that the Call k calls, if
+// every way to k puts the same global's variable in the temporary it
+// calls.
+func (p *procedure) callee(k int) string {
+	fn := p.insns[k].Fn.Name
+	if p.preds == nil {
+		p.preds = p.predecessors()
+	}
+	name := ""
+	seen := map[int]bool{}
+	work := slices.Clone(p.preds[k])
+	for len(work) > 0 {
+		j := work[len(work)-1]
+		work = work[:len(work)-1]
+		if seen[j] {
+			continue
+		}
+		seen[j] = true
+		in := &p.insns[j]
+		if in.Lhs == nil || in.Lhs.Name != fn {
+			if j == p.label(p.d.CodeStart) {
+				return "" // (it may be set nowhere)
+			}
+			work = append(work, p.preds[j]...)
+			continue
+		}
+		_, local := p.local[in.Name]
+		_, static := p.static[in.Name]
+		if in.Type != "Var" || local || static || p.goLocal[in.Name] || name != "" && name != in.Name {
+			return ""
+		}
+		name = in.Name
+	}
+	return name
+}
+
+// predecessors returns, for each instruction, those that may come just
+// before it.
+func (p *procedure) predecessors() [][]int {
+	preds := make([][]int, len(p.insns)+1)
+	edge := func(from, to int) {
+		if to >= 0 {
+			preds[to] = append(preds[to], from)
+		}
+	}
+	resumes := map[string][]int{} // where each join's Delivers go on
+	for k := range p.insns {
+		if in := &p.insns[k]; in.Type == "Deliver" {
+			resumes[in.Join.ID] = append(resumes[in.Join.ID], p.label(in.ResumeLabel))
+		}
+	}
+	for k := range p.insns {
+		in := &p.insns[k]
+		switch in.Type {
+		case "Goto":
+			edge(k, p.label(in.TargetLabel))
+		case "GotoIf":
+			edge(k, p.label(in.ThenLabel))
+			edge(k, p.label(in.ElseLabel))
+		case "Deliver":
+			edge(k, p.label(&in.Join.SuccessLabel))
+		case "ResumeJoin":
+			for _, r := range resumes[in.Join.ID] {
+				edge(k, r)
+			}
+		case "Succeed", "CoRet":
+			edge(k, p.label(in.ResumeLabel))
+		case "Fail", "CoFail", "Unreachable":
+		case "Create":
+			edge(k, p.label(in.CoexpLabel))
+			edge(k, k+1)
+		case "EnterInit":
+			edge(k, p.label(in.StartLabel))
+			edge(k, k+1)
+		default:
+			edge(k, k+1)
+			edge(k, p.label(in.FailLabel))
+		}
+	}
+	return preds
+}
+
+// reversible returns the Go of the instruction k, x <- v, which is done
+// in place: if its site is resumed, what x had is kept, for its
+// ResumeSite to give back.
+func (c *compiler) reversible(p *procedure, k int) string {
+	in := &p.insns[k]
+	x, v := p.t(p.tmp(&in.ArgList[0])), p.value(p.tmp(&in.ArgList[1]))
+	assign := fmt.Sprintf("run.Reversible(%s, %s)", x, v)
+	if c.errConv {
+		assign = "run.Try2(func() (rt.V, bool) { return " + assign + " })"
+	}
+	old, keep, set := "_", "", ""
+	if p.siteMode(in) == 'R' {
+		old = "old"
+		keep = fmt.Sprintf("x_%s = %s\n", in.Site.ID, x)
+		set = fmt.Sprintf("old_%s = old\n", in.Site.ID)
+	}
+	if lhs := p.tmp(in.Lhs); lhs >= 0 { // (the result is the variable)
+		set += fmt.Sprintf("%s = %s\n", p.t(lhs), x)
+	}
+	if set == "" {
+		return fmt.Sprintf("if _, ok := %s; !ok {\n%s}\n", assign, p.jump(p.failure(k)))
+	}
+	return keep + fmt.Sprintf("if %s, ok := %s; ok {\n%s} else {\n%s}\n", old, assign, set, p.jump(p.failure(k)))
+}
+
+// siteMode returns how the site of the invocation in is resumed, or 0
+// if it is not.
+func (p *procedure) siteMode(in *jInsn) byte {
+	if in.Site == nil || !p.resumed[in.Site.ID] {
+		return 0
+	}
+	return p.mode[in.Site.ID]
+}
+
+// resumeSite returns the Go of the ResumeSite k.
+func (c *compiler) resumeSite(p *procedure, k int) string {
+	in := &p.insns[k]
+	switch p.mode[in.Site.ID] {
+	case '1':
+		return p.jump(p.failure(k))
+	case 'U':
+		return fmt.Sprintf("rt.Pos = pos_%s\n", in.Site.ID) + p.jump(p.failure(k))
+	case 'R':
+		return fmt.Sprintf("rt.Assign(x_%s, old_%s)\n", in.Site.ID, in.Site.ID) + p.jump(p.failure(k))
+	case 'T':
+		inv := slices.IndexFunc(p.insns, func(j jInsn) bool {
+			return j.Type == "Call" && j.Site != nil && j.Site.ID == in.Site.ID
+		})
+		return fmt.Sprintf("f.At = %d\n", inv) + c.first(p, k, fmt.Sprintf("step_%s()", in.Site.ID))
+	}
+	return fmt.Sprintf("at_%s = %d\nreturn f.Resume(%d, %d)\n", in.Site.ID, k, k, p.funcs[p.cur].at)
+}
+
+// maybe returns the Go that puts the result of expr, which may have
+// none, in the instruction k's temporary, or goes to its failure label.
+func (p *procedure) maybe(k int, expr string) string {
+	lhs := p.tmp(p.insns[k].Lhs)
+	if lhs < 0 {
+		return fmt.Sprintf("if _, ok := %s; !ok {\n%s}\n", expr, p.jump(p.failure(k)))
+	}
+	return fmt.Sprintf("if r, ok := %s; ok {\n%s = r\n} else {\n%s}\n", expr, p.t(lhs), p.jump(p.failure(k)))
+}
+
+// first is maybe for an invocation that is never resumed, which in a
+// program that mentions &error may fail with an error.
+func (c *compiler) first(p *procedure, k int, expr string) string {
+	if c.errConv {
+		expr = "run.Try2(func() (rt.V, bool) { return " + expr + " })"
+	}
+	return p.maybe(k, expr)
+}
+
+// operation returns the Go of the instruction k, an operator or a
+// keyword that is o.
+func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
+	in := &p.insns[k]
+	lhs := p.tmp(in.Lhs)
+	fail := p.failure(k)
+	failing := func() string { return p.jump(fail) } // (a label is made only if it is gone to)
+	at := fmt.Sprintf("f.At = %d\n", k)
+	resumed := p.isResumed(in)
+
+	if in.Type == "OpFunction" && in.Fn.Name == "<-" && in.Fn.Arity == 2 && !resumed {
+		return at + c.reversible(p, k), nil
+	}
+	var code string
+	switch o.kind {
+	case "value":
+		switch {
+		case c.errConv && lhs < 0:
+			code = fmt.Sprintf("if _, ok := run.Try(func() rt.V { return %s }); !ok {\n%s}\n", o.expr, failing())
+		case c.errConv:
+			code = p.maybe(k, "run.Try(func() rt.V { return "+o.expr+" })")
+		case lhs < 0:
+			code = "_ = " + o.expr + "\n"
+		default:
+			code = fmt.Sprintf("%s = %s\n", p.t(lhs), o.expr)
+		}
+	case "maybe":
+		if c.errConv {
+			code = p.maybe(k, "run.Try2(func() (rt.V, bool) { return "+o.expr+" })")
+		} else {
+			code = p.maybe(k, o.expr)
+		}
+	case "test":
+		test := o.expr
+		if c.errConv {
+			test = "run.TryIs(func() bool { return " + test + " })"
+		}
+		if lhs < 0 {
+			code = fmt.Sprintf("if a, b := %s; !%s {\n%s}\n", o.ab, test, failing())
+		} else {
+			code = fmt.Sprintf("if a, b := %s; %s {\n%s = %s\n} else {\n%s}\n", o.ab, test, p.t(lhs), o.result, failing())
+		}
+	case "assign":
+		x, y := p.tmp(&in.ArgList[0]), p.tmp(&in.ArgList[1])
+		set := ""
+		if lhs >= 0 {
+			set = fmt.Sprintf("%s = %s\n", p.t(lhs), p.t(x))
+		}
+		if store := p.assign(x, p.value(y)); store != "" {
+			code = store + set
+			at = ""
+		} else {
+			assign := fmt.Sprintf("rt.Assign(%s, %s)", p.t(x), p.value(y))
+			if c.errConv {
+				assign = "run.TryIs(func() bool { return " + assign + " })"
+			}
+			code = fmt.Sprintf("if !%s {\n%s}\n", assign, failing()) + set
+		}
+	case "fail":
+		return failing(), nil
+	case "gen":
+		if resumed {
+			return at + p.invokeEach(c, k, fmt.Sprintf("f.Each(%d, %s, ", k, o.expr)), nil
+		}
+		return at + c.first(p, k, fmt.Sprintf("f.First(%d, %s)", k, o.expr)), nil
+	case "toby":
+		if resumed {
+			return at + p.invokeEach(c, k, fmt.Sprintf("run.ToBy(%s, ", o.expr)), nil
+		}
+		return at + c.first(p, k, fmt.Sprintf("f.First(%d, rt.ToBy(%s))", k, o.expr)), nil
+	case "match":
+		if resumed {
+			return at + p.invokeEach(c, k, fmt.Sprintf("run.Match(rt.TabMatch, %s, ", o.expr)), nil
+		}
+		save := ""
+		if p.siteMode(in) == 'U' {
+			save = fmt.Sprintf("pos_%s = rt.Pos\n", in.Site.ID)
+		}
+		return at + save + c.first(p, k, fmt.Sprintf("run.Match1(rt.TabMatch, %s)", o.expr)), nil
+	default:
+		return "", fmt.Errorf("no kind of operator %s", o.kind)
+	}
+	if resumed { // its one result goes to the closure
+		result := "rt.Null"
+		if lhs >= 0 {
+			result = p.t(lhs)
+		}
+		code += p.invokeEach(c, k, fmt.Sprintf("run.Once(%s, ", result))
+	}
+	return at + code, nil
+}
+
+// variable returns the Go of the variable name, or of its value: a
+// parameter (or, in a program that calls display or variable, a local)
+// in the frame, a local that is a Go variable (which a name that is
+// declared nowhere is, unless it is a function), a static or a global.
+//
+// It returns too the Go of the variable itself, such as v[2].
+func (p *procedure) variable(c *compiler, name string, value bool) (string, string) {
+	of := func(cell, ref string) (string, string) {
+		if value {
+			return cell, cell
+		}
+		return fmt.Sprintf("%s(&%s)", ref, cell), cell
+	}
+	if i, ok := p.local[name]; ok {
+		return of(fmt.Sprintf("v[%d]", i), "rt.Local")
+	}
+	if p.goLocal[name] {
+		return of("l_"+name, "rt.Local")
+	}
+	if i, ok := p.static[name]; ok {
+		return of(fmt.Sprintf("s[%d]", i), "rt.Ref")
+	}
+	if i, ok := c.index[name]; ok {
+		return of(fmt.Sprintf("g[%d]", i), "rt.Ref")
+	}
+	if _, ok := rt.Function(name); ok {
+		i := c.global(name)
+		c.inits = append(c.inits, fmt.Sprintf("globals[%d] = run.Function(%q)", i, name))
+		return of(fmt.Sprintf("g[%d]", i), "rt.Ref")
+	}
+	if c.frames {
+		p.local[name] = len(p.names)
+		p.names = append(p.names, name)
+	} else {
+		p.goLocal[name] = true
+	}
+	return p.variable(c, name, value)
+}
+
+// ---- putting the functions together
+
+// head returns the Go with which the function f begins: where it goes
+// first, and for a site's closure, where its result goes.
+func (p *procedure) head(f *function) string {
+	p.cur = slices.Index(p.funcs, f)
+	if f.kind != 'S' {
+		return p.jump(f.entries[0])
+	}
+	s := fmt.Sprintf("switch at_%s { // where this result goes, and the code goes on\n", f.id)
+	for i, e := range f.entries {
+		from := e - 1 // the invocation or the ResumeSite
+		if i == 0 {
+			from = f.at
+		}
+		s += fmt.Sprintf("case %d:\n", from)
+		if lhs := p.tmp(p.insns[from].Lhs); lhs >= 0 {
+			s += fmt.Sprintf("%s = result\n", p.t(lhs))
+		}
+		s += p.jump(e)
+	}
+	return s + "}\npanic(\"fastirgo: no such resumption\")\n"
+}
+
+// ident finds the Go variables in Go: temporaries, locals, and what
+// every function of a world shares.
+var ident = regexp.MustCompile(`\b(t[0-9]+|l_[A-Za-z0-9_]+|(at|pos|step|x|old)_site[0-9]+|flag[0-9]+|join[0-9]+|out)\b`)
+
+// goType returns the Go type of the Go variable id.
+func goType(id string) string {
+	switch {
+	case strings.HasPrefix(id, "at_"), strings.HasPrefix(id, "pos_"):
+		return "int"
+	case strings.HasPrefix(id, "step_"):
+		return "func() (rt.V, bool)"
+	case strings.HasPrefix(id, "flag"):
+		return "bool"
+	case strings.HasPrefix(id, "join"):
+		return "func() bool"
+	}
+	return "rt.V"
+}
+
+// place decides where each Go variable is declared.  A temporary or a
+// local that one function uses is declared in it, if it is the
+// procedure's or a co-expression's, or if it is a temporary that is set,
+// in each run of the function, before it is read.  Others are declared
+// at the top of the world (see function), which the closures share.  A
+// co-expression's world has copies of those of the world it is created
+// in that it uses.
+func (p *procedure) place() {
+	used := make([]map[string]bool, len(p.funcs))
+	for i, f := range p.funcs {
+		used[i] = map[string]bool{}
+		for _, id := range ident.FindAllString(f.head+f.code.String(), -1) {
+			used[i][id] = true
+		}
+	}
+	var world func(w int)
+	world = func(w int) {
+		top := p.funcs[w]
+		by := map[string][]int{}
+		for i, f := range p.funcs {
+			if f.world == w {
+				for id := range used[i] {
+					by[id] = append(by[id], i)
+				}
+			}
+		}
+		var ids []string
+		for id := range by {
+			ids = append(ids, id)
+		}
+		slices.Sort(ids)
+		for _, id := range ids {
+			fs := by[id]
+			temp := id[0] == 't'
+			variable := temp || strings.HasPrefix(id, "l_")
+			// (What a site that is resumed in place keeps is wanted only
+			// while it waits, in the function that invokes it.)
+			kept := strings.HasPrefix(id, "pos_") || strings.HasPrefix(id, "step_") ||
+				strings.HasPrefix(id, "x_") || strings.HasPrefix(id, "old_")
+			switch {
+			case top.kind == 'C' && variable && p.visible(id, top.at):
+				top.copies = append(top.copies, id)
+			case kept && len(fs) == 1,
+				variable && len(fs) == 1 && (fs[0] == w || temp && p.setFirst(fs[0], id)):
+				p.funcs[fs[0]].locals = append(p.funcs[fs[0]].locals, id)
+			default:
+				top.shared = append(top.shared, id)
+			}
+		}
+		for i, f := range p.funcs {
+			if f.kind == 'C' && p.funcs[p.fn[f.at]].world == w {
+				world(i)
+			}
+		}
+	}
+	world(0)
+}
+
+// visible reports whether the Go variable id is declared where the
+// instruction k is, in a function or at the top of its world.
+func (p *procedure) visible(id string, k int) bool {
+	for i := p.fn[k]; ; {
+		f := p.funcs[i]
+		if slices.Contains(f.locals, id) || slices.Contains(f.shared, id) || slices.Contains(f.copies, id) {
+			return true
+		}
+		switch f.kind {
+		case 'S':
+			i = p.fn[f.at]
+		case 'J':
+			i = f.world
+		default:
+			return false
+		}
+	}
+}
+
+// setFirst reports whether the temporary id is set, in each run of the
+// function i, before it is read there.
+func (p *procedure) setFirst(i int, id string) bool {
+	t, _ := strconv.Atoi(id[1:])
+	f := p.funcs[i]
+	// set[k]: t is surely set when k begins.  It begins true, but at the
+	// entries, and is made false where some way to k does not set it.
+	set := map[int]bool{}
+	for k := range p.insns {
+		if p.fn[k] == i {
+			set[k] = true
+		}
+	}
+	for j, e := range f.entries {
+		from := e - 1
+		if j == 0 {
+			from = f.at
+		}
+		set[e] = f.kind == 'S' && p.tmp(p.insns[from].Lhs) == t
+	}
+	for changed := true; changed; {
+		changed = false
+		for k := range set {
+			for _, e := range p.flow(i, k, t) {
+				if set[e.to] && !(set[k] || e.set) {
+					set[e.to], changed = false, true
+				}
+			}
+		}
+	}
+	for k, ok := range set {
+		if !ok && slices.Contains(p.reads(&p.insns[k]), t) {
+			return false
+		}
+	}
+	return true
+}
+
+// An edge is a way from one instruction to another in a function, and
+// whether the temporary in question is set on it.
+type edge struct {
+	to  int
+	set bool
+}
+
+// flow returns where the code goes from the instruction k, in the
+// function i, in the same run of it, and whether t is set on each way.
+func (p *procedure) flow(i, k, t int) []edge {
+	in := &p.insns[k]
+	sets := p.tmp(in.Lhs) == t
+	var es []edge
+	to := func(pc int, set bool) {
+		if pc >= 0 && pc < len(p.insns) && p.fn[pc] == i {
+			es = append(es, edge{pc, set})
+		}
+	}
+	cuts := func() {
+		for _, c := range p.funcs[i].cutTo {
+			to(c+1, false)
+		}
+	}
+	switch in.Type {
+	case "Goto":
+		to(p.label(in.TargetLabel), false)
+	case "GotoIf":
+		to(p.label(in.ThenLabel), false)
+		to(p.label(in.ElseLabel), false)
+	case "EnterInit":
+		to(p.label(in.StartLabel), false)
+		to(k+1, false)
+	case "Call", "OpFunction", "Key":
+		if p.isResumed(in) {
+			to(p.failure(k), false)
+			for _, r := range p.resumesOf(in.Site.ID) {
+				to(p.failure(r), false)
+			}
+			cuts()
+		} else {
+			to(k+1, sets && in.FailLabel != nil)
+			if in.FailLabel != nil {
+				to(p.failure(k), false)
+			}
+		}
+	case "Cut":
+		to(k+1, false)
+	case "Deliver":
+		to(p.label(in.ResumeLabel), false)
+		cuts()
+	case "Succeed", "CoRet":
+		if in.ResumeLabel != nil {
+			to(p.label(in.ResumeLabel), false)
+		}
+	case "ResumeSite":
+		if m := p.mode[in.Site.ID]; m != 'N' { // (in the same function)
+			if m == 'T' {
+				to(k+1, sets)
+			}
+			to(p.failure(k), false)
+		}
+	case "ResumeJoin", "Fail", "CoFail", "Unreachable":
+	default:
+		to(k+1, sets)
+		if in.FailLabel != nil {
+			to(p.failure(k), false)
+		}
+	}
+	return es
+}
+
+// reads returns the temporaries that the instruction in reads.
+func (p *procedure) reads(in *jInsn) []int {
+	var ts []int
+	for _, t := range []*jTmp{in.Rhs, in.Value, in.Target, in.Expr, in.Subject, in.Pos} {
+		if t != nil {
+			ts = append(ts, p.tmp(t))
+		}
+	}
+	for _, list := range [][]jTmp{in.ArgList, in.ValueList} {
+		for i := range list {
+			ts = append(ts, p.tmp(&list[i]))
+		}
+	}
+	if in.Type == "Call" {
+		ts = append(ts, p.tmp(&jTmp{in.Fn.Name}))
+	}
+	return ts
+}
+
+// readNames returns the names of the temporaries that in reads.
+func (p *procedure) readNames(in *jInsn) []string {
+	var names []string
+	for _, t := range []*jTmp{in.Rhs, in.Value, in.Target, in.Expr, in.Subject, in.Pos} {
+		if t != nil {
+			names = append(names, t.Name)
+		}
+	}
+	for _, list := range [][]jTmp{in.ArgList, in.ValueList} {
+		for _, t := range list {
+			names = append(names, t.Name)
+		}
+	}
+	if in.Type == "Call" {
+		names = append(names, in.Fn.Name)
+	}
+	return names
+}
+
+// labelOrNot is where an instruction's label may be in a function's code.
+var labelOrNot = regexp.MustCompile("\x00L([0-9]+)\x00")
+
+// nested is where a closure, or a co-expression's function or values,
+// goes in a function's code.
+var nested = regexp.MustCompile("\x00([FV])([0-9]+)\x00")
+
+// assemble returns the Go of the body of the function i.
+func (p *procedure) assemble(i int) string {
+	f := p.funcs[i]
+	var b strings.Builder
+	decl := func(ids []string) { // a declaration for each type
+		var types []string
+		for _, id := range ids {
+			if t := goType(id); !slices.Contains(types, t) {
+				types = append(types, t)
+			}
+		}
+		for _, t := range types {
+			var of []string
+			for _, id := range ids {
+				if goType(id) == t && id != "out" {
+					of = append(of, id)
+				}
+			}
+			if len(of) > 0 {
+				fmt.Fprintf(&b, "var %s %s\n", strings.Join(of, ", "), t)
+				fmt.Fprintf(&b, "%s = %s\n", strings.TrimSuffix(strings.Repeat("_, ", len(of)), ", "), strings.Join(of, ", "))
+			}
+		}
+	}
+	if f.kind == 'P' || f.kind == 'C' {
+		b.WriteString("v, s, g := f.Vars, f.P.Statics, globals\n_, _, _ = v, s, g\n")
+		if len(f.copies) > 0 {
+			vars := make([]string, len(f.copies))
+			for j := range vars {
+				vars[j] = fmt.Sprintf("vars[%d]", j)
+			}
+			fmt.Fprintf(&b, "%s := %s // copies\n", strings.Join(f.copies, ", "), strings.Join(vars, ", "))
+			fmt.Fprintf(&b, "%s = %s\n", strings.TrimSuffix(strings.Repeat("_, ", len(f.copies)), ", "), strings.Join(f.copies, ", "))
+		}
+		if slices.Contains(f.shared, "out") {
+			b.WriteString("out := run.None\n_ = out\n")
+		}
+		decl(f.shared)
+		for j, g := range p.funcs {
+			if g.kind == 'J' && g.world == i {
+				fmt.Fprintf(&b, "%s = func() bool {\n%s}\n", g.id, p.assemble(j))
+			}
+		}
+	}
+	decl(f.locals)
+	b.WriteString(f.head)
+	code := labelOrNot.ReplaceAllStringFunc(f.code.String(), func(m string) string {
+		k, _ := strconv.Atoi(m[2 : len(m)-1])
+		if f.targets[k] {
+			return fmt.Sprintf("L%d:\n", k)
+		}
+		return ""
+	})
+	code = nested.ReplaceAllStringFunc(code, func(m string) string {
+		j, _ := strconv.Atoi(m[2 : len(m)-1])
+		if m[1] == 'V' { // the values the co-expression copies
+			if len(p.funcs[j].copies) == 0 {
+				return "nil"
+			}
+			return "[]rt.V{" + strings.Join(p.funcs[j].copies, ", ") + "}"
+		}
+		return p.assemble(j)
+	})
+	b.WriteString(code)
+	return b.String()
 }
 
 // describe returns the instruction in as a comment shows it.
@@ -700,241 +1565,4 @@ func describe(in *jInsn) string {
 		s += ", else " + in.FailLabel.Value
 	}
 	return strings.ReplaceAll(s, "\n", " ")
-}
-
-// instruction returns the Go of the instruction k.
-func (c *compiler) instruction(p *procedure, k int) (string, error) {
-	in := &p.insns[k]
-	lhs := p.tmp(in.Lhs)
-	t := func(x *jTmp) string { return p.t(p.tmp(x)) }
-	set := func(expr string) string { // the result is expr
-		if lhs < 0 {
-			return ""
-		}
-		return fmt.Sprintf("%s = %s\n", p.t(lhs), expr)
-	}
-	goTo := p.jump
-	fail := p.label(in.FailLabel)
-	if fail < 0 {
-		fail = k + 1 // failure goes on where success does
-	}
-	at := fmt.Sprintf("f.At = %d\n", k) // for an error
-
-	switch in.Type {
-	case "Goto":
-		return goTo(p.label(in.TargetLabel)), nil
-	case "Var":
-		code, cell := p.variable(c, in.Name, in.Rval != nil)
-		p.cells[k] = cell
-		return set(code), nil
-	case "Key":
-		file, line := "", 0
-		if in.Coord != nil {
-			file, line = in.Coord.File, in.Coord.Line
-		}
-		o := keyword(in.Name, file, line, rt.HasKeyword(in.Name))
-		return c.operation(p, k, o)
-	case "IntLit":
-		lit := string(in.Val)
-		v, ok := rt.Numeric(rt.Str(lit))
-		if !ok {
-			return "", fmt.Errorf("integer %s", lit)
-		}
-		if n, ok := rt.AsInt(v); ok && strconv.Itoa(n) == lit {
-			return set(fmt.Sprintf("rt.Int(%d)", n)), nil
-		}
-		return set(c.literal(call("run.Number", strconv.Quote(lit)))), nil
-	case "RealLit":
-		var lit string
-		json.Unmarshal(in.Val, &lit)
-		if _, ok := rt.RealOf(rt.Str(lit)); !ok {
-			return "", fmt.Errorf("real %s", lit)
-		}
-		return set(c.literal(call("run.Real", strconv.Quote(lit)))), nil
-	case "StrLit":
-		return set(call("rt.Str", strconv.Quote(literalBytes(in.Val)))), nil
-	case "CsetLit":
-		return set(c.literal(call("rt.NewCset", strconv.Quote(literalBytes(in.Val))))), nil
-	case "Move":
-		return set(t(in.Rhs)), nil
-	case "Deref":
-		return set(p.value(p.tmp(in.Value))), nil
-	case "Assign":
-		if store := p.assign(p.tmp(in.Target), p.value(p.tmp(in.Value))); store != "" {
-			return store, nil
-		}
-		return at + call("rt.Assign", t(in.Target), p.value(p.tmp(in.Value))) + "\n", nil
-	case "MakeList":
-		elems := make([]string, len(in.ValueList))
-		for i := range in.ValueList {
-			elems[i] = p.value(p.tmp(&in.ValueList[i]))
-		}
-		return at + set(call("rt.NewList", elems...)), nil
-	case "Field":
-		return at + set(call("rt.FieldVar", p.value(p.tmp(in.Expr)), strconv.Quote(in.Field))), nil
-	case "OpFunction":
-		args := make([]int, len(in.ArgList))
-		for i := range in.ArgList {
-			args[i] = p.tmp(&in.ArgList[i])
-		}
-		o, err := op(in.Fn.Name, in.Fn.Arity, in.Fn.Rval != nil, args, k, p.t, p.value)
-		if err != nil {
-			return "", err
-		}
-		p.ops[k] = o
-		return c.operation(p, k, o)
-	case "Call":
-		p.tmp(&jTmp{in.Fn.Name})
-		for i := range in.ArgList {
-			p.tmp(&in.ArgList[i])
-		}
-		// the arguments' values go in f.Args, if there is room
-		args := ""
-		if len(in.ArgList) <= 8 {
-			for i := range in.ArgList {
-				args += fmt.Sprintf("f.Args[%d] = %s\n", i, p.value(p.tmp(&in.ArgList[i])))
-			}
-		}
-		fn := p.value(p.tmp(&jTmp{in.Fn.Name}))
-		return at + args + p.invoked(k, fmt.Sprintf("f.Call(%d, level, %s, %d)", k, fn, len(in.ArgList))), nil
-
-	case "ResumeSite":
-		site := numbered(p.sites, in.Site.ID)
-		// The next result goes on after this; a run for it begins there
-		// too, if the site is nested, and the code goes on at the
-		// failure label when the invocation is over.
-		p.enter(k + 1)
-		p.enter(p.failure(k))
-		return at + fmt.Sprintf("if pc, sg = f.ResumeSite(%d, %d, level); sg.Kind != run.Go {\nreturn sg\n} else if pc != %d {\n%s}\n",
-			k, site, k+1, p.failTo(p.failure(k))), nil
-	case "Cut":
-		if len(p.cut(in)) == 0 {
-			return "", nil // of no site that is resumed
-		}
-		p.enter(k + 1) // where the code goes on after a nested invocation is cut
-		return fmt.Sprintf("if sg = f.Cut(%d, level); sg.Kind != run.Go {\nreturn sg\n}\n", k), nil
-	case "EnterInit":
-		return fmt.Sprintf("if f.P.Inited {\n%s}\nf.P.Inited = true\n", goTo(p.label(in.StartLabel))), nil
-	case "Deliver":
-		p.enter(p.label(in.ResumeLabel)) // where the join's ResumeJoin goes
-		return fmt.Sprintf("f.Joins[%d] = %d\n", numbered(p.joins, in.Join.ID), p.label(in.ResumeLabel)) +
-			goTo(p.label(&in.Join.SuccessLabel)), nil
-	case "ResumeJoin":
-		return fmt.Sprintf("pc = f.Joins[%d]\n", numbered(p.joins, in.Join.ID)) + p.redispatch(), nil
-	case "ClearFlag":
-		return fmt.Sprintf("f.Flags[%d] = false\n", numbered(p.flags, in.Flag.ID)), nil
-	case "SetFlag":
-		return fmt.Sprintf("f.Flags[%d] = true\n", numbered(p.flags, in.Flag.ID)), nil
-	case "GotoIf":
-		return fmt.Sprintf("if f.Flags[%d] {\n%s}\n", numbered(p.flags, in.Flag.ID), p.jump(p.label(in.ThenLabel))) +
-			p.jump(p.label(in.ElseLabel)), nil
-
-	case "Succeed":
-		if in.ResumeLabel == nil {
-			return at + fmt.Sprintf("return f.Return(%d, %s)\n", k, t(in.Expr)), nil
-		}
-		return at + fmt.Sprintf("if !f.Suspend(%d, %s) {\nreturn run.Exited\n}\n", k, t(in.Expr)) +
-			goTo(p.label(in.ResumeLabel)), nil
-	case "Fail":
-		return fmt.Sprintf("return f.Fail(%d)\n", k), nil
-	case "Create":
-		p.enter(p.label(in.CoexpLabel))
-		return set(fmt.Sprintf("f.Create(%d)", p.label(in.CoexpLabel))), nil
-	case "CoRet":
-		return at + fmt.Sprintf("if !f.CoRet(%d, %s) {\nreturn run.Exited\n}\n", k, t(in.Value)) +
-			goTo(p.label(in.ResumeLabel)), nil
-	case "CoFail":
-		return fmt.Sprintf("return f.CoFail(%d)\n", k), nil
-	case "ScanSwap":
-		return fmt.Sprintf("run.ScanSwap(&%s, &%s)\n", t(in.Subject), t(in.Pos)), nil
-	case "Unreachable":
-		return "panic(\"fastirgo: unreachable code reached\")\n", nil
-	}
-	return "", fmt.Errorf("instruction %s is not known", in.Type)
-}
-
-// operation returns the Go of the instruction k, an operator or a
-// keyword that is o.
-func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
-	in := &p.insns[k]
-	lhs := p.tmp(in.Lhs)
-	fail := p.label(in.FailLabel)
-	if fail < 0 {
-		fail = k + 1
-	}
-	failing := func() string { return p.failTo(fail) } // (a label is made only if it is gone to)
-	done := ""                                         // a site that has had its one result
-	if site := p.site(in); site >= 0 {
-		done = fmt.Sprintf("f.Done[%d] = true\n", site)
-	}
-	at := fmt.Sprintf("f.At = %d\n", k)
-
-	switch o.kind {
-	case "value":
-		if lhs < 0 {
-			return at + "_ = " + o.expr + "\n" + done, nil
-		}
-		return at + fmt.Sprintf("%s = %s\n", p.t(lhs), o.expr) + done, nil
-	case "maybe":
-		if lhs < 0 {
-			return at + fmt.Sprintf("if _, ok := %s; !ok {\n%s}\n", o.expr, failing()) + done, nil
-		}
-		return at + fmt.Sprintf("if r, ok := %s; ok {\n%s = r\n} else {\n%s}\n", o.expr, p.t(lhs), failing()) + done, nil
-	case "test":
-		if lhs < 0 {
-			return at + fmt.Sprintf("if a, b := %s; !%s {\n%s}\n", o.ab, o.expr, failing()) + done, nil
-		}
-		return at + fmt.Sprintf("if a, b := %s; %s {\n%s = %s\n} else {\n%s}\n", o.ab, o.expr, p.t(lhs), o.result, failing()) + done, nil
-	case "assign":
-		x, y := p.tmp(&in.ArgList[0]), p.tmp(&in.ArgList[1])
-		set := ""
-		if lhs >= 0 {
-			set = fmt.Sprintf("%s = %s\n", p.t(lhs), p.t(x))
-		}
-		if store := p.assign(x, p.value(y)); store != "" {
-			return store + set + done, nil
-		}
-		return at + fmt.Sprintf("if !rt.Assign(%s, %s) {\n%s}\n", p.t(x), p.value(y), failing()) + set + done, nil
-	case "gen":
-		return at + p.invoked(k, fmt.Sprintf("f.Invoke(%d, level, %s)", k, o.expr)), nil
-	case "fail":
-		return failing(), nil
-	case "toby":
-		return at + p.invoked(k, fmt.Sprintf("f.ToBy(%d, level, %s)", k, o.expr)), nil
-	case "match":
-		return at + p.invoked(k, fmt.Sprintf("f.Match(%d, level, rt.TabMatch, %s)", k, o.expr)), nil
-	}
-	return "", fmt.Errorf("no kind of operator %s", o.kind)
-}
-
-// variable returns the Go of the variable name, or of its value: a local
-// (which a name that is declared nowhere is, unless it is a function), a
-// static or a global.
-//
-// It returns too the Go of the variable itself, such as v[2].
-func (p *procedure) variable(c *compiler, name string, value bool) (string, string) {
-	of := func(vars string, i int, ref string) (string, string) {
-		cell := fmt.Sprintf("%s[%d]", vars, i)
-		if value {
-			return cell, cell
-		}
-		return fmt.Sprintf("%s(&%s)", ref, cell), cell
-	}
-	if i, ok := p.local[name]; ok {
-		return of("v", i, "rt.Local")
-	}
-	if i, ok := p.static[name]; ok {
-		return of("s", i, "rt.Ref")
-	}
-	if i, ok := c.index[name]; ok {
-		return of("g", i, "rt.Ref")
-	}
-	if _, ok := rt.Function(name); ok {
-		i := c.global(name)
-		c.inits = append(c.inits, fmt.Sprintf("globals[%d] = run.Function(%q)", i, name))
-		return of("g", i, "rt.Ref")
-	}
-	p.local[name] = len(p.names)
-	p.names = append(p.names, name)
-	return of("v", p.local[name], "rt.Local")
 }

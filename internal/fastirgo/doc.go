@@ -2,39 +2,43 @@
 // representation (IR) to Go, as package irgo does, but made fast: to
 // compare with gocon's other ways of running a program.
 //
-// It began as a copy of irgo, whose package comment describes the Go it
-// writes.  What is added is for speed:
+// Where irgo calls a procedure's code again, nested, for each result of
+// an invocation that may be resumed, fastirgo writes the Go that Icon's
+// goal-directed evaluation would be written in by hand: a generator
+// takes a function to call with each result (a yield), and what uses a
+// result is the body of that function, a closure.
 //
-//   - A procedure's code is a run of labeled instructions, and a jump
-//     whose target is known is a goto.  A switch on pc, at the top, is
-//     only for going to an instruction found as the code runs: where a
-//     call, a run for a result, or a co-expression begins, where a join
-//     goes on, where a nested invocation leaves the code to go on, and
-//     where an error that &error makes a failure goes.
-//   - A temporary is held in a Go variable when it is surely set, in
-//     the present run of the code, wherever it is read.  The operands of
-//     a call, and of an instruction that may fail with an error, are put
-//     in the frame first, where the support code and a traceback find
+//   - A procedure is a Go function, code_X(f) (rt.V, bool).  Its
+//     instructions are labeled, and a jump is a goto.
+//   - An invocation that may be resumed is given a closure that holds
+//     the code from it on: to its ResumeSite, which returns true to ask
+//     for the next result, or to a Cut, which returns false to stop the
+//     generator, and then goes on where the Cut goes.  Which code a
+//     closure holds is found from the IR's Cuts and joins
+//     (functions.go): a Cut ends a site, and since what waits to be
+//     resumed nests, each instruction is in exactly one function.
+//   - A join is a local function, named as the IR names it (join1),
+//     which each Deliver calls; its ResumeJoin returns true, for the
+//     Deliver to go on where it resumes.
+//   - A co-expression's code is a function given to run.Create, with
+//     copies of the variables it sees.
+//   - Icon's locals and the IR's temporaries are Go variables, declared
+//     in the function that uses them or, if more than one does, in the
+//     procedure's, where the closures share them.  The locals stay in
+//     the frame in a program that may call display, variable or name,
+//     or use &dump; the parameters always do, for a traceback.
+//   - A site that has one result at most, or little state, is resumed in
+//     place, with no closure, and goes on in the same function: a call
+//     of a procedure that cannot suspend, of a record constructor or of
+//     a function of one result (each named by a global that is never
+//     changed); an operator of one result; tab, move and =s, which put
+//     &pos back; x <- v, which puts x's value back; and find and upto,
+//     which keep their stepper.
+//   - Operations that may fail with an error are written so that they
+//     can fail only in a program that mentions &error.
+//   - The operands of a call, and of an instruction that may fail with
+//     an error, are put in the frame first, where a traceback finds
 //     them; the arithmetic does that itself, on its slow path.
-//   - The run-time support (package run) is tuned as package seq is:
-//     frames are used again, each with a record for each site; the
-//     arguments of a function are padded in place to its arity; a
-//     procedure that cannot suspend is called directly; and tab, move
-//     and =s are done in place.
-//   - A site whose generator has little state is resumed without
-//     nesting (run.ResumeSite): i to j by k of small integers keeps a
-//     counter, find and upto their stepper, and tab, move and =s the
-//     &pos to put back, and ResumeSite gives the next result, or fails,
-//     and goes on in the same run of the code.  Since sites nest, when
-//     one is resumed whatever was invoked after it is over.
-//   - The compiler knows, within a chunk, which temporaries hold a value
-//     and which hold a named variable (procedure.known), and so reads
-//     and assigns such a variable directly, with no dereference.
-//   - A call's function and arguments are put where Call takes them by
-//     the code, which knows which need no dereference.
-//   - Arithmetic on small integers is done where Go can inline it.
-//   - A frame that is used again keeps its old temporaries, since the
-//     code writes each before it reads it.
 //
 // It writes what irgo writes.  It is not part of gocon's distribution;
 // the command fastirgo writes the Go of a program.
