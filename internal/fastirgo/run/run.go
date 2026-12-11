@@ -47,7 +47,7 @@ type Proc struct {
 	Temps   int      // the temporaries the IR numbers, whose values a traceback may show
 
 	Suspends bool // it may have more than one result
-	Code     func(f *Frame, yield func(rt.V) bool) (rt.V, bool)
+	Code     func(f *Frame, yield func(rt.V) bool)
 	Insns    []Insn // what is known of each instruction, for errors and &trace
 	Inited   bool   // its initial clause has been done
 
@@ -74,15 +74,14 @@ type Frame struct {
 	// Yield gives each result of the call to consumer, the code of the
 	// caller that uses it, and reports whether another is wanted.  It
 	// is f.suspend, made once for the frame.
-	Yield    func(rt.V) bool
-	consumer func(rt.V) bool // nil if only one result is wanted
-	val      rt.V            // the result of the call
-	has      bool            //
-	caller   *Frame          // the call that made this one, if any
-	from     *Insn           // the instruction in it that did
-	rf       rt.Frame        // for display and the like
-	got      collector       // for the first result of a sequence
-	Args     [8]rt.V         // the arguments of a call, which its code puts here
+	Yield     func(rt.V) bool
+	consumer  func(rt.V) bool
+	returning bool      // only for &trace: the result given is the last, by return
+	caller    *Frame    // the call that made this one, if any
+	from      *Insn     // the instruction in it that did
+	rf        rt.Frame  // for display and the like
+	got       collector // for the first result of a sequence
+	Args      [8]rt.V   // the arguments of a call, which its code puts here
 }
 
 // here is the frame whose code is running, where an error is.
@@ -140,7 +139,7 @@ func (p *Proc) frame() *Frame {
 // release gives back a frame that a call is done with.
 func (p *Proc) release(f *Frame) {
 	clear(f.Vars)
-	f.consumer, f.val, f.has = nil, rt.Null, false
+	f.consumer, f.returning = nil, false
 	f.caller, f.from = nil, nil
 	p.free = append(p.free, f)
 }
@@ -167,9 +166,8 @@ func (x framed) Vars() ([]string, []*rt.V) {
 const maxLevel = 10000
 
 // call calls p.  Each result goes to yield, as long as yield returns
-// true; or, if yield is nil, the first is returned.  The last may be
-// returned (with true) in place of being given to yield.
-func (p *Proc) call(args []rt.V, yield func(rt.V) bool, caller *Frame, from *Insn) (rt.V, bool) {
+// true.
+func (p *Proc) call(args []rt.V, yield func(rt.V) bool, caller *Frame, from *Insn) {
 	if rt.Level >= maxLevel {
 		panic(&rt.Error{Num: 301, Msg: "evaluation stack overflow", Fatal: true})
 	}
@@ -189,20 +187,28 @@ func (p *Proc) call(args []rt.V, yield func(rt.V) bool, caller *Frame, from *Ins
 	f.rf.Begin(p.Name, framed{f})
 	f.rf.In()
 	here = f
-	v, ok := p.Code(f, f.Yield)
+	p.Code(f, f.Yield)
 	here = caller
 	rt.Level--
 	f.rf.Out()
 	p.release(f)
+}
+
+// callFirst calls q, by the instruction in of f, for its first result:
+// the consumer it is given keeps that and wants no more.
+func (f *Frame) callFirst(q *Proc, args []rt.V, in *Insn) (rt.V, bool) {
+	c := &f.got
+	c.v, c.ok = rt.Null, false
+	q.call(args, c.take, f, in)
+	v, ok := c.v, c.ok
+	c.v = rt.Null
 	return v, ok
 }
 
 // results is the procedure as the run-time system calls it.
 func (p *Proc) results(args []rt.V) iter.Seq[rt.V] {
 	return func(yield func(rt.V) bool) {
-		if v, ok := p.call(args, yield, calledFrom.f, calledFrom.in); ok {
-			yield(v)
-		}
+		p.call(args, yield, calledFrom.f, calledFrom.in)
 	}
 }
 
@@ -331,7 +337,7 @@ func (f *Frame) Call1(k int, fn rt.V, n int) (rt.V, bool) {
 	}
 	in := &f.P.Insns[k]
 	if q, ours := p.Impl().(*Proc); ours {
-		return q.call(a, nil, f, in)
+		return f.callFirst(q, a, in)
 	}
 	calledFrom.f, calledFrom.in = f, in
 	if p.Single() {
@@ -345,17 +351,18 @@ func (f *Frame) Call1(k int, fn rt.V, n int) (rt.V, bool) {
 // f.Args: each result goes to consumer.
 func (q *Proc) Each(f *Frame, k, n int, consumer func(rt.V) bool) {
 	a := f.Args[:n]
-	if q.Suspends {
-		a = slices.Clone(a) // (f.Args is used again while q waits)
+	if !q.Suspends { // (its one result, if any, is used when it is over)
+		if v, ok := f.callFirst(q, a, &f.P.Insns[k]); ok {
+			consumer(v)
+		}
+		return
 	}
-	if v, ok := q.call(a, consumer, f, &f.P.Insns[k]); ok {
-		consumer(v)
-	}
+	q.call(slices.Clone(a), consumer, f, &f.P.Insns[k]) // (f.Args is used again while q waits)
 }
 
 // Call1 is as Each, when only the first result is wanted.
 func (q *Proc) Call1(f *Frame, k, n int) (rt.V, bool) {
-	return q.call(f.Args[:n], nil, f, &f.P.Insns[k])
+	return f.callFirst(q, f.Args[:n], &f.P.Insns[k])
 }
 
 // CallEach is the Call instruction k, of fn with n arguments: each
@@ -377,15 +384,13 @@ func (f *Frame) CallEach(k int, fn rt.V, n int, body func(rt.V) bool) {
 	}
 	in := &f.P.Insns[k]
 	if q, ours := p.Impl().(*Proc); ours {
-		if !q.Suspends {
-			if v, ok := q.call(a, nil, f, in); ok {
+		if !q.Suspends { // (its one result, if any, is used when it is over)
+			if v, ok := f.callFirst(q, a, in); ok {
 				body(v)
 			}
 			return
 		}
-		if v, ok := q.call(slices.Clone(a), body, f, in); ok {
-			body(v)
-		}
+		q.call(slices.Clone(a), body, f, in)
 		return
 	}
 	calledFrom.f, calledFrom.in = f, in
@@ -447,16 +452,10 @@ func (f *Frame) nameOf(v rt.V) (string, bool) {
 
 // ---- results
 
-// Return is the Succeed instruction k that returns v: it returns the
-// result, which is v's value if v is a local variable, and keeps it for
-// Result.
-func (f *Frame) Return(k int, v rt.V) rt.V {
-	v = rt.Returned(v)
-	if tracing() {
-		trace(rt.Level-1, &f.P.Insns[k], f.P.Name+" returned "+rt.TraceImage(v))
-	}
-	f.val, f.has = v, true
-	return v
+// TraceReturn is only for &trace: the result that the call gives next,
+// by its Yield, is its last, by return.
+func (f *Frame) TraceReturn() {
+	f.returning = true
 }
 
 // at returns the instruction under way in the frame f, if there is one.
@@ -470,24 +469,25 @@ func (f *Frame) at() *Insn {
 	return &f.P.Insns[f.TraceAt]
 }
 
-// suspend is a frame's Yield: suspend v, at the instruction f.TraceAt.  The
-// call is not under way while the consumer, its caller's code, has the
-// result.
+// suspend is a frame's Yield: it gives v, a result of the call, at the
+// instruction f.TraceAt, to the consumer, its caller's code, and reports
+// whether the consumer wants another.  The call is not under way while
+// the consumer has the result.  A local variable is given as its value.
 func (f *Frame) suspend(v rt.V) bool {
 	v = rt.Returned(v)
 	if tracing() {
-		trace(rt.Level-1, &f.P.Insns[f.TraceAt], f.P.Name+" suspended "+rt.TraceImage(v))
-	}
-	if f.consumer == nil { // only one result is wanted
-		f.val, f.has = v, true
-		return false
+		how := " suspended "
+		if f.returning {
+			how = " returned "
+		}
+		trace(rt.Level-1, &f.P.Insns[f.TraceAt], f.P.Name+how+rt.TraceImage(v))
 	}
 	rt.Level--
 	f.rf.Out()
 	here = f.caller
 	more := f.consumer(v)
 	here = f
-	if more && tracing() {
+	if more && !f.returning && tracing() {
 		trace(rt.Level, f.caller.at(), f.P.Name+" resumed")
 	}
 	rt.Level++
@@ -501,11 +501,6 @@ func (f *Frame) TraceFail(k int) {
 	if tracing() {
 		trace(rt.Level-1, &f.P.Insns[k], f.P.Name+" failed")
 	}
-}
-
-// Result is what the call has given, when its code is over.
-func (f *Frame) Result() (rt.V, bool) {
-	return f.val, f.has
 }
 
 // ---- co-expressions
@@ -658,6 +653,6 @@ func (p *Program) Run(args []string) {
 		if main.Params > 0 {
 			arg = append(arg, rt.NewList(list...))
 		}
-		main.call(arg, nil, nil, nil)
+		main.call(arg, func(rt.V) bool { return false }, nil, nil) // (its result is not used)
 	})
 }

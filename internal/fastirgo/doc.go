@@ -8,10 +8,11 @@
 // takes a function to call with each result (a yield), and what uses a
 // result is the body of that function, a closure.
 //
-//   - A procedure is a Go function, code_X(f, yield) (rt.V, bool),
-//     where yield is the consumer of its results, which its caller
-//     gave, and suspend is a call of yield.  Its instructions are
-//     labeled, and a jump is a goto.
+//   - A procedure is a Go function, code_X(f, yield), where yield is
+//     the consumer of its results, which its caller gave.  Every result
+//     goes through yield: suspend is a call of yield, and return is a
+//     call of yield after which the call is over.  The function returns
+//     nothing.  Its instructions are labeled, and a jump is a goto.
 //   - An invocation that may be resumed is given a closure, the consumer
 //     of its results, that holds the code from it on: to its
 //     ResumeSite, which returns true to ask for the next result, or to

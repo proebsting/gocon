@@ -540,6 +540,15 @@ set; so a join is a function of the value delivered, `join1(tmp1)`, and
 a temporary that each function sets before reading is a variable of
 each, not shared.
 
+At first a returned value came back as the Go function's result,
+`(rt.V, bool)`, and the caller gave it to the consumer, so a procedure
+had two ways to give a result, and a `return` in a closure had to keep
+its value in the frame for the procedure to return.  Now every result
+goes through `yield`, `return e` being `yield(e)` and the end of the
+call, and the procedure's function returns nothing; a call that wants
+one result gives a consumer that keeps the first.  It is much easier
+to read, and fib(30) went from 0.06 to 0.08 seconds, the rest the same.
+
 ### Where they stand (December 2026)
 
 `bench/seq`, each time a multiple of icont's (given in CPU seconds, the

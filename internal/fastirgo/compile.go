@@ -436,7 +436,7 @@ func (c *compiler) procedure(d jDecl) (err error) {
 	fmt.Fprintf(w, "Insns: insns_%s,\n}\n\n", name)
 	// (Its Code is set apart, since the code may call the procedure.)
 	fmt.Fprintf(w, "func init() { proc_%s.Code = code_%s }\n\n", name, name)
-	fmt.Fprintf(w, "func code_%s(f *run.Frame, yield func(rt.V) bool) (rt.V, bool) {\n%s}\n\n", name, p.assemble(0))
+	fmt.Fprintf(w, "func code_%s(f *run.Frame, yield func(rt.V) bool) {\n%s}\n\n", name, p.assemble(0))
 	fmt.Fprintf(w, "var insns_%s = []run.Insn{\n%s}\n\n", name, table.String())
 	return nil
 }
@@ -567,7 +567,7 @@ func (p *procedure) reach() {
 func (p *procedure) leave() string {
 	switch p.funcs[p.cur].kind {
 	case 'P':
-		return "return f.Result()\n"
+		return "return\n"
 	case 'C':
 		return "return\n"
 	}
@@ -853,21 +853,18 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 			p.jump(p.label(in.ElseLabel)), nil
 
 	case "Succeed":
-		if in.ResumeLabel == nil {
-			if p.funcs[p.cur].kind == 'P' {
-				return at + fmt.Sprintf("return f.Return(%d, %s), true\n", k, t(in.Expr)), nil
-			}
-			return at + fmt.Sprintf("f.Return(%d, %s)\n", k, t(in.Expr)) + p.exit(), nil
-		}
 		yield := "yield" // (the consumer of the call's results, which its caller gave)
 		if p.funcs[p.funcs[p.cur].world].kind == 'C' {
 			yield = "f.Yield" // (a co-expression's own)
+		}
+		if in.ResumeLabel == nil { // return: the last result
+			return at + fmt.Sprintf("f.TraceReturn()\n%s(%s)\n", yield, t(in.Expr)) + p.exit(), nil
 		}
 		return at + fmt.Sprintf("if !%s(%s) {\n%s}\n", yield, t(in.Expr), p.exit()) +
 			p.jump(p.label(in.ResumeLabel)), nil
 	case "Fail":
 		if p.funcs[p.cur].kind == 'P' {
-			return fmt.Sprintf("f.TraceFail(%d)\nreturn rt.Null, false\n", k), nil
+			return fmt.Sprintf("f.TraceFail(%d)\nreturn\n", k), nil
 		}
 		return fmt.Sprintf("f.TraceFail(%d)\n", k) + p.exit(), nil
 	case "Create":
