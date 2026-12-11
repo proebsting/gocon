@@ -1351,7 +1351,7 @@ func (p *procedure) place() {
 			case kept && len(fs) == 1,
 				variable && len(fs) == 1 && (fs[0] == w || temp && p.setFirst(fs[0], id)):
 				p.funcs[fs[0]].locals = append(p.funcs[fs[0]].locals, id)
-			case temp && !slices.ContainsFunc(fs, func(i int) bool { return !p.setFirst(i, id) }):
+			case temp && !slices.ContainsFunc(fs, func(i int) bool { return !p.setFirstAfter(i, id) }):
 				// Each sets it before it reads it, and has its own: they
 				// do not pass a value in it.
 				for _, i := range fs {
@@ -1392,6 +1392,17 @@ func (p *procedure) visible(id string, k int) bool {
 // setFirst reports whether the temporary id is set, in each run of the
 // function i, before it is read there.
 func (p *procedure) setFirst(i int, id string) bool {
+	return p.setsFirst(i, id, false)
+}
+
+// setFirstAfter is as setFirst, and also after each call of another
+// function (a closure or a join), which may have set id: so the
+// function takes no value from another in id.
+func (p *procedure) setFirstAfter(i int, id string) bool {
+	return p.setsFirst(i, id, true)
+}
+
+func (p *procedure) setsFirst(i int, id string, after bool) bool {
 	t, _ := strconv.Atoi(id[1:])
 	f := p.funcs[i]
 	// set[k]: t is surely set when k begins.  It begins true, but at the
@@ -1420,8 +1431,10 @@ func (p *procedure) setFirst(i int, id string) bool {
 	for changed := true; changed; {
 		changed = false
 		for k := range set {
+			in := &p.insns[k]
+			calls := after && (in.Type == "Deliver" || p.isResumed(in))
 			for _, e := range p.flow(i, k, t) {
-				if set[e.to] && !(set[k] || e.set) {
+				if set[e.to] && !(set[k] && !calls || e.set) {
 					set[e.to], changed = false, true
 				}
 			}
