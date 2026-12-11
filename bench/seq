@@ -6,12 +6,13 @@
 #  run by the seq interpreter (internal/seq, on IR that jcont writes), by
 #  the two interpreters of the syntax tree (internal/walk, the reference,
 #  and internal/fastwalk), by goconx (on ucode that gocont writes), as
-#  translated to Go by gocon, and by icont.  The outputs are compared with icont's, but for the
-#  lines of post.icn that report the implementation, time and storage.
-#  The CPU seconds (user + system) are reported, the least of the runs,
-#  and seq's and fastwalk's as multiples of goconx's.  The times of the
-#  interpreters of the tree include translating the program to its tree,
-#  which they do as they begin.
+#  translated to Go by gocon, and by icont.  The outputs are compared
+#  with icont's, but for the lines of post.icn that report the
+#  implementation, time and storage.  The CPU seconds (user + system) are
+#  reported, the least of the runs, and each one's as a multiple of
+#  icont's, the standard.  The times of the interpreters of the tree
+#  include translating the program to its tree, which they do as they
+#  begin.
 #
 #  It needs Jcon's jcont, which needs java, for the IR: $JCONT, or
 #  ../jcon/bin/jcont.  The translating is not timed.
@@ -78,7 +79,8 @@ go build -o _build/seq/seqrun ../internal/seq/seqrun || exit 1
 go build -o _build/seq/walkrun ../internal/walk/walkrun || exit 1
 go build -o _build/seq/fastwalkrun ../internal/fastwalk/fastwalkrun || exit 1
 
-echo "             seq     walk fastwalk   goconx       go    icont   seq/goconx fastwalk/goconx"
+echo "             seconds                                         times icont's"
+echo "             seq     walk fastwalk   goconx       go    icont     seq   walk fastwalk goconx     go"
 for p; do
     d=_build/seq/$p
     mkdir -p $d/go
@@ -108,5 +110,5 @@ for p; do
     n=$(repeat $p)
     [ $n = 1 ] || note="$note  ($n runs)"
     echo "$p $(cpu "$s" $n) $(cpu "$w" $n) $(cpu "$fw" $n) $(cpu "$u" $n) $(cpu "$d/$p.gox $a" $n) $(cpu "$d/$p.ixe $a" $n)" |
-	awk -v note="$note" '{ printf "%-9s %6s   %6s   %6s   %6s   %6s   %6s   %10.2f %15.2f%s\n", $1, $2, $3, $4, $5, $6, $7, $2 / $5, $4 / $5, note }'
+	awk -v note="$note" '{ printf "%-9s %6s   %6s   %6s   %6s   %6s   %6s  %6.2f %6.2f %8.2f %6.2f %6.2f%s\n", $1, $2, $3, $4, $5, $6, $7, $2 / $7, $3 / $7, $4 / $7, $5 / $7, $6 / $7, note }'
 done

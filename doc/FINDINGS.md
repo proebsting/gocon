@@ -374,31 +374,36 @@ Scanning went from 5.48 to 2.05 seconds; fib(30) from 1.40 to 0.45.
 
 ### Where they stand (December 2026)
 
-`bench/seq` (CPU seconds, the least of three runs; the interpreters of
-the tree include translating the program, which they do as they begin):
+`bench/seq`, with each time a multiple of icont's, which is given in CPU
+seconds (the least of three runs).  goconx is gocon's interpreter of
+ucode, and Go is the program as gocon translates it.  The interpreters
+of the tree include translating the program, which they do as they
+begin; seq and goconx are given the IR and ucode made beforehand.
 
-| Program | walk | fastwalk | seq | goconx | icont | fastwalk / goconx |
-|---------|-----:|---------:|----:|-------:|------:|------------------:|
-| concord | 2.57 | 1.07 | 0.55 | 0.76 | 0.30 | 1.41 |
-| deal | 4.54 | 2.54 | 1.65 | 1.96 | 1.08 | 1.30 |
-| ipxref | 5.05 | 1.85 | 1.08 | 2.22 | 4.68 | 0.83 |
-| queens | 4.67 | 2.26 | 1.22 | 1.35 | 0.91 | 1.67 |
-| rsg | 5.82 | 2.46 | 1.25 | 1.97 | 0.93 | 1.25 |
-| tgrlink (10 runs) | 6.36 | 2.76 | 1.30 | 1.70 | 1.30 | 1.62 |
-| geddump (10 runs) | 6.66 | 2.56 | 1.32 | 1.78 | 1.06 | 1.44 |
+| Program | icont (s) | walk | fastwalk | seq | goconx (ucode) | Go |
+|---------|----------:|-----:|---------:|----:|---------------:|---:|
+| concord | 0.30 | 8.57 | 3.57 | 1.83 | 2.53 | 0.40 |
+| deal | 1.08 | 4.20 | 2.35 | 1.53 | 1.81 | 1.00 |
+| ipxref | 4.68 | 1.08 | 0.40 | 0.23 | 0.47 | 0.08 |
+| queens | 0.91 | 5.13 | 2.48 | 1.34 | 1.48 | 0.48 |
+| rsg | 0.93 | 6.26 | 2.65 | 1.34 | 2.12 | 0.53 |
+| tgrlink (10 runs) | 1.30 | 4.89 | 2.12 | 1.00 | 1.31 | 0.38 |
+| geddump (10 runs) | 1.06 | 6.28 | 2.42 | 1.25 | 1.68 | 0.50 |
 
 and the small programs:
 
-| Program | walk | fastwalk | seq | goconx | icont |
-|---------|-----:|---------:|----:|-------:|------:|
-| calls (fib(30)) | 1.40 | 0.45 | 0.21 | 0.45 | 0.18 |
-| `every 1 to n`, 20 million | 2.91 | 1.24 | 0.85 | 1.46 | 0.97 |
-| a procedure that suspends | 0.78 | 0.34 | 0.19 | 0.40 | 0.25 |
-| scanning | 5.48 | 2.05 | 1.09 | 1.85 | 0.69 |
-| recursive generators | 0.25 | 0.22 | 0.17 | 0.28 | 0.16 |
+| Program | icont (s) | walk | fastwalk | seq | goconx (ucode) | Go |
+|---------|----------:|-----:|---------:|----:|---------------:|---:|
+| calls (fib(30)) | 0.18 | 7.78 | 2.50 | 1.17 | 2.50 | 0.06 |
+| `every 1 to n`, 20 million | 0.97 | 3.00 | 1.28 | 0.88 | 1.51 | 0.19 |
+| a procedure that suspends | 0.25 | 3.12 | 1.36 | 0.76 | 1.60 | 0.12 |
+| scanning | 0.69 | 7.94 | 2.97 | 1.58 | 2.68 | 0.23 |
+| recursive generators | 0.16 | 1.56 | 1.38 | 1.06 | 1.75 | 0.25 |
 
-On real programs the fast one is 1.8 to 2.7 times as fast as the
-reference, and takes 0.8 to 1.7 times goconx's time.  seq, with the
-same calling convention, takes half to two thirds of fastwalk's time: its instructions
+Against icont, on the real programs: the reference takes 4 to 9 times
+as long (but for ipxref, on which icont is slow), fastwalk 2 to 3.6
+times, goconx 1.3 to 2.5 times, and seq 1 to 1.8 times.  fastwalk
+takes 0.8 to 1.7 times goconx's time.  seq, with the same calling
+convention, takes half to two thirds of fastwalk's: its instructions
 are flat, where the tree's nesting costs a Go call, and often a
 closure, at each level.
