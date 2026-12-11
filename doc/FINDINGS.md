@@ -397,8 +397,8 @@ and the small programs:
 | scanning | 5.48 | 2.05 | 1.09 | 1.85 | 0.69 |
 | recursive generators | 0.25 | 0.22 | 0.17 | 0.28 | 0.16 |
 
-The fast one is two to two and a half times as fast as the reference,
-and on real programs 0.8 to 1.7 times goconx's time.  seq, with the
-same calling convention, remains about twice as fast: its instructions
+On real programs the fast one is 1.8 to 2.7 times as fast as the
+reference, and takes 0.8 to 1.7 times goconx's time.  seq, with the
+same calling convention, takes half to two thirds of fastwalk's time: its instructions
 are flat, where the tree's nesting costs a Go call, and often a
 closure, at each level.
