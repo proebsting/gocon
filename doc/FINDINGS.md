@@ -519,6 +519,19 @@ copies of its input; the benchmark's ten short runs show 1.00 to 1.21).
 The closures cost what the frame's re-entry did; what is left is in
 calls and in `rt`.
 
+The code that uses a generator's results is its consumer, the yield
+function, and the IR makes that so: in all of it, every result of a
+site goes to the same temporary and on to the same code, whether it
+comes after the invocation or after a ResumeSite, and every ResumeSite
+of a site fails to the same place.  So each result arrives at the
+closure's beginning, and a procedure takes its caller's consumer as a
+parameter, `code_X(f, yield)`, and `suspend` is a call of `yield`
+(what a suspension does besides, for `&trace`, `&level` and the place
+of an error, is in a function made once for each frame, around the
+consumer).  A call of a procedure of the program that a global never
+changed names goes to it directly.  fib(30) went from 0.08 to 0.06
+seconds, queens from 0.63 to 0.60, the rest by a hundredth or so.
+
 ### Where they stand (December 2026)
 
 `bench/seq`, each time a multiple of icont's (given in CPU seconds, the
@@ -527,26 +540,26 @@ the IR is made beforehand.
 
 | Program | icont (s) | irgo | fastirgo | seq | goconx (ucode) | Go (gocon) |
 |---------|----------:|-----:|---------:|----:|---------------:|-----------:|
-| concord | 0.30 | 3.10 | 1.37 | 1.90 | 2.53 | 0.37 |
-| deal | 1.07 | 2.07 | 1.25 | 1.53 | 1.79 | 1.01 |
-| ipxref | 4.65 | 0.35 | 0.16 | 0.23 | 0.47 | 0.07 |
-| queens | 0.89 | 1.21 | 0.71 | 1.36 | 1.52 | 0.45 |
-| rsg | 0.91 | 1.53 | 0.89 | 1.30 | 2.15 | 0.54 |
-| tgrlink (10 runs) | 1.28 | 1.33 | 0.69 | 1.00 | 1.32 | 0.38 |
-| geddump (10 runs) | 1.05 | 2.37 | 1.15 | 1.25 | 1.69 | 0.50 |
+| concord | 0.30 | 3.10 | 1.33 | 1.90 | 2.53 | 0.37 |
+| deal | 1.07 | 2.07 | 1.24 | 1.53 | 1.79 | 1.01 |
+| ipxref | 4.65 | 0.35 | 0.15 | 0.23 | 0.47 | 0.07 |
+| queens | 0.89 | 1.21 | 0.67 | 1.36 | 1.52 | 0.45 |
+| rsg | 0.91 | 1.53 | 0.88 | 1.30 | 2.15 | 0.54 |
+| tgrlink (10 runs) | 1.28 | 1.33 | 0.70 | 1.00 | 1.32 | 0.38 |
+| geddump (10 runs) | 1.05 | 2.37 | 1.12 | 1.25 | 1.69 | 0.50 |
 
 and the small programs:
 
 | Program | icont (s) | irgo | fastirgo | seq |
 |---------|----------:|-----:|---------:|----:|
-| calls (fib(30)) | 0.18 | 3.50 | 0.44 | 1.17 |
+| calls (fib(30)) | 0.18 | 3.50 | 0.33 | 1.17 |
 | `every 1 to n`, 20 million | 0.97 | 0.59 | 0.16 | 0.88 |
 | a procedure that suspends | 0.25 | 0.48 | 0.20 | 0.76 |
 | scanning | 0.69 | 3.35 | 1.23 | 1.58 |
 | recursive generators | 0.16 | 1.00 | 0.50 | 1.06 |
 
 fastirgo is the fastest of gocon's ways of running a program but for
-gocon's own translation to Go: 0.7 to 1.4 times icont on the real
+gocon's own translation to Go: 0.7 to 1.3 times icont on the real
 programs (ipxref aside, where icont is slow), where seq is 1.0 to 1.9
 and goconx 1.3 to 2.5.  gocon's translation, which compiles Icon's
 expressions to Go's control flow and not to an IR's jumps, remains 1.2

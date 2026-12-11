@@ -353,6 +353,9 @@ func (c *compiler) procedure(d jDecl) (err error) {
 	if err := p.functions(); err != nil {
 		return fmt.Errorf("procedure %s: %v", d.Name, err)
 	}
+	if err := p.arrivals(); err != nil {
+		return fmt.Errorf("procedure %s: %v", d.Name, err)
+	}
 
 	// The code of each instruction, in the function it is in
 	var table bytes.Buffer
@@ -409,8 +412,10 @@ func (c *compiler) procedure(d jDecl) (err error) {
 		fmt.Fprintf(w, "Statics: make([]rt.V, %d), Snames: %#v,\n", len(d.StaticList), d.StaticList)
 	}
 	fmt.Fprintf(w, "Temps: %d, Suspends: %v,\n", p.ntmps, len(d.Suspends) > 0 && string(d.Suspends) != "null")
-	fmt.Fprintf(w, "Code: code_%s, Insns: insns_%s,\n}\n\n", name, name)
-	fmt.Fprintf(w, "func code_%s(f *run.Frame) (rt.V, bool) {\n%s}\n\n", name, p.assemble(0))
+	fmt.Fprintf(w, "Insns: insns_%s,\n}\n\n", name)
+	// (Its Code is set apart, since the code may call the procedure.)
+	fmt.Fprintf(w, "func init() { proc_%s.Code = code_%s }\n\n", name, name)
+	fmt.Fprintf(w, "func code_%s(f *run.Frame, yield func(rt.V) bool) (rt.V, bool) {\n%s}\n\n", name, p.assemble(0))
 	fmt.Fprintf(w, "var insns_%s = []run.Insn{\n%s}\n\n", name, table.String())
 	return nil
 }
@@ -481,6 +486,14 @@ func (p *procedure) assign(x int, v string) string {
 // jump returns the Go that goes to the instruction pc, which is in the
 // function being compiled.
 func (p *procedure) jump(pc int) string {
+	// (straight to where a run of gotos ends)
+	for n := 0; pc < len(p.insns) && p.insns[pc].Type == "Goto" && n < len(p.insns); n++ {
+		to := p.label(p.insns[pc].TargetLabel)
+		if p.fn[to] != p.fn[pc] {
+			break
+		}
+		pc = to
+	}
 	if p.fn[pc] != p.cur {
 		panic(fmt.Sprintf("a jump from function %d to %d, at instruction %d", p.cur, p.fn[pc], pc))
 	}
@@ -531,37 +544,17 @@ func (p *procedure) after() string {
 func (p *procedure) invokeEach(c *compiler, k int, call string) string {
 	in := &p.insns[k]
 	g := p.siteFn(in.Site.ID)
-	s := fmt.Sprintf("at_%s = %d\n", in.Site.ID, k)
-	inv := fmt.Sprintf("%sfunc(result rt.V) bool {\n\x00F%d\x00})\n", call, g)
+	s := fmt.Sprintf("%sfunc(result rt.V) bool {\n\x00F%d\x00})\n", call, g)
 	if c.errConv {
-		inv = "run.TryDo(func() {\n" + inv + "})\n"
+		s = "run.TryDo(func() {\n" + s + "})\n"
 	}
-	s += inv
 	// When it has no more results, the code goes on at the failure label
-	// of the invocation, or of the ResumeSite that resumed it last.
-	fails := map[int]int{k: p.failure(k)}
-	for _, r := range p.resumesOf(in.Site.ID) {
-		fails[r] = p.failure(r)
+	// of its ResumeSites, which is the same for all (see arrivals).
+	fail := p.failure(k)
+	if rs := p.resumesOf(in.Site.ID); len(rs) > 0 {
+		fail = p.failure(rs[0])
 	}
-	var targets []int
-	for _, t := range fails {
-		targets = append(targets, t)
-	}
-	slices.Sort(targets)
-	if targets = slices.Compact(targets); len(targets) == 1 {
-		s += "if out == run.None { // no more results\n" + p.jump(targets[0]) + "}\n"
-	} else {
-		s += fmt.Sprintf("if out == run.None { // no more results\nswitch at_%s {\n", in.Site.ID)
-		var from []int
-		for r := range fails {
-			from = append(from, r)
-		}
-		slices.Sort(from)
-		for _, r := range from {
-			s += fmt.Sprintf("case %d:\n%s", r, p.jump(fails[r]))
-		}
-		s += "}\n}\n"
-	}
+	s += "if out == run.None { // no more results\n" + p.jump(fail) + "}\n"
 	return s + p.after()
 }
 
@@ -752,6 +745,14 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 			}
 		}
 		fn := p.value(p.tmp(&jTmp{in.Fn.Name}))
+		if name := p.callee(k); name != "" && c.fixed(name) && c.declared[name] == "procedure" &&
+			len(in.ArgList) <= 8 {
+			// a procedure of the program, which the variable always has
+			if p.isResumed(in) {
+				return at + args + p.invokeEach(c, k, fmt.Sprintf("proc_%s.Each(f, %d, %d, ", name, k, len(in.ArgList))), nil
+			}
+			return at + args + c.first(p, k, fmt.Sprintf("proc_%s.Call1(f, %d, %d)", name, k, len(in.ArgList))), nil
+		}
 		if p.isResumed(in) {
 			return at + args + p.invokeEach(c, k, fmt.Sprintf("f.CallEach(%d, %s, %d, ", k, fn, len(in.ArgList))), nil
 		}
@@ -793,7 +794,11 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 			}
 			return at + fmt.Sprintf("f.Return(%d, %s)\n", k, t(in.Expr)) + p.exit(), nil
 		}
-		return at + fmt.Sprintf("if !f.Suspend(%d, %s) {\n%s}\n", k, t(in.Expr), p.exit()) +
+		yield := "yield" // (the consumer of the call's results, which its caller gave)
+		if p.funcs[p.funcs[p.cur].world].kind == 'C' {
+			yield = "f.Yield" // (a co-expression's own)
+		}
+		return at + fmt.Sprintf("if !%s(%s) {\n%s}\n", yield, t(in.Expr), p.exit()) +
 			p.jump(p.label(in.ResumeLabel)), nil
 	case "Fail":
 		if p.funcs[p.cur].kind == 'P' {
@@ -1011,7 +1016,7 @@ func (c *compiler) resumeSite(p *procedure, k int) string {
 		})
 		return fmt.Sprintf("f.At = %d\n", inv) + c.first(p, k, fmt.Sprintf("step_%s()", in.Site.ID))
 	}
-	return fmt.Sprintf("at_%s = %d\nreturn f.Resume(%d, %d)\n", in.Site.ID, k, k, p.funcs[p.cur].at)
+	return fmt.Sprintf("return f.Resume(%d, %d) // the next result, please\n", k, p.funcs[p.cur].at)
 }
 
 // maybe returns the Go that puts the result of expr, which may have
@@ -1167,35 +1172,60 @@ func (p *procedure) variable(c *compiler, name string, value bool) (string, stri
 // ---- putting the functions together
 
 // head returns the Go with which the function f begins: where it goes
-// first, and for a site's closure, where its result goes.
+// first.  A site's closure is given each result as its parameter, and
+// goes on where the invocation does (see arrivals).
 func (p *procedure) head(f *function) string {
 	p.cur = slices.Index(p.funcs, f)
-	if f.kind != 'S' {
-		return p.jump(f.entries[0])
-	}
-	s := fmt.Sprintf("switch at_%s { // where this result goes, and the code goes on\n", f.id)
-	for i, e := range f.entries {
-		from := e - 1 // the invocation or the ResumeSite
-		if i == 0 {
-			from = f.at
+	s := ""
+	if f.kind == 'S' {
+		if lhs := p.tmp(p.insns[f.at].Lhs); lhs >= 0 {
+			s = fmt.Sprintf("%s = result\n", p.t(lhs))
 		}
-		s += fmt.Sprintf("case %d:\n", from)
-		if lhs := p.tmp(p.insns[from].Lhs); lhs >= 0 {
-			s += fmt.Sprintf("%s = result\n", p.t(lhs))
-		}
-		s += p.jump(e)
 	}
-	return s + "}\npanic(\"fastirgo: no such resumption\")\n"
+	return s + p.jump(f.entries[0])
+}
+
+// arrivals checks what the closures assume of the IR: every result of a
+// site that is resumed goes to the same temporary and goes on at the
+// same instruction, whether it comes from the invocation or from one of
+// its ResumeSites; and every ResumeSite of a site fails to the same
+// place when there are no more.  So the code that uses the results, the
+// generator's consumer, is one function.
+func (p *procedure) arrivals() error {
+	for _, f := range p.funcs {
+		if f.kind != 'S' {
+			continue
+		}
+		at := &p.insns[f.at]
+		rs := p.resumesOf(f.id)
+		for _, r := range rs {
+			in := &p.insns[r]
+			same := p.goesOn(r+1) == p.goesOn(f.at+1) && p.failure(r) == p.failure(rs[0]) &&
+				(in.Lhs == nil) == (at.Lhs == nil) && (in.Lhs == nil || in.Lhs.Name == at.Lhs.Name)
+			if !same {
+				return fmt.Errorf("the results of %s do not all go to the same code, at instruction %d", f.id, r)
+			}
+		}
+	}
+	return nil
+}
+
+// goesOn returns the instruction that k comes to, past any gotos.
+func (p *procedure) goesOn(k int) int {
+	for n := 0; k < len(p.insns) && p.insns[k].Type == "Goto" && n < len(p.insns); n++ {
+		k = p.label(p.insns[k].TargetLabel)
+	}
+	return k
 }
 
 // ident finds the Go variables in Go: temporaries, locals, and what
 // every function of a world shares.
-var ident = regexp.MustCompile(`\b(t[0-9]+|l_[A-Za-z0-9_]+|(at|pos|step|x|old)_site[0-9]+|flag[0-9]+|join[0-9]+|out)\b`)
+var ident = regexp.MustCompile(`\b(t[0-9]+|l_[A-Za-z0-9_]+|(pos|step|x|old)_site[0-9]+|flag[0-9]+|join[0-9]+|out)\b`)
 
 // goType returns the Go type of the Go variable id.
 func goType(id string) string {
 	switch {
-	case strings.HasPrefix(id, "at_"), strings.HasPrefix(id, "pos_"):
+	case strings.HasPrefix(id, "pos_"):
 		return "int"
 	case strings.HasPrefix(id, "step_"):
 		return "func() (rt.V, bool)"

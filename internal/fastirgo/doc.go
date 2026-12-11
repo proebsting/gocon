@@ -8,12 +8,20 @@
 // takes a function to call with each result (a yield), and what uses a
 // result is the body of that function, a closure.
 //
-//   - A procedure is a Go function, code_X(f) (rt.V, bool).  Its
-//     instructions are labeled, and a jump is a goto.
-//   - An invocation that may be resumed is given a closure that holds
-//     the code from it on: to its ResumeSite, which returns true to ask
-//     for the next result, or to a Cut, which returns false to stop the
-//     generator, and then goes on where the Cut goes.  Which code a
+//   - A procedure is a Go function, code_X(f, yield) (rt.V, bool),
+//     where yield is the consumer of its results, which its caller
+//     gave, and suspend is a call of yield.  Its instructions are
+//     labeled, and a jump is a goto.
+//   - An invocation that may be resumed is given a closure, the consumer
+//     of its results, that holds the code from it on: to its
+//     ResumeSite, which returns true to ask for the next result, or to
+//     a Cut, which returns false to stop the generator, and then goes
+//     on where the Cut goes.  Every result arrives at the closure's
+//     beginning, since in the IR every result of a site goes to the
+//     same temporary and the same code.
+//   - A call of a procedure of the program, named by a global that is
+//     never changed, calls it directly (proc_X.Each), not through what
+//     the variable holds.  Which code a
 //     closure holds is found from the IR's Cuts and joins
 //     (functions.go): a Cut ends a site, and since what waits to be
 //     resumed nests, each instruction is in exactly one function.
