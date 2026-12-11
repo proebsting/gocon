@@ -266,6 +266,8 @@ type procedure struct {
 	// The temporary whose value each join is given (see deliveries)
 	delivered map[string]int
 	preds     [][]int // the instructions that may come before each
+	reached   []bool  // the instructions that may be carried out (see reach)
+	ends      []bool  // whether the code of each does not fall through
 }
 
 // tmp returns the number of the temporary t, which is the IR's: t3 is
@@ -359,6 +361,12 @@ func (c *compiler) procedure(d jDecl) (err error) {
 		return fmt.Errorf("procedure %s: %v", d.Name, err)
 	}
 	p.deliveries()
+	p.reach()
+
+	p.ends = make([]bool, len(p.insns))
+	for k := range p.ends {
+		p.ends[k] = true
+	}
 
 	// The code of each instruction, in the function it is in
 	var table bytes.Buffer
@@ -371,6 +379,15 @@ func (c *compiler) procedure(d jDecl) (err error) {
 			continue // (nothing goes to it)
 		}
 		p.cur = p.fn[k]
+		if !p.reached[k] {
+			// (No code goes to it.  The code before it must not fall
+			// through to it.)
+			if k > p.chunk[k] && p.reached[k-1] && p.fn[k-1] == p.cur && !p.ends[k-1] {
+				return fmt.Errorf("procedure %s: instruction %d is reached by falling through", d.Name, k)
+			}
+			p.learn(k)
+			continue
+		}
 		body, err := c.instruction(p, k)
 		if err != nil {
 			return fmt.Errorf("procedure %s: %v", d.Name, err)
@@ -386,6 +403,7 @@ func (c *compiler) procedure(d jDecl) (err error) {
 		code.WriteString(body)
 		if last := lastLine(body); !strings.HasPrefix(last, "goto ") &&
 			!strings.HasPrefix(last, "return") && !strings.HasPrefix(last, "panic") {
+			p.ends[k] = false
 			switch {
 			case k+1 >= len(p.insns) || p.fn[k+1] != p.cur:
 				code.WriteString("panic(\"fastirgo: the code ends\")\n")
@@ -489,19 +507,59 @@ func (p *procedure) assign(x int, v string) string {
 // jump returns the Go that goes to the instruction pc, which is in the
 // function being compiled.
 func (p *procedure) jump(pc int) string {
-	// (straight to where a run of gotos ends)
-	for n := 0; pc < len(p.insns) && p.insns[pc].Type == "Goto" && n < len(p.insns); n++ {
-		to := p.label(p.insns[pc].TargetLabel)
-		if p.fn[to] != p.fn[pc] {
-			break
-		}
-		pc = to
-	}
+	pc = p.past(pc)
 	if p.fn[pc] != p.cur {
 		panic(fmt.Sprintf("a jump from function %d to %d, at instruction %d", p.cur, p.fn[pc], pc))
 	}
 	p.funcs[p.cur].targets[pc] = true
 	return fmt.Sprintf("goto L%d\n", pc)
+}
+
+// past returns where the code at pc goes on, past any instructions
+// that only go on elsewhere: gotos, and the ResumeSites of sites that
+// have one result at most, which fail.  A jump to pc goes there.
+func (p *procedure) past(pc int) int {
+	for n := 0; pc >= 0 && pc < len(p.insns) && n < len(p.insns); n++ {
+		in := &p.insns[pc]
+		to := -1
+		switch {
+		case in.Type == "Goto":
+			to = p.label(in.TargetLabel)
+		case in.Type == "ResumeSite" && p.mode[in.Site.ID] == '1':
+			to = p.failure(pc)
+		}
+		if to < 0 || p.fn[to] != p.fn[pc] {
+			break
+		}
+		pc = to
+	}
+	return pc
+}
+
+// reach finds the instructions that the code of each function may carry
+// out: from where it begins, as jumps go (see past) or as the code falls
+// through to the next instruction of a chunk.
+func (p *procedure) reach() {
+	p.reached = make([]bool, len(p.insns))
+	var work []int
+	for _, f := range p.funcs {
+		work = append(work, p.past(f.entries[0]))
+	}
+	for len(work) > 0 {
+		k := work[len(work)-1]
+		work = work[:len(work)-1]
+		if k < 0 || k >= len(p.insns) || p.reached[k] {
+			continue
+		}
+		p.reached[k] = true
+		for _, e := range p.flow(p.fn[k], k, -1) {
+			if e.to == k+1 && p.chunk[k+1] != k+1 {
+				work = append(work, e.to) // (it falls through)
+			} else {
+				work = append(work, p.past(e.to))
+			}
+		}
+	}
 }
 
 // leave returns the Go that ends this function, when what it called has
@@ -1304,8 +1362,8 @@ func (p *procedure) uses() []map[string]bool {
 	}
 	for k := range p.insns {
 		in := &p.insns[k]
-		if p.fn[k] < 0 {
-			continue // (it is never reached)
+		if p.fn[k] < 0 || !p.reached[k] {
+			continue // (it is never carried out)
 		}
 		u := used[p.fn[k]]
 		for _, t := range p.reads(in) {
