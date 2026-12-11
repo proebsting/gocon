@@ -16,7 +16,9 @@ import (
 //
 //	value   an expression that always has a result
 //	maybe   an expression that has a result and whether there is one
-//	test    a comparison, whose result is result, of a and b
+//	test    a test, expr, whose result is result: a comparison of a and b
+//	        (ab gives them), or a test of a variable, whose result is it
+//	do      a statement, expr, after which the result is result
 //	gen     an expression that is a sequence of results (iter.Seq)
 //	assign  x := v
 //	match   =s, whose operand is expr
@@ -24,7 +26,7 @@ import (
 type operator struct {
 	kind   string
 	expr   string
-	ab     string // of a test: the operands, which the test and the result name a and b
+	ab     string // of a comparison: the operands, which the test and the result name a and b
 	result string //
 
 	spills bool // it puts its operands in the frame itself, if it fails with an error
@@ -58,9 +60,9 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 	case ".1":
 		return value("run.Deref", r(0)), nil
 	case "/1":
-		return maybe("run.Null", r(0)), nil
+		return operator{kind: "test", expr: call("run.IsNull", r(0)), result: r(0)}, nil
 	case `\1`:
-		return maybe("run.NonNull", r(0)), nil
+		return operator{kind: "test", expr: "!" + call("run.IsNull", r(0)), result: r(0)}, nil
 	case "?1":
 		if rval {
 			return maybe("rt.Rand", d(0)), nil
@@ -69,7 +71,7 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 	case "@1":
 		return maybe("f.Activate", d(0)), nil
 	case "#1": // the limit of a limitation
-		return maybe("run.Limit", d(0)), nil
+		return operator{kind: "do", expr: call("run.CheckLimit", d(0)), result: d(0)}, nil
 	case "!1":
 		if rval {
 			return gen("rt.Bang", d(0)), nil
@@ -83,7 +85,7 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 	case ":=2":
 		return operator{kind: "assign"}, nil
 	case ":=:2":
-		return maybe("run.Swap", r(0), r(1)), nil
+		return operator{kind: "test", expr: call("rt.Swap", r(0), r(1)), result: r(0)}, nil
 	case "<-2":
 		return gen("run.RevAssign", r(0), d(1)), nil
 	case "<->2":
@@ -94,7 +96,7 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 		}
 		return maybe("rt.IndexOf", r(0), d(1)), nil
 	case ":?2": // the beginning of a scan
-		return maybe("run.Scan", d(1)), nil
+		return operator{kind: "do", expr: call("rt.SetSubject", d(1)), result: "rt.SubjectVar"}, nil
 	case "@2": // v @ c, which is (c, v) in the IR
 		return maybe("f.Coact", strconv.Itoa(k), r(0), r(1)), nil
 	case "!2":

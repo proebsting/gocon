@@ -447,14 +447,16 @@ func (f *Frame) nameOf(v rt.V) (string, bool) {
 
 // ---- results
 
-// Return is the Succeed instruction k that returns v.
-func (f *Frame) Return(k int, v rt.V) (rt.V, bool) {
+// Return is the Succeed instruction k that returns v: it returns the
+// result, which is v's value if v is a local variable, and keeps it for
+// Result.
+func (f *Frame) Return(k int, v rt.V) rt.V {
 	v = rt.Returned(v)
 	if tracing() {
 		trace(rt.Level-1, &f.P.Insns[k], f.P.Name+" returned "+rt.TraceImage(v))
 	}
 	f.val, f.has = v, true
-	return v, true
+	return v
 }
 
 // at returns the instruction under way in the frame f, if there is one.

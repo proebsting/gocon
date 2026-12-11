@@ -470,7 +470,7 @@ func (p *procedure) learn(k int) {
 		what = p.known[p.tmp(in.Rhs)]
 	case "OpFunction":
 		switch o := p.ops[k]; {
-		case o.kind == "test", o.kind == "value" && in.Fn.Name != "&":
+		case o.kind == "test" && o.ab != "", o.kind == "value" && in.Fn.Name != "&": // (a comparison's result is a value)
 			what = "value"
 		case o.kind == "assign": // x := v is x
 			what = p.known[p.tmp(&in.ArgList[0])]
@@ -855,7 +855,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 	case "Succeed":
 		if in.ResumeLabel == nil {
 			if p.funcs[p.cur].kind == 'P' {
-				return at + fmt.Sprintf("return f.Return(%d, %s)\n", k, t(in.Expr)), nil
+				return at + fmt.Sprintf("return f.Return(%d, %s), true\n", k, t(in.Expr)), nil
 			}
 			return at + fmt.Sprintf("f.Return(%d, %s)\n", k, t(in.Expr)) + p.exit(), nil
 		}
@@ -937,7 +937,7 @@ func (c *compiler) modes(p *procedure) {
 			}
 		}
 		switch o.kind {
-		case "value", "maybe", "test", "assign", "fail":
+		case "value", "maybe", "test", "do", "assign", "fail":
 			mode = '1'
 		case "match":
 			mode = 'U'
@@ -1140,10 +1140,27 @@ func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
 		if c.errConv {
 			test = "run.TryIs(func() bool { return " + test + " })"
 		}
-		if lhs < 0 {
-			code = fmt.Sprintf("if a, b := %s; !%s {\n%s}\n", o.ab, test, failing())
+		ab := ""
+		if o.ab != "" {
+			ab = "a, b := " + o.ab + "; "
+		}
+		if lhs < 0 || p.t(lhs) == o.result { // (nothing to set)
+			not := "!(" + test + ")"
+			if strings.HasPrefix(test, "!") {
+				not = test[1:] // (a test written as !f(...))
+			}
+			code = fmt.Sprintf("if %s%s {\n%s}\n", ab, not, failing())
 		} else {
-			code = fmt.Sprintf("if a, b := %s; %s {\n%s = %s\n} else {\n%s}\n", o.ab, test, p.t(lhs), o.result, failing())
+			code = fmt.Sprintf("if %s%s {\n%s = %s\n} else {\n%s}\n", ab, test, p.t(lhs), o.result, failing())
+		}
+	case "do":
+		if c.errConv {
+			code = fmt.Sprintf("if !run.TryIs(func() bool { %s; return true }) {\n%s}\n", o.expr, failing())
+		} else {
+			code = o.expr + "\n"
+		}
+		if lhs >= 0 && p.t(lhs) != o.result {
+			code += fmt.Sprintf("%s = %s\n", p.t(lhs), o.result)
 		}
 	case "assign":
 		x, y := p.tmp(&in.ArgList[0]), p.tmp(&in.ArgList[1])

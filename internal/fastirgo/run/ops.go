@@ -138,27 +138,15 @@ func TryDo(f func()) {
 	f()
 }
 
-// Null is /x: x, if its value is null.
-func Null(x rt.V) (rt.V, bool) { return x, Deref(x).IsNull() }
+// IsNull reports whether the value of x is null, for /x and \x.
+func IsNull(x rt.V) bool { return Deref(x).IsNull() }
 
-// NonNull is \x: x, if its value is not null.
-func NonNull(x rt.V) (rt.V, bool) { return x, !Deref(x).IsNull() }
-
-// Swap is x :=: y.
-func Swap(x, y rt.V) (rt.V, bool) { return x, rt.Swap(x, y) }
-
-// Limit is the limit of a limitation, e \ v, which must not be negative.
-func Limit(v rt.V) (rt.V, bool) {
+// CheckLimit is an error if v, the limit of a limitation e \ v, is
+// negative.
+func CheckLimit(v rt.V) {
 	if rt.IntOf(v) < 0 {
 		rt.Runerr(rt.Int(205), v)
 	}
-	return v, true
-}
-
-// Scan is the beginning of a scan, s ? ...: &subject := s.
-func Scan(s rt.V) (rt.V, bool) {
-	rt.SetSubject(s)
-	return rt.SubjectVar, true
 }
 
 // ScanSwap exchanges &subject and &pos with the temporaries that have
