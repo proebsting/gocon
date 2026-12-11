@@ -493,12 +493,12 @@ func (f *Frame) suspend(v rt.V) bool {
 	return more
 }
 
-// Fail is the Fail instruction k.
-func (f *Frame) Fail(k int) (rt.V, bool) {
+// TraceFail is only for &trace: it notes that the call fails, at the
+// Fail instruction k.
+func (f *Frame) TraceFail(k int) {
 	if tracing() {
 		trace(rt.Level-1, &f.P.Insns[k], f.P.Name+" failed")
 	}
-	return rt.Null, false
 }
 
 // Result is what the call has given, when its code is over.
@@ -546,8 +546,10 @@ func (f *Frame) CoRet(k int, v rt.V) bool {
 	return more
 }
 
-// CoFail is the CoFail instruction k.
-func (f *Frame) CoFail(k int) {
+// TraceCoFail is only for &trace: it notes that the co-expression
+// fails, at the CoFail instruction k, and where, for a later trace of
+// its activation.
+func (f *Frame) TraceCoFail(k int) {
 	if tracing() {
 		trace(rt.Level, &f.P.Insns[k], f.P.Name+"; "+coName(rt.Current())+" failed to "+coName(rt.Source()))
 		failedAt[serial(rt.Current())] = failure{&f.P.Insns[k], f.P.Name}

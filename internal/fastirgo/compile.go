@@ -284,7 +284,7 @@ func (p *procedure) tmp(t *jTmp) int {
 
 // t returns the Go of the temporary n, a Go variable.
 func (p *procedure) t(n int) string {
-	return fmt.Sprintf("t%d", n)
+	return fmt.Sprintf("tmp%d", n) // (as the IR names it)
 }
 
 func numbered(m map[string]int, id string) int {
@@ -572,7 +572,7 @@ func (p *procedure) siteFn(site string) int {
 func (p *procedure) spill(k int) string {
 	s := ""
 	for _, n := range p.operands(k) {
-		s += fmt.Sprintf("f.T[%d] = t%d\n", n, n)
+		s += fmt.Sprintf("f.T[%d] = %s\n", n, p.t(n))
 	}
 	return s
 }
@@ -809,9 +809,9 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 			p.jump(p.label(in.ResumeLabel)), nil
 	case "Fail":
 		if p.funcs[p.cur].kind == 'P' {
-			return fmt.Sprintf("return f.Fail(%d)\n", k), nil
+			return fmt.Sprintf("f.TraceFail(%d)\nreturn rt.Null, false\n", k), nil
 		}
-		return fmt.Sprintf("f.Fail(%d)\n", k) + p.exit(), nil
+		return fmt.Sprintf("f.TraceFail(%d)\n", k) + p.exit(), nil
 	case "Create":
 		co := slices.IndexFunc(p.funcs, func(f *function) bool { return f.kind == 'C' && f.at == k })
 		return set(fmt.Sprintf("f.Create(%d, \x00V%d\x00, func(f *run.Frame, vars []rt.V) {\n\x00F%d\x00})", k, co, co)), nil
@@ -819,7 +819,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		return at + fmt.Sprintf("if !f.CoRet(%d, %s) {\n%s}\n", k, t(in.Value), p.exit()) +
 			p.jump(p.label(in.ResumeLabel)), nil
 	case "CoFail":
-		return fmt.Sprintf("f.CoFail(%d)\n", k) + p.exit(), nil
+		return fmt.Sprintf("f.TraceCoFail(%d)\n", k) + p.exit(), nil
 	case "ScanSwap":
 		return fmt.Sprintf("run.ScanSwap(&%s, &%s)\n", t(in.Subject), t(in.Pos)), nil
 	case "Unreachable":
@@ -1286,7 +1286,7 @@ func (p *procedure) goesOn(k int) int {
 
 // ident finds the Go variables in Go: temporaries, locals, and what
 // every function of a world shares.
-var ident = regexp.MustCompile(`\b(t[0-9]+|l_[A-Za-z0-9_]+|(pos|step|x|old)_site[0-9]+|flag[0-9]+|join[0-9]+|out)\b`)
+var ident = regexp.MustCompile(`\b(tmp[0-9]+|l_[A-Za-z0-9_]+|(pos|step|x|old)_site[0-9]+|flag[0-9]+|join[0-9]+|out)\b`)
 
 // goType returns the Go type of the Go variable id.
 func (p *procedure) goType(id string) string {
@@ -1339,7 +1339,7 @@ func (p *procedure) place() {
 		slices.Sort(ids)
 		for _, id := range ids {
 			fs := by[id]
-			temp := id[0] == 't'
+			temp := strings.HasPrefix(id, "tmp")
 			variable := temp || strings.HasPrefix(id, "l_")
 			// (What a site that is resumed in place keeps is wanted only
 			// while it waits, in the function that invokes it.)
@@ -1403,7 +1403,7 @@ func (p *procedure) setFirstAfter(i int, id string) bool {
 }
 
 func (p *procedure) setsFirst(i int, id string, after bool) bool {
-	t, _ := strconv.Atoi(id[1:])
+	t, _ := strconv.Atoi(strings.TrimPrefix(id, "tmp"))
 	f := p.funcs[i]
 	// set[k]: t is surely set when k begins.  It begins true, but at the
 	// entries, and is made false where some way to k does not set it.
