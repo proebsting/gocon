@@ -62,8 +62,7 @@ func operator(in *insn, name string, arity int, rval bool) error {
 				in.gen = func(a []rt.V) iter.Seq[rt.V] { return rt.BangOf(a[0]) }
 			}
 		case "=":
-			in.op = opGen
-			in.gen = func(a []rt.V) iter.Seq[rt.V] { return rt.TabMatchGen(d(a[0])) }
+			in.op = opMatch
 		default:
 			return fmt.Errorf("no operator %s of one operand", name)
 		}

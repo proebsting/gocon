@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/pprof"
 	"slices"
 	"strings"
 
@@ -30,5 +32,16 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	// $SEQMEMPROF names a file for a profile of what is allocated, for
+	// trying, which is written if the program ends by returning from
+	// main.  (rt has $GOCON_CPUPROFILE for one of the time taken.)
+	memprof := os.Getenv("SEQMEMPROF")
+	if memprof != "" {
+		runtime.MemProfileRate = 4096
+	}
 	p.Run(args)
+	if f, err := os.Create(memprof); memprof != "" && err == nil {
+		pprof.Lookup("allocs").WriteTo(f, 0)
+		f.Close()
+	}
 }

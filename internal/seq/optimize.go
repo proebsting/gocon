@@ -68,7 +68,7 @@ func changesNothing(op opcode) bool {
 func valued(in *insn, tmp int) bool {
 	lo, hi := 0, 0 // in.args[lo:hi] are the operands it dereferences
 	switch in.op {
-	case opBinary, opCompare, opMakeList:
+	case opBinary, opCompare, opMakeList, opMatch:
 		hi = len(in.args)
 	case opAssignOp:
 		lo, hi = 1, 2

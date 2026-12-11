@@ -59,6 +59,7 @@ const (
 	opAssignOp // x := v
 	opSimple   // another operator or keyword that has a result at most
 	opGen      // one that may have more
+	opMatch    // =s
 	opCall
 	opResume
 	opEnterInit
@@ -113,6 +114,7 @@ type frame struct {
 	yield func(rt.V) bool // takes each result of the call; nil if only one is wanted
 	val   rt.V            // the last result, if the call returned it
 	has   bool            //
+	got   collector       // for the first result of a sequence
 	args  [8]rt.V         // operands of an operation that has one result
 	rf    rt.Frame        // for display and the like
 }
@@ -128,6 +130,30 @@ type invocation struct {
 	why           sig  // why the code ended, if it did not resume the site
 	stopped       bool //
 	next          func(rt.V) bool
+	args          [8]rt.V // the arguments of a function that generates, which it keeps
+}
+
+// A collector takes the first result of a sequence: take, made once for
+// a frame, is what the sequence is given.
+type collector struct {
+	v    rt.V
+	ok   bool
+	take func(rt.V) bool
+}
+
+func (c *collector) collect(v rt.V) bool {
+	c.v, c.ok = v, true
+	return false
+}
+
+// first returns the first result of seq, if it has one.
+func (f *frame) first(seq iter.Seq[rt.V]) (rt.V, bool) {
+	c := &f.got
+	c.v, c.ok = rt.Null, false
+	seq(c.take)
+	v, ok := c.v, c.ok
+	c.v = rt.Null
+	return v, ok
 }
 
 // step is next: it runs the code that uses the result v, and reports
@@ -148,6 +174,7 @@ func (iv *invocation) step(v rt.V) bool {
 
 func (p *proc) newFrame() *frame {
 	f := &frame{p: p}
+	f.got.take = f.got.collect
 	f.vars = make([]rt.V, p.nvars+p.ntmps)
 	f.vars, f.t = f.vars[:p.nvars:p.nvars], f.vars[p.nvars:]
 	if p.njoins > 0 {
@@ -362,6 +389,13 @@ func (f *frame) exec(pc, level int) (s sig, failed int) {
 			if in.lhs >= 0 {
 				t[in.lhs] = v
 			}
+		case opMatch:
+			var r sig
+			var exit bool
+			pc, r, exit = f.match(in, pc, level, rt.TabMatch, deref(t[in.args[0]]))
+			if exit {
+				return r, -1
+			}
 		case opGen:
 			a := make([]rt.V, len(in.args))
 			for i, x := range in.args {
@@ -486,16 +520,22 @@ func (f *frame) callOf(in *insn, pc, level int) (int, sig, bool) {
 		}
 		return pc, sig{}, false
 	}
-	// the arguments' values
+	// the arguments' values, as many as a function has parameters (so
+	// that the run-time system need not make a slice of them)
+	m := n
+	if _, ours := p.Impl().(*proc); !ours && p.Arity() > n {
+		m = p.Arity()
+	}
 	var a []rt.V
-	if n <= len(f.args) {
-		a = f.args[:n]
+	if m <= len(f.args) {
+		a = f.args[:m]
 	} else {
-		a = make([]rt.V, n)
+		a = make([]rt.V, m)
 	}
 	for k, x := range in.args[1:] {
 		a[k] = deref(t[x])
 	}
+	clear(a[n:])
 	if p == nameFunc && n > 0 { // name(v), which is given the variable
 		if s, ok := f.nameOf(t[in.args[1]]); ok {
 			a[0] = rt.Str(s)
@@ -503,6 +543,13 @@ func (f *frame) callOf(in *insn, pc, level int) (int, sig, bool) {
 		} else {
 			a[0] = t[in.args[1]]
 		}
+	}
+	if p == tabFunc || p == moveFunc {
+		match := rt.Tab
+		if p == moveFunc {
+			match = rt.Move
+		}
+		return f.match(in, pc, level, match, a[0])
 	}
 	q, ours := p.Impl().(*proc)
 	if ours && q.suspends {
@@ -514,7 +561,7 @@ func (f *frame) callOf(in *insn, pc, level int) (int, sig, bool) {
 		if ours {
 			v, ok = q.call(a, nil)
 		} else {
-			v, ok = first(p.Results(a))
+			v, ok = f.first(p.Results(a))
 		}
 		if !ok {
 			return in.fail, sig{}, false
@@ -527,7 +574,43 @@ func (f *frame) callOf(in *insn, pc, level int) (int, sig, bool) {
 		}
 		return pc, sig{}, false
 	}
+	if in.site >= 0 && len(a) <= len(f.invs[in.site].args) {
+		// The function keeps its arguments while the site waits, and
+		// the site has room for them.
+		kept := f.invs[in.site].args[:len(a)]
+		copy(kept, a)
+		return f.invoke(in, pc, level, nil, nil, p.Results(kept))
+	}
 	return f.invoke(in, pc, level, nil, nil, p.Results(slices.Clone(a)))
+}
+
+// tab and move, which match is used for (see match)
+var tabFunc, moveFunc = func() (*rt.Proc, *rt.Proc) {
+	tab, _ := rt.Callee(rt.Func("tab"), 1)
+	move, _ := rt.Callee(rt.Func("move"), 1)
+	return tab, move
+}()
+
+// match is an invocation of a function of scanning that has one result,
+// and that, if it is resumed, puts &pos back and fails: tab(i), move(i)
+// or =s, whose operand is x.
+func (f *frame) match(in *insn, pc, level int, match func(rt.V) (rt.V, bool), x rt.V) (int, sig, bool) {
+	pos := rt.Pos
+	v, ok := match(x)
+	if !ok {
+		return in.fail, sig{}, false
+	}
+	if in.site < 0 {
+		if in.lhs >= 0 {
+			f.t[in.lhs] = v
+		}
+		return pc, sig{}, false
+	}
+	iv := f.begin(in, pc)
+	if iv.next(v) {
+		rt.Pos = pos
+	}
+	return f.finish(in, iv, rt.Null, false, level)
 }
 
 // name and a function that gives its argument back, for name(v)
@@ -563,12 +646,6 @@ func (f *frame) nameOf(v rt.V) (string, bool) {
 	return "", false
 }
 
-// first returns the first result of seq, if it has one.
-func first(seq iter.Seq[rt.V]) (v rt.V, ok bool) {
-	seq(func(x rt.V) bool { v, ok = x, true; return false })
-	return
-}
-
 // invoke is an invocation: of the procedure q with the arguments a, or
 // else of the sequence seq.  It returns where to go on, or, if the call
 // is to end or what is waiting further out is abandoned, true and the
@@ -582,7 +659,7 @@ func (f *frame) invoke(in *insn, pc, level int, q *proc, a []rt.V, seq iter.Seq[
 		if q != nil {
 			v, ok = q.call(a, nil)
 		} else {
-			v, ok = first(seq)
+			v, ok = f.first(seq)
 		}
 		if !ok {
 			return in.fail, sig{}, false
@@ -594,9 +671,7 @@ func (f *frame) invoke(in *insn, pc, level int, q *proc, a []rt.V, seq iter.Seq[
 	}
 	// The code that uses a result, up to the site's ResumeSite or a Cut
 	// that names it, runs inside the invocation's next.
-	iv := &f.invs[in.site]
-	iv.at, iv.lhs, iv.fail, iv.stopped = pc, in.lhs, in.fail, false
-	f.done[in.site] = false
+	iv := f.begin(in, pc)
 	var last rt.V
 	ok := false
 	if q != nil {
@@ -604,6 +679,23 @@ func (f *frame) invoke(in *insn, pc, level int, q *proc, a []rt.V, seq iter.Seq[
 	} else {
 		seq(iv.next)
 	}
+	return f.finish(in, iv, last, ok, level)
+}
+
+// begin begins an invocation at in's site, whose results are to go on
+// at pc.
+func (f *frame) begin(in *insn, pc int) *invocation {
+	iv := &f.invs[in.site]
+	iv.at, iv.lhs, iv.fail, iv.stopped = pc, in.lhs, in.fail, false
+	f.done[in.site] = false
+	return iv
+}
+
+// finish is the end of invoke: what happens when the invocation iv is
+// over, ok if it returned the last result.
+func (f *frame) finish(in *insn, iv *invocation, last rt.V, ok bool, level int) (int, sig, bool) {
+	t := f.t
+	clear(iv.args[:])
 	switch {
 	case !iv.stopped && ok: // the last result, returned
 		if iv.lhs >= 0 {
