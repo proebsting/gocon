@@ -1,0 +1,25 @@
+# &trace: calls, returns, failures, suspensions and resumptions, a
+# varargs procedure, recursion, and &trace counting down
+procedure main()
+   &trace := -1
+   every write(gen(3))
+   write(fact(3))
+   write(fails() | "failed")
+   every write(var(1, 2, 3))
+   &trace := 4
+   write(fact(5))
+   write("done")
+end
+procedure gen(n)
+   suspend 1 to n
+end
+procedure fact(n)
+   if n <= 1 then return 1
+   return n * fact(n - 1)
+end
+procedure fails()
+   fail
+end
+procedure var(a, b[])
+   suspend a | !b
+end

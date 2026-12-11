@@ -227,3 +227,106 @@ stack, so no collection came.  The run-time system asks for one when
 the goroutines of co-expressions have doubled.  A program that makes
 900,000 co-expressions and takes two results of each then used 71 MB,
 where it had used 3 GB.
+
+## A second interpreter: Jcon's intermediate code as sequences
+
+### The design, and why it fits (December 2026)
+
+Jcon's translator can write its intermediate code (IR) as JSON
+(`jcont -fd -i`).  Its author, in Jcon's `proto/seq/DESIGN.md`, proposed
+running it with every generator in the shape of Go's `iter.Seq`: it is
+given a function, yield, that it calls with each result, and it stops
+when yield returns false.  The code that uses a result of an invocation
+that may be resumed runs inside yield, so the interpreter calls itself
+there; resuming is yield returning true, and abandoning is yield
+returning false.  The IR says where each happens (`ResumeSite` and
+`Cut`), and a check of 6,889 procedures found that what waits to be
+resumed is always a stack, as this needs.
+
+gocon's run-time system was already of that shape: a function that
+generates is an `iter.Seq`, and the translated Go ranges over it.  So
+`internal/seq` needed no change to `rt`.  The interpreter of ucode
+cannot nest so, and makes a coroutine of each sequence it resumes
+(`iter.Pull`), or uses a second form of the function; this one calls
+the sequence with its yield, and nothing more.  `rt.Create` takes a
+co-expression in the same shape, so co-expressions came whole.
+
+It passes the same tests of Jcon's suite as goconx, and gives Icon's
+tracebacks and `&trace`, but for one line (below).
+
+### What made it fast (December 2026)
+
+The first version, which followed the design and nothing more, was up
+to 1.8 times as slow as goconx.  The changes, the largest first, with
+what profiles showed (`GOCON_CPUPROFILE`, and seqrun's `SEQMEMPROF`):
+
+- A procedure that has no `suspend` has a result at most, and a call of
+  it needs no nested run of the interpreter, even at a site that the IR
+  marks as resumable: fib(30) went from 0.77 to 0.25 seconds.  The IR
+  cannot know this at the call, since a global can be assigned a
+  different procedure; the interpreter knows it of the procedure called.
+- Frames are used again: the variables of a call that is over are
+  referred to by nothing, since a co-expression has a copy of them.
+  Each frame has a record for each site, with its yield made once,
+  which is enough because a site does not begin again while it waits.
+- The common operators (arithmetic, comparison, `:=`) have instructions
+  of their own, with no closure and no slice of operands, and skip
+  `rt.Deref`, which Go does not inline, for an operand that is a value.
+- What a run of the interpreter ends with is two words, not twelve.
+- A `Var` whose value is all that is wanted fetches the value, where
+  only instructions that change nothing come before its use and a
+  liveness analysis of the temporaries shows that nothing reads it
+  later (`optimize.go`).  Icon dereferences when an operation is
+  carried out, so in `x + f()` the Var must give the variable.  This
+  made the backtracking test 8% faster; Jcon's IR generator could say
+  it more simply (`internal/seq/FRONTEND.md`).
+- For scanning, allocation was the cost: 3.2 GB for one test.  A
+  function's arguments are padded to its arity in the frame, so that
+  `rt` does not make a slice; the first result of a sequence is taken
+  by a collector each frame makes once; the arguments of a generator
+  are kept in its site's record; and `tab`, `move` and `=s` are done in
+  place, as goconx does them.  Then 0.56 GB, and the test took 0.58 of
+  goconx's time, where it had taken 1.29.  Most of what is left is the
+  closures that `rt`'s functions make, which a change to `rt` would be
+  needed to remove.
+- Threading jumps through `Goto` made no difference that could be
+  measured, and is kept only because it costs nothing.
+
+### Where it stands (December 2026)
+
+`bench/seq` (CPU seconds, the least of three runs; the IR and ucode
+made beforehand):
+
+| Program | seq | goconx | Go | icont | seq / goconx |
+|---------|----:|-------:|---:|------:|-------------:|
+| concord | 0.61 | 0.82 | 0.12 | 0.31 | 0.74 |
+| deal | 1.81 | 2.00 | 1.14 | 1.11 | 0.91 |
+| ipxref | 1.15 | 2.24 | 0.34 | 4.77 | 0.51 |
+| queens | 1.28 | 1.39 | 0.43 | 0.92 | 0.92 |
+| rsg | 1.24 | 1.99 | 0.53 | 0.97 | 0.62 |
+| tgrlink (10 runs) | 1.43 | 1.85 | 0.54 | 1.38 | 0.77 |
+| geddump (10 runs) | 1.43 | 1.92 | 0.57 | 1.14 | 0.74 |
+
+and small programs, each of one kind of work (fib, the procedure that
+suspends and the recursive generators are in `internal/seq/testdata`,
+made smaller there):
+
+| Program | seq | goconx | Go | icont | seq / goconx |
+|---------|----:|-------:|---:|------:|-------------:|
+| calls (fib(30)) | 0.21 | 0.45 | 0.01 | 0.18 | 0.47 |
+| `every 1 to n`, 20 million | 0.85 | 1.46 | 0.18 | 0.97 | 0.58 |
+| a procedure that suspends, 3 million | 0.19 | 0.40 | 0.03 | 0.25 | 0.47 |
+| nested generators, 171 million tries | 9.78 | 16.88 | 1.59 | 14.18 | 0.58 |
+| scanning | 1.09 | 1.85 | 0.16 | 0.69 | 0.59 |
+| recursive generators | 0.17 | 0.28 | 0.04 | 0.16 | 0.61 |
+
+It is faster than goconx on all of them, and than icont on some.  It
+is not in the distribution: the IR needs Jcon's translator to the IR,
+which is in Java, and `internal/jtran` leaves that part out.
+
+Where it differs from Icon: for `f ! l` the traceback and `&trace` give
+the line of the `!`, where icont gives the line of what came before it
+(icont records no line for that expression, and goconx copies it).
+Activating a co-expression that has failed fails again, and Icon traces
+that as it traced the first failure; the seq interpreter does too, but
+goconx does not.

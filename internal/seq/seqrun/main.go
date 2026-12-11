@@ -1,6 +1,10 @@
-// Seqrun runs a program from the IR that Jcon's "jcont -i" writes:
+// Seqrun runs a program from the IR that Jcon's "jcont -fd -i" writes:
 //
 //	seqrun main.json [other.json ...] [-- args ...]
+//
+// $TRACE is what &trace begins as, and $SEQMEMPROF names a file for a
+// profile of what the program allocates ($GOCON_CPUPROFILE, of rt, for
+// one of its time).
 //
 // It is for trying package seq, and is not part of gocon's distribution.
 package main
@@ -12,9 +16,11 @@ import (
 	"runtime"
 	"runtime/pprof"
 	"slices"
+	"strconv"
 	"strings"
 
 	"gocon/internal/seq"
+	"gocon/rt"
 )
 
 func main() {
@@ -38,6 +44,10 @@ func main() {
 	memprof := os.Getenv("SEQMEMPROF")
 	if memprof != "" {
 		runtime.MemProfileRate = 4096
+	}
+	// &trace begins as $TRACE, if that is set, as for goconx
+	if n, err := strconv.Atoi(os.Getenv("TRACE")); err == nil {
+		rt.Trace = rt.Int(n)
 	}
 	p.Run(args)
 	if f, err := os.Create(memprof); memprof != "" && err == nil {

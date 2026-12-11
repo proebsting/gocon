@@ -1,0 +1,10 @@
+coexpfail.icn:    4  | main; co-expression_1 : &null @ co-expression_2
+coexpfail.icn:    3  | main; co-expression_2 returned 21 to co-expression_1
+21
+coexpfail.icn:    5  | main; co-expression_1 : &null @ co-expression_2
+coexpfail.icn:    3  | main; co-expression_2 failed to co-expression_1
+b failed
+coexpfail.icn:    6  | main; co-expression_1 : &null @ co-expression_2
+coexpfail.icn:    3  | main; co-expression_2 failed to co-expression_1
+b failed again
+coexpfail.icn:    7  main failed

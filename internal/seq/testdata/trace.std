@@ -1,0 +1,38 @@
+trace.icn    :    5  | gen(3)
+trace.icn    :   14  | gen suspended 1
+1
+trace.icn    :    5  | gen resumed
+trace.icn    :   14  | gen suspended 2
+2
+trace.icn    :    5  | gen resumed
+trace.icn    :   14  | gen suspended 3
+3
+trace.icn    :    5  | gen resumed
+trace.icn    :   15  | gen failed
+trace.icn    :    6  | fact(3)
+trace.icn    :   18  | | fact(2)
+trace.icn    :   18  | | | fact(1)
+trace.icn    :   17  | | | fact returned 1
+trace.icn    :   18  | | fact returned 2
+trace.icn    :   18  | fact returned 6
+6
+trace.icn    :    7  | fails()
+trace.icn    :   21  | fails failed
+failed
+trace.icn    :    8  | var(1,list_1 = [2,3])
+trace.icn    :   24  | var suspended 1
+1
+trace.icn    :    8  | var resumed
+trace.icn    :   24  | var suspended (variable = 2)
+2
+trace.icn    :    8  | var resumed
+trace.icn    :   24  | var suspended (variable = 3)
+3
+trace.icn    :    8  | var resumed
+trace.icn    :   25  | var failed
+trace.icn    :   10  | fact(5)
+trace.icn    :   18  | | fact(4)
+trace.icn    :   18  | | | fact(3)
+trace.icn    :   18  | | | | fact(2)
+120
+done

@@ -1,0 +1,7 @@
+procedure main()
+   &trace := -1
+   b := create 21 to 21
+   write(@b)
+   write(@b | "b failed")
+   write(@b | "b failed again")
+end

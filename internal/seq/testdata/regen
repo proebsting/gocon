@@ -6,8 +6,8 @@
 #  For each program name.icn, name.json is its IR, which Jcon's jcont
 #  writes ($JCONT, or ../jcon/bin/jcont from gocon's root), and name.std
 #  is what it writes when icont has translated it, which is what the
-#  seq interpreter is to write.  joins.icn is Jcon's, under the licence
-#  in COPYRIGHT.
+#  seq interpreter is to write.  joins.icn and cxtrace.icn are Jcon's,
+#  under the licence in COPYRIGHT.
 
 cd "$(dirname "$0")" || exit 1
 JCONT=${JCONT:-$(cd ../../../../jcon/bin && pwd)/jcont}

@@ -1,0 +1,105 @@
+#!/bin/sh
+#
+#  bench/seq [-n runs] [name ...] -- time the seq interpreter
+#
+#  Each of Jcon's benchmark programs (as bench/run makes them larger) is
+#  run by the seq interpreter (internal/seq, on IR that jcont writes), by
+#  goconx (on ucode that gocont writes), as translated to Go by gocon,
+#  and by icont.  The outputs are compared with icont's, but for the
+#  lines of post.icn that report the implementation, time and storage.
+#  The CPU seconds (user + system) are reported, the least of the runs,
+#  and seq's as a multiple of goconx's.
+#
+#  It needs Jcon's jcont, which needs java, for the IR: $JCONT, or
+#  ../jcon/bin/jcont.  The translating is not timed.
+
+cd "$(dirname "$0")" || exit 1
+B=$(cd ../../jcon/bmark && pwd) || exit 1
+JCONT=${JCONT-$(cd ../../jcon/bin && pwd)/jcont}
+RUNS=3
+if [ "$1" = -n ]; then RUNS=$2; shift 2; fi
+[ $# -gt 0 ] || set -- concord deal ipxref queens rsg tgrlink geddump
+
+# copies file n: n copies of file, as _build/seq/data
+copies() {
+    : >_build/seq/data
+    for i in $(seq $2); do cat $1 >>_build/seq/data; done
+}
+
+# args name: makes the input of the program and prints its arguments
+# (as bench/run does)
+args() {
+    case $1 in
+    concord)	copies $B/concord.dat 4;			echo "<_build/seq/data";;
+    deal)	echo "-h 100000";;
+    ipxref)	copies $B/../tran/bytecode.icn 64;	echo "<_build/seq/data";;
+    queens)	echo "-n12";;
+    rsg)	sed 's/<poem>2500/<poem>100000/' $B/rsg.dat >_build/seq/data
+		echo "<_build/seq/data";;
+    tgrlink)	echo "$B/tgrlink.dat";;
+    geddump)	echo "$B/geddump.dat";;
+    esac
+}
+
+# repeat name: how often the program is run to be timed
+repeat() {
+    case $1 in
+    tgrlink | geddump)	echo 10;;
+    *)			echo 1;;
+    esac
+}
+
+# cpu command n: the least CPU seconds of $RUNS runs of the command n times
+cpu() {
+    for i in $(seq $RUNS); do
+	{ /usr/bin/time -p sh -c "for i in $(seq -s ' ' $2); do $1 >/dev/null 2>&1; done" ; } 2>&1 |
+	    awk '/^user/ { u = $2 } /^sys/ { s = $2 } END { print u + s }'
+    done | sort -n | head -1
+}
+
+filter() {
+    grep -v -e 'elapsed time' -e '^static' -e '^string' -e '^block' -e '^total' \
+	-e '^Icon Version' -e '^Gocon Version' -e "^$(hostname)" |
+    grep -v -x -e 'UNIX' -e 'Macintosh' \
+	-e 'ASCII' -e 'co-expressions' -e 'dynamic loading' -e 'environment variables' \
+	-e 'external values' -e 'keyboard functions' -e 'large integers' -e 'pipes' \
+	-e 'system function'
+}
+
+rm -rf _build/seq
+mkdir -p _build/seq
+for c in goconc gocont goconx; do
+    go build -o _build/seq/$c ../cmd/$c || exit 1
+done
+go build -o _build/seq/seqrun ../internal/seq/seqrun || exit 1
+
+echo "             seq   goconx       go    icont   seq/goconx"
+for p; do
+    d=_build/seq/$p
+    mkdir -p $d/go
+    # the program and what it links, as one source file
+    grep -v '^link ' $B/$p.icn >$d/$p.icn
+    for l in $(sed -n 's/^link //p' $B/$p.icn | tr ',' ' '); do
+	cat $B/$l.icn >>$d/$p.icn
+    done
+    a=$(args $p)
+    (cd $d && $JCONT -fd -i $p.icn >/dev/null 2>&1) || { echo "$p: jcont failed"; continue; }
+    _build/seq/goconc -o $d/go/main.go $d/$p.icn || continue
+    go build -o $d/$p.gox ./$d/go || continue
+    _build/seq/gocont -s -N -o $d/$p.ux $d/$p.icn || continue
+    (cd $d && icont -s -o $p.ixe $p.icn) || continue
+
+    s="_build/seq/seqrun $d/$p.json -- $a"
+    u="_build/seq/goconx $d/$p.ux $a"
+    OUTPUT=1 sh -c "$d/$p.ixe $a" 2>&1 | filter >$d/i.out
+    note=
+    for x in "$s" "$u" "$d/$p.gox $a"; do
+	OUTPUT=1 sh -c "$x" 2>&1 | filter >$d/x.out
+	cmp -s $d/i.out $d/x.out || note="$note  (${x%% *}: output differs from icont's)"
+    done
+
+    n=$(repeat $p)
+    [ $n = 1 ] || note="$note  ($n runs)"
+    echo "$p $(cpu "$s" $n) $(cpu "$u" $n) $(cpu "$d/$p.gox $a" $n) $(cpu "$d/$p.ixe $a" $n)" |
+	awk -v note="$note" '{ printf "%-9s %6s   %6s   %6s   %6s   %10.2f%s\n", $1, $2, $3, $4, $5, $2 / $3, note }'
+done

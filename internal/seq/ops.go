@@ -97,7 +97,7 @@ func operator(in *insn, name string, arity int, rval bool) error {
 		case ":?": // the beginning of a scan: &subject := s
 			in.simple = func(a []rt.V) (rt.V, bool) { rt.SetSubject(d(a[1])); return rt.SubjectVar, true }
 		case "@":
-			in.simple = func(a []rt.V) (rt.V, bool) { return rt.Transmit(d(a[1]), d(a[0])) } // (c, v): v @ c
+			in.op = opCoact
 		case "!":
 			in.op = opGen
 			in.gen = func(a []rt.V) iter.Seq[rt.V] { return rt.Apply(d(a[0]), d(a[1])) }

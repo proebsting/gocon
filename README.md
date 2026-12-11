@@ -566,6 +566,7 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `internal/ucode` | the files that hold ucode, and the program that gocont writes |
 | `internal/getopt` | the options of the commands, read as Icon's are |
 | `internal/interp` | the interpreter: it reads ucode, links it and carries it out |
+| `internal/seq` | an experiment, not in the distribution: an interpreter of Jcon's intermediate code, whose generators are sequences in the shape of Go's `iter.Seq` |
 | `internal/front` | gets the syntax tree of a program, or its ucode, and of what it links |
 | `internal/jtran` | Jcon's translator, as gocon translates it (generated; Jcon's licence is beside it) |
 | `internal/ast` | reads the tree |
@@ -575,7 +576,7 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `graphics/desktop` | its windows on the screen, with GLFW: a module of its own again, which needs cgo |
 | `ext` | what an extension is written with, and how an Icon system reaches one; `ext/extest` is one for the tests |
 | `test` | Icon programs and the output Icon 9 gives for them |
-| `bench` | the benchmarks |
+| `bench` | the benchmarks: `bench/run` for the translated Go, `bench/seq` for the interpreters |
 | `doc` | findings: what was measured, and what was left alone; extensions; graphics |
 | `expt` | experiments that the design rests on |
 
@@ -592,8 +593,9 @@ regen says how.
 was tried or considered and left alone, for those who study
 implementations of Icon: where the generated Go gives up being read for
 being fast, where the interpreter's time goes, what its scan for
-unneeded variables changes, and whether its expression frames could be
-fewer.
+unneeded variables changes, whether its expression frames could be
+fewer, and how a second interpreter, of Jcon's intermediate code and
+built on Go's sequences, compares with it.
 
 ## Release notes
 
@@ -603,9 +605,10 @@ fewer.
 
 Gocon is under the MIT licence (`LICENSE`).  `internal/jtran` is Jcon's
 translator in another form, and is under Jcon's licence
-(`internal/jtran/COPYRIGHT`).  The fonts of graphics are X's: Adobe's,
-under Adobe's notice, and others in the public domain
-(`graphics/fonts/README.md`).
+(`internal/jtran/COPYRIGHT`), as are two tests of `internal/seq`
+(`joins.icn` and `cxtrace.icn` in its `testdata`).  The fonts of
+graphics are X's: Adobe's, under Adobe's notice, and others in the
+public domain (`graphics/fonts/README.md`).
 
 ## Credits
 

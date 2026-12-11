@@ -60,6 +60,7 @@ const (
 	opSimple   // another operator or keyword that has a result at most
 	opGen      // one that may have more
 	opMatch    // =s
+	opCoact    // v @ c
 	opCall
 	opResume
 	opEnterInit
@@ -167,6 +168,7 @@ func (iv *invocation) step(v rt.V) bool {
 	}
 	r := f.run(iv.at, iv.site)
 	if r.kind == sResume {
+		resumedAt = r.in
 		iv.at, iv.lhs, iv.fail = r.in.next, r.in.lhs, r.in.fail
 		return true
 	}
@@ -256,6 +258,9 @@ func (p *proc) call(args []rt.V, yield func(rt.V) bool, caller *frame, from *ins
 		copy(f.vars[:p.nparams], args)
 	}
 	f.yield, f.caller, f.from = yield, caller, from
+	if tracing() {
+		trace(rt.Level, from, f.image())
+	}
 	rt.Level++
 	f.rf.Begin(p.name, f)
 	f.rf.In()
@@ -393,6 +398,26 @@ func (f *frame) exec(pc, level int) (s sig, failed int) {
 			if in.lhs >= 0 {
 				t[in.lhs] = v
 			}
+		case opCoact: // v @ c, which is (c, v) in the IR
+			c, v := t[in.args[0]], t[in.args[1]]
+			if tracing() {
+				trace(rt.Level, in, f.p.name+"; "+coName(rt.Current())+" : "+rt.TraceImage(v)+
+					" @ "+coName(deref(c)))
+			}
+			var at failure
+			over := false
+			if len(failedAt) > 0 { // (only if &trace has been on)
+				at, over = failedAt[serial(deref(c))]
+			}
+			if r, ok := rt.Transmit(deref(v), deref(c)); !ok {
+				if over && tracing() {
+					// It had failed, and fails again without running.
+					trace(rt.Level, at.in, at.proc+"; "+coName(deref(c))+" failed to "+coName(rt.Current()))
+				}
+				pc = in.fail
+			} else if in.lhs >= 0 {
+				t[in.lhs] = r
+			}
 		case opMatch:
 			var r sig
 			var exit bool
@@ -458,6 +483,13 @@ func (f *frame) exec(pc, level int) (s sig, failed int) {
 
 		case opSucceed:
 			v := rt.Returned(t[in.args[0]])
+			if tracing() {
+				how := " returned "
+				if in.target >= 0 {
+					how = " suspended "
+				}
+				trace(rt.Level-1, in, f.p.name+how+rt.TraceImage(v))
+			}
 			if in.target < 0 || f.yield == nil {
 				f.val, f.has = v, true
 				return sig{kind: sExit}, -1
@@ -467,18 +499,34 @@ func (f *frame) exec(pc, level int) (s sig, failed int) {
 			rt.Level--
 			f.rf.Out()
 			more := f.yield(v)
+			if more && tracing() {
+				trace(rt.Level, resumedAt, f.p.name+" resumed")
+			}
 			rt.Level++
 			f.rf.In()
 			if !more {
 				return sig{kind: sExit}, -1
 			}
 			pc = in.target
-		case opFail, opCoFail:
+		case opFail:
+			if tracing() {
+				trace(rt.Level-1, in, f.p.name+" failed")
+			}
+			return sig{kind: sExit}, -1
+		case opCoFail:
+			if tracing() {
+				trace(rt.Level, in, f.p.name+"; "+coName(rt.Current())+" failed to "+coName(rt.Source()))
+				failedAt[serial(rt.Current())] = failure{in, f.p.name}
+			}
 			return sig{kind: sExit}, -1
 
 		case opCreate:
 			t[in.lhs] = f.create(in.target)
 		case opCoRet:
+			if tracing() {
+				trace(rt.Level, in, f.p.name+"; "+coName(rt.Current())+" returned "+
+					rt.TraceImage(deref(t[in.args[0]]))+" to "+coName(rt.Source()))
+			}
 			if !f.yield(deref(t[in.args[0]])) {
 				return sig{kind: sExit}, -1
 			}

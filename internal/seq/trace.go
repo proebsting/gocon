@@ -137,3 +137,60 @@ func call(f rt.V, args []rt.V) string {
 	}
 	return name + "(" + strings.Join(shown, ",") + ")"
 }
+
+// ---- &trace
+
+// tracing reports whether &trace is not zero, and if so counts it down:
+// the caller then writes a line with trace.  (This is as package interp
+// does it.)
+func tracing() bool {
+	n, _ := rt.AsInt(rt.Trace)
+	if n == 0 {
+		return false
+	}
+	rt.Trace = rt.Int(n - 1)
+	return true
+}
+
+// trace writes a line for &trace: where the program is, which is the
+// instruction at, a bar for each of the level calls under way, and what
+// happened.
+func trace(level int, at *insn, what string) {
+	rt.Flush(rt.Output) // so that what the program wrote before is before
+	file, line := "", 0
+	if at != nil {
+		file, line = at.file, at.line
+	}
+	if len(file) > 13 {
+		file = file[len(file)-13:]
+	}
+	rt.Write(rt.Errout, rt.Str(fmt.Sprintf("%-13s: %4d  %s%s", file, line, strings.Repeat("| ", level), what)))
+}
+
+// resumedAt is the ResumeSite that last resumed an invocation, where
+// "p resumed" is traced.
+var resumedAt *insn
+
+// coName returns the name of the co-expression c, which is its image
+// less the count of its results.
+func coName(c rt.V) string {
+	name, _, _ := strings.Cut(rt.Image(c), "(")
+	return name
+}
+
+// failedAt has where each co-expression failed for the last time, if
+// &trace was on then: one that is activated after that fails without
+// running, and that failure is traced as the last was, as in Icon.
+var failedAt = map[int]failure{}
+
+type failure struct {
+	in   *insn
+	proc string
+}
+
+// serial returns the serial number of the co-expression c.
+func serial(c rt.V) int {
+	n, _ := rt.Serial(c)
+	i, _ := rt.AsInt(n)
+	return i
+}

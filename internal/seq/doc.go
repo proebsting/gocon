@@ -5,7 +5,8 @@
 // false.  The design is Jcon's: see proto/seq/DESIGN.md in Jcon's
 // repository.
 //
-// The IR is what "jcont -i" writes, as JSON.  A procedure is a set of
+// The IR is what "jcont -fd -i" writes, as JSON (-fd, so that it has the
+// failure labels that &error needs).  A procedure is a set of
 // chunks of instructions, and an invocation that may be resumed is
 // named by a site, which a later ResumeSite resumes.  Here the code that
 // uses a result of such an invocation runs inside its yield: the
@@ -20,7 +21,13 @@
 // interpreter (package interp) and for the Go that gocon translates a
 // program to.
 //
-// This is an experiment, to see how fast such an interpreter is.  What
-// it does not do yet: tracing (&trace), and the extensions.  The
-// traceback of a run-time error is Icon's (see trace.go).
+// The traceback of a run-time error, and what &trace writes, are Icon's
+// (trace.go), but that for "f ! l" they give the line of the "!", where
+// Icon gives the line of what came before it.
+//
+// This is an experiment, to see how fast such an interpreter is; it is
+// not part of gocon's distribution.  It has no extensions (such as
+// graphics), and there is no command to translate a program to the IR
+// but Jcon's: seqrun runs what jcont writes.  doc/FINDINGS.md has what
+// it showed, and FRONTEND.md what it would like of Jcon's IR.
 package seq
