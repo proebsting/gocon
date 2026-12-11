@@ -332,3 +332,73 @@ the line of the `!`, where icont gives the line of what came before it
 Activating a co-expression that has failed fails again, and Icon traces
 that as it traced the first failure; the seq interpreter does too, but
 goconx does not.
+
+## Two interpreters of the syntax tree
+
+### What they are (December 2026)
+
+Both read the tree that Jcon's translator decorates (`front.Tree`) and
+evaluate it in the shape of the seq design: each expression has
+`eval(f, yield)`, which calls `yield` with each result, so that
+backtracking is the nesting of Go calls.  `internal/walk` is written to
+be read, as a reference for what Icon's expressions mean;
+`internal/fastwalk` began as a copy of it and is made fast.  Both use
+`rt` unchanged, and they write the same things, tracebacks and `&trace`
+included, as seq does, with the same exceptions.
+
+One thing the reference must not do: fetch the value of a variable
+where Jcon's analysis says only the value is used (`used_as`).  In
+`a[1] + (a[1] := 10)` the left operand must be dereferenced after the
+right is evaluated, so the result is 20.  fastwalk fetches values early
+only by the rule by which Jcon's IR generator sets `rval`: when nothing
+but literals, identifiers and keywords is evaluated between.
+
+### What made the fast one fast (December 2026)
+
+Nearly all of the reference's time is allocation: each closure given to
+`eval` is on the heap.  The changes, from profiles:
+
+- An operation whose operands have one result at most is itself such
+  an expression, and gives its value without `yield` (`single.go`).
+  Where one operand of two generates, only it is given a closure.
+- A procedure that has no `suspend` is called directly, its result
+  given to the caller's `yield` after the call, as in seq.  Frames are
+  reused; each has a collector for first results, so that a statement
+  makes no closure, and a stack for the arguments of calls.
+- `find` and `upto` are stepped through (`rt.Stepper`), and `tab`,
+  `move` and `=s` are done in place.
+- `x[i]`, sections, `r.f`, `!x` and `?x` give values where the `rval`
+  rule allows.
+
+Scanning went from 5.48 to 2.05 seconds; fib(30) from 1.40 to 0.45.
+
+### Where they stand (December 2026)
+
+`bench/seq` (CPU seconds, the least of three runs; the interpreters of
+the tree include translating the program, which they do as they begin):
+
+| Program | walk | fastwalk | seq | goconx | icont | fastwalk / goconx |
+|---------|-----:|---------:|----:|-------:|------:|------------------:|
+| concord | 2.57 | 1.07 | 0.55 | 0.76 | 0.30 | 1.41 |
+| deal | 4.54 | 2.54 | 1.65 | 1.96 | 1.08 | 1.30 |
+| ipxref | 5.05 | 1.85 | 1.08 | 2.22 | 4.68 | 0.83 |
+| queens | 4.67 | 2.26 | 1.22 | 1.35 | 0.91 | 1.67 |
+| rsg | 5.82 | 2.46 | 1.25 | 1.97 | 0.93 | 1.25 |
+| tgrlink (10 runs) | 6.36 | 2.76 | 1.30 | 1.70 | 1.30 | 1.62 |
+| geddump (10 runs) | 6.66 | 2.56 | 1.32 | 1.78 | 1.06 | 1.44 |
+
+and the small programs:
+
+| Program | walk | fastwalk | seq | goconx | icont |
+|---------|-----:|---------:|----:|-------:|------:|
+| calls (fib(30)) | 1.40 | 0.45 | 0.21 | 0.45 | 0.18 |
+| `every 1 to n`, 20 million | 2.91 | 1.24 | 0.85 | 1.46 | 0.97 |
+| a procedure that suspends | 0.78 | 0.34 | 0.19 | 0.40 | 0.25 |
+| scanning | 5.48 | 2.05 | 1.09 | 1.85 | 0.69 |
+| recursive generators | 0.25 | 0.22 | 0.17 | 0.28 | 0.16 |
+
+The fast one is two to two and a half times as fast as the reference,
+and on real programs 0.8 to 1.7 times goconx's time.  seq, with the
+same calling convention, remains about twice as fast: its instructions
+are flat, where the tree's nesting costs a Go call, and often a
+closure, at each level.
