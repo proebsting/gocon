@@ -407,3 +407,77 @@ takes 0.8 to 1.7 times goconx's time.  seq, with the same calling
 convention, takes half to two thirds of fastwalk's: its instructions
 are flat, where the tree's nesting costs a Go call, and often a
 closure, at each level.
+
+## Two compilers of Jcon's intermediate code to Go
+
+### What they are (December 2026)
+
+Both read the IR that `jcont -fd -i` writes: the IR with sites, joins
+and flags, before Jcon lowers it for its own back end.  `internal/irgo`
+is written to be read, as a reference.  It compiles a procedure as seq
+interprets it: the Go is seq's loop with the decoding gone, a case for
+each instruction that falls through to the next, and an invocation that
+may be resumed runs the code that uses its results by calling the
+procedure's code again, nested.  What seq does besides decoding is a
+small package (`internal/irgo/run`) that the Go imports.
+`internal/fastirgo` began as a copy, and is made fast.  Both use `rt`
+unchanged, and write what seq writes on its tests, Jcon's suite and the
+error programs.
+
+### What made the fast one fast (December 2026)
+
+- Seq's tuning, in its support package: frames used again, a record
+  for each site, arguments padded in place, procedures that cannot
+  suspend called directly, `tab`, `move` and `=s` done in place.  This
+  alone made it faster than seq on every small program.
+- What only a compiler can do.  A site whose generator has little state
+  is resumed without nesting: `i to j by k` of small integers keeps a
+  counter, `find` and `upto` their stepper, and `tab`, `move` and `=s`
+  the `&pos` to put back, and the site's `ResumeSite` gives the next
+  result or fails, by a jump.  This is right because sites nest: when
+  one is resumed, whatever was invoked after it is over.  The loop of
+  20 million went from 0.55 to 0.46 seconds.
+- The compiler knows, within a chunk, which temporaries hold a value
+  and which a named variable, and reads and assigns such a variable
+  directly, with no dereference and no `rt.Assign`; with arithmetic on
+  small integers where Go can inline it, the loop went to 0.28.  A
+  chunk is entered only at its beginning or after one of its
+  instructions that was carried out, and the IR does not change a
+  temporary still to be read, so what is known holds.
+- A call's arguments are put in place by the code; a reused frame keeps
+  its temporaries (fib(30), 0.16 to 0.12).
+
+What is left is mostly `rt`'s: a function of one result is had through
+its sequence, a closure, and the stepper of `upto` is another.
+
+### Where they stand (December 2026)
+
+`bench/seq`, each time a multiple of icont's (given in CPU seconds, the
+least of three runs).  The compilers' times are of the program built;
+the IR is made beforehand.
+
+| Program | icont (s) | irgo | fastirgo | seq | goconx (ucode) | Go (gocon) |
+|---------|----------:|-----:|---------:|----:|---------------:|-----------:|
+| concord | 0.30 | 3.10 | 1.30 | 1.90 | 2.53 | 0.37 |
+| deal | 1.07 | 2.07 | 1.34 | 1.53 | 1.79 | 1.01 |
+| ipxref | 4.65 | 0.35 | 0.19 | 0.23 | 0.47 | 0.07 |
+| queens | 0.89 | 1.21 | 0.79 | 1.36 | 1.52 | 0.45 |
+| rsg | 0.91 | 1.53 | 0.93 | 1.30 | 2.15 | 0.54 |
+| tgrlink (10 runs) | 1.28 | 1.33 | 0.73 | 1.00 | 1.32 | 0.38 |
+| geddump (10 runs) | 1.05 | 2.37 | 0.96 | 1.25 | 1.69 | 0.50 |
+
+and the small programs:
+
+| Program | icont (s) | irgo | fastirgo | seq |
+|---------|----------:|-----:|---------:|----:|
+| calls (fib(30)) | 0.18 | 3.50 | 0.67 | 1.17 |
+| `every 1 to n`, 20 million | 0.97 | 0.59 | 0.29 | 0.88 |
+| a procedure that suspends | 0.25 | 0.48 | 0.36 | 0.76 |
+| scanning | 0.69 | 3.35 | 1.17 | 1.58 |
+| recursive generators | 0.16 | 1.00 | 0.75 | 1.06 |
+
+fastirgo is the fastest of gocon's ways of running a program but for
+gocon's own translation to Go: 0.7 to 1.3 times icont on the real
+programs, where seq is 1.0 to 1.9 and goconx 1.3 to 2.5.  gocon's
+translation, which compiles Icon's expressions to Go's control flow
+and not to an IR's jumps, remains two to three times as fast as it.
