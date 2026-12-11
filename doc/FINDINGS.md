@@ -480,4 +480,4 @@ fastirgo is the fastest of gocon's ways of running a program but for
 gocon's own translation to Go: 0.7 to 1.3 times icont on the real
 programs, where seq is 1.0 to 1.9 and goconx 1.3 to 2.5.  gocon's
 translation, which compiles Icon's expressions to Go's control flow
-and not to an IR's jumps, remains two to three times as fast as it.
+and not to an IR's jumps, remains 1.3 to 3.5 times as fast as it.
