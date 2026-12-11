@@ -1288,6 +1288,10 @@ func (p *procedure) goesOn(k int) int {
 // every function of a world shares.
 var ident = regexp.MustCompile(`\b(tmp[0-9]+|l_[A-Za-z0-9_]+|(pos|step|x|old)_site[0-9]+|flag[0-9]+|join[0-9]+|out)\b`)
 
+// comment finds the comments on lines of their own in Go, which are
+// the ones that name temporaries.
+var comment = regexp.MustCompile(`(?m)^\s*//.*$`)
+
 // goType returns the Go type of the Go variable id.
 func (p *procedure) goType(id string) string {
 	if _, ok := p.delivered[id]; ok {
@@ -1317,7 +1321,8 @@ func (p *procedure) place() {
 	used := make([]map[string]bool, len(p.funcs))
 	for i, f := range p.funcs {
 		used[i] = map[string]bool{}
-		for _, id := range ident.FindAllString(f.head+f.code.String(), -1) {
+		code := comment.ReplaceAllString(f.head+f.code.String(), "") // (which name the IR's temporaries too)
+		for _, id := range ident.FindAllString(code, -1) {
 			used[i][id] = true
 		}
 	}
