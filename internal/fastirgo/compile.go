@@ -560,7 +560,16 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		for i := range in.ArgList {
 			p.tmp(&in.ArgList[i])
 		}
-		return at + fmt.Sprintf("if pc, sg = f.Call(%d, level); sg.Kind != run.Go {\nreturn sg\n}\ncontinue\n", k), nil
+		// the arguments' values go in f.Args, if there is room
+		args := ""
+		if len(in.ArgList) <= 8 {
+			for i := range in.ArgList {
+				args += fmt.Sprintf("f.Args[%d] = %s\n", i, p.value(p.tmp(&in.ArgList[i])))
+			}
+		}
+		fn := p.value(p.tmp(&jTmp{in.Fn.Name}))
+		return at + args + fmt.Sprintf("if pc, sg = f.Call(%d, level, %s, %d); sg.Kind != run.Go {\nreturn sg\n}\ncontinue\n",
+			k, fn, len(in.ArgList)), nil
 
 	case "ResumeSite":
 		site := numbered(p.sites, in.Site.ID)

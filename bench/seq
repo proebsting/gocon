@@ -5,8 +5,10 @@
 #  Each of Jcon's benchmark programs (as bench/run makes them larger) is
 #  run by the seq interpreter (internal/seq, on IR that jcont writes), by
 #  the two interpreters of the syntax tree (internal/walk, the reference,
-#  and internal/fastwalk), by goconx (on ucode that gocont writes), as
-#  translated to Go by gocon, and by icont.  The outputs are compared
+#  and internal/fastwalk), as compiled to Go from the IR by the two
+#  compilers of it (internal/irgo, the reference, and internal/fastirgo),
+#  by goconx (on ucode that gocont writes), as translated to Go by
+#  gocon, and by icont.  The outputs are compared
 #  with icont's, but for the lines of post.icn that report the
 #  implementation, time and storage.  The CPU seconds (user + system) are
 #  reported, the least of the runs, and each one's as a multiple of
@@ -78,9 +80,11 @@ done
 go build -o _build/seq/seqrun ../internal/seq/seqrun || exit 1
 go build -o _build/seq/walkrun ../internal/walk/walkrun || exit 1
 go build -o _build/seq/fastwalkrun ../internal/fastwalk/fastwalkrun || exit 1
+go build -o _build/seq/irgo ../internal/irgo/irgo || exit 1
+go build -o _build/seq/fastirgo ../internal/fastirgo/fastirgo || exit 1
 
-echo "             seconds                                         times icont's"
-echo "             seq     walk fastwalk   goconx       go    icont     seq   walk fastwalk goconx     go"
+echo "           seconds                                                          times icont's"
+echo "             seq   walk fwalk   irgo firgo goconx     go  icont     seq   walk  fwalk   irgo  firgo goconx     go"
 for p; do
     d=_build/seq/$p
     mkdir -p $d/go
@@ -93,22 +97,28 @@ for p; do
     (cd $d && $JCONT -fd -i $p.icn >/dev/null 2>&1) || { echo "$p: jcont failed"; continue; }
     _build/seq/goconc -o $d/go/main.go $d/$p.icn || continue
     go build -o $d/$p.gox ./$d/go || continue
+    for c in irgo fastirgo; do
+	mkdir -p $d/$c
+	_build/seq/$c -o $d/$c/main.go $d/$p.json && go build -o $d/$p.$c ./$d/$c || continue 2
+    done
     _build/seq/gocont -s -N -o $d/$p.ux $d/$p.icn || continue
     (cd $d && icont -s -o $p.ixe $p.icn) || continue
 
     s="_build/seq/seqrun $d/$p.json -- $a"
     w="_build/seq/walkrun $d/$p.icn $a"
     fw="_build/seq/fastwalkrun $d/$p.icn $a"
+    ir="$d/$p.irgo $a"
+    fir="$d/$p.fastirgo $a"
     u="_build/seq/goconx $d/$p.ux $a"
     OUTPUT=1 sh -c "$d/$p.ixe $a" 2>&1 | filter >$d/i.out
     note=
-    for x in "$s" "$w" "$fw" "$u" "$d/$p.gox $a"; do
+    for x in "$s" "$w" "$fw" "$ir" "$fir" "$u" "$d/$p.gox $a"; do
 	OUTPUT=1 sh -c "$x" 2>&1 | filter >$d/x.out
 	cmp -s $d/i.out $d/x.out || note="$note  (${x%% *}: output differs from icont's)"
     done
 
     n=$(repeat $p)
     [ $n = 1 ] || note="$note  ($n runs)"
-    echo "$p $(cpu "$s" $n) $(cpu "$w" $n) $(cpu "$fw" $n) $(cpu "$u" $n) $(cpu "$d/$p.gox $a" $n) $(cpu "$d/$p.ixe $a" $n)" |
-	awk -v note="$note" '{ printf "%-9s %6s   %6s   %6s   %6s   %6s   %6s  %6.2f %6.2f %8.2f %6.2f %6.2f%s\n", $1, $2, $3, $4, $5, $6, $7, $2 / $7, $3 / $7, $4 / $7, $5 / $7, $6 / $7, note }'
+    echo "$p $(cpu "$s" $n) $(cpu "$w" $n) $(cpu "$fw" $n) $(cpu "$ir" $n) $(cpu "$fir" $n) $(cpu "$u" $n) $(cpu "$d/$p.gox $a" $n) $(cpu "$d/$p.ixe $a" $n)" |
+	awk -v note="$note" '{ printf "%-9s %6s %6s %5s %6s %5s %6s %6s %6s  %6.2f %6.2f %6.2f %6.2f %6.2f %6.2f %6.2f%s\n", $1, $2, $3, $4, $5, $6, $7, $8, $9, $2 / $9, $3 / $9, $4 / $9, $5 / $9, $6 / $9, $7 / $9, $8 / $9, note }'
 done

@@ -94,7 +94,7 @@ type Frame struct {
 	rf     rt.Frame        // for display and the like
 	invs   []invocation    // the invocation under way at each site
 	got    collector       // for the first result of a sequence
-	args   [8]rt.V         // the arguments of a call that has one result
+	Args   [8]rt.V         // the arguments of a call, which its code puts here
 }
 
 // How a site that waits to be resumed is resumed.  Most are nested:
@@ -184,10 +184,10 @@ func (p *Proc) frame() *Frame {
 	return newFrame(p)
 }
 
-// release gives back a frame that a call is done with.
+// release gives back a frame that a call is done with.  The temporaries
+// are not cleared: the code writes each before it reads it.
 func (p *Proc) release(f *Frame) {
 	clear(f.Vars)
-	clear(f.T)
 	clear(f.Flags)
 	clear(f.Done)
 	for i := range f.invs {
@@ -487,11 +487,11 @@ func (f *Frame) finish(iv *invocation, last rt.V, ok bool, level int) (int, Sig)
 	return why.At + 1, Sig{} // a Cut of this site
 }
 
-// Call is the Call instruction k.
-func (f *Frame) Call(k, level int) (int, Sig) {
+// Call is the Call instruction k, of fn with n arguments.  The code
+// has put the arguments' values in f.Args, if there are as many places;
+// otherwise Call gets them from the instruction's temporaries.
+func (f *Frame) Call(k, level int, fn rt.V, n int) (int, Sig) {
 	in := &f.P.Insns[k]
-	fn := Deref(f.T[in.Args[0]])
-	n := len(in.Args) - 1
 	p, i := rt.Callee(fn, n)
 	if p == nil { // i(e1, e2, ...) is the i'th of them
 		if i < 0 {
@@ -510,13 +510,15 @@ func (f *Frame) Call(k, level int) (int, Sig) {
 		m = p.Arity()
 	}
 	var a []rt.V
-	if m <= len(f.args) {
-		a = f.args[:m]
+	if m <= len(f.Args) {
+		a = f.Args[:m]
 	} else {
 		a = make([]rt.V, m)
 	}
-	for j, x := range in.Args[1:] {
-		a[j] = Deref(f.T[x])
+	if n > len(f.Args) {
+		for j, x := range in.Args[1:] {
+			a[j] = Deref(f.T[x])
+		}
 	}
 	clear(a[n:])
 	if p == nameFunc && n > 0 { // name(v), which is given the variable

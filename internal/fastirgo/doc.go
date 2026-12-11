@@ -19,7 +19,11 @@
 //   - The compiler knows, within a chunk, which temporaries hold a value
 //     and which hold a named variable (procedure.known), and so reads
 //     and assigns such a variable directly, with no dereference.
+//   - A call's function and arguments are put where Call takes them by
+//     the code, which knows which need no dereference.
 //   - Arithmetic on small integers is done where Go can inline it.
+//   - A frame that is used again keeps its old temporaries, since the
+//     code writes each before it reads it.
 //
 // It writes what irgo writes.  It is not part of gocon's distribution;
 // the command fastirgo writes the Go of a program.
