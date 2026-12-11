@@ -1,0 +1,8 @@
+
+Run-time error 126
+File applybad.icn; Line 2
+list or record expected
+offending value: 3
+Traceback:
+main()
+(variable = function write) ! 3 from line 2 in applybad.icn

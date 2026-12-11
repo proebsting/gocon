@@ -1,0 +1,9 @@
+
+Run-time error 102
+File csetnames.icn; Line 6
+numeric expected
+offending value: &ucase
+Traceback:
+main()
+q(&ucase,&letters,&digits,'') from line 3 in csetnames.icn
+{&ucase + &letters} from line 6 in csetnames.icn

@@ -216,7 +216,7 @@ func Function(name string) (V, bool) {
 // &errornumber and the rest.
 func Converted(r any) bool {
 	e, ok := r.(*Error)
-	if !ok || Errors.n == 0 {
+	if !ok || e.Fatal || Errors.n == 0 {
 		return false
 	}
 	Errors.n--
@@ -252,7 +252,7 @@ func Elements(l V) []V {
 	case kRecord:
 		return append([]V(nil), l.rec().f...)
 	}
-	fail(108, "list expected", l)
+	fail(126, "list or record expected", l)
 	return nil
 }
 

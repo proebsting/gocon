@@ -54,10 +54,10 @@ func coName(c rt.V) string {
 // does.
 func (m *machine) where() string { return fmt.Sprintf("File %s; Line %d", m.file, m.line) }
 
-// traceback returns the calls under way, the oldest first, and then the
-// operation that the machine was carrying out, which is the one that
-// went wrong.
-func (m *machine) traceback() string {
+// traceback returns the calls under way, the oldest first, and then, if
+// operation is true, the operation that the machine was carrying out,
+// which is the one that went wrong.
+func (m *machine) traceback(operation bool) string {
 	var lines []string
 	for fr := m.fr; fr != nil && fr.proc.entry != 0; fr = fr.caller {
 		line := fr.image()
@@ -69,10 +69,34 @@ func (m *machine) traceback() string {
 	for i, j := 0, len(lines)-1; i < j; i, j = i+1, j-1 {
 		lines[i], lines[j] = lines[j], lines[i]
 	}
-	if op := m.operation(); op != "" {
+	if op := m.operation(); operation && op != "" {
 		lines = append(lines, fmt.Sprintf("%s from line %d in %s", op, m.line, m.file))
 	}
 	return "\nTraceback:\n" + strings.Join(lines, "\n")
+}
+
+// call returns the call of f with the arguments, as the traceback shows
+// it.  A function of Icon's that has a fixed number of parameters is
+// shown with that many arguments, as Icon shows it: those it was not
+// given are null, and those beyond them are not shown.
+func call(f rt.V, args []rt.V) string {
+	name := rt.TraceImage(f)
+	if rt.StringOf(rt.Type(f)) == "procedure" {
+		if p, _ := rt.Callee(f, len(args)); strings.HasPrefix(name, "function ") && p.Arity() >= 0 {
+			fitted := make([]rt.V, p.Arity())
+			for i := range fitted {
+				fitted[i] = rt.Null
+			}
+			copy(fitted, args)
+			args = fitted
+		}
+		name = strings.Fields(name)[1] // its image is "function tab" or "procedure p"
+	}
+	shown := make([]string, len(args))
+	for i, a := range args {
+		shown[i] = rt.TraceImage(a)
+	}
+	return name + "(" + strings.Join(shown, ",") + ")"
 }
 
 // The operators as the program writes them.
@@ -90,7 +114,7 @@ var (
 	}
 	// those that are given a variable as it is, and not its value
 	takesVar = map[op]bool{
-		opAsgn: true, opSwap: true, opRasgn: true, opRswap: true, opCoact: true, opSubsc: true,
+		opAsgn: true, opSwap: true, opRasgn: true, opRswap: true, opSubsc: true,
 		opSubscValue: true, opSect: true, opRandom: true, opBang: true,
 	}
 )
@@ -111,21 +135,22 @@ func (m *machine) operation() string {
 		return rt.TraceImage(v)
 	}
 	switch in.op {
-	case opInvoke, opInvokeAll:
-		k := in.n
-		if in.op == opInvokeAll || k < 0 || k+1 > n {
-			return ""
+	case opInvoke:
+		if in.n >= 0 {
+			k := in.n
+			if k+1 > n {
+				return ""
+			}
+			return call(rt.Deref(m.stack[n-k-1]), m.stack[n-k:])
 		}
-		args := make([]string, k)
-		for i := range args {
-			args[i] = rt.TraceImage(m.stack[n-k+i])
+		// f ! l: if its elements are on the stack, the call was under way
+		a := m.applied
+		if a.n < 0 {
+			return rt.TraceImage(m.stack[n-2]) + " ! " + rt.TraceImage(m.stack[n-1])
 		}
-		f := rt.Deref(m.stack[n-k-1])
-		name := rt.TraceImage(f)
-		if rt.StringOf(rt.Type(f)) == "procedure" {
-			name = strings.Fields(name)[1] // its image is "function tab"
-		}
-		return name + "(" + strings.Join(args, ",") + ")"
+		return rt.TraceImage(rt.Deref(m.stack[n-a.n-1])) + " ! " + rt.TraceImage(a.list)
+	case opCoact: // what is sent as it is, and the co-expression as a value
+		return fmt.Sprintf("{%s @ %s}", rt.TraceImage(m.stack[n-2]), rt.TraceImage(rt.Deref(m.stack[n-1])))
 	case opSubsc, opSubscValue:
 		return fmt.Sprintf("{%s[%s]}", operand(2), operand(1))
 	case opSect:

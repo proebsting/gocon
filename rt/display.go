@@ -188,8 +188,9 @@ func report(v V) string {
 	return brief(v)
 }
 
-// brief is image, but with only the start of a long string or cset, and
-// with an empty list shown as report shows it.
+// brief is image, but with only the start of a long string or cset
+// that is not a keyword's, and with an empty list shown as report shows
+// it.
 func brief(v V) string {
 	switch v := Deref(v).val().(type) {
 	case string:
@@ -198,6 +199,9 @@ func brief(v V) string {
 			return s[:len(s)-1] + `..."`
 		}
 	case Cset:
+		if img := imageCset(v); img[0] == '&' {
+			return img // a keyword, such as &lcase, by its name
+		}
 		if s := v.members(); len(s) > 16 {
 			img := imageCset(csetOf(s[:16]))
 			return img[:len(img)-1] + "...'"

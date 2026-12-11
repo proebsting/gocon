@@ -1,0 +1,8 @@
+#  a traceback of 300 calls
+procedure main()
+   d(300)
+end
+procedure d(n)
+   if n = 0 then return [] + 1
+   return d(n - 1)
+end

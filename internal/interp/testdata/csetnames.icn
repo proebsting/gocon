@@ -1,0 +1,7 @@
+#  the keyword csets are shown by their names, in a list too
+procedure main()
+   q(&ucase, &letters, &digits, ~&cset)
+end
+procedure q(a, b, c, d)
+   return a + b
+end

@@ -1,0 +1,8 @@
+
+Run-time error 101
+File applied.icn; Line 3
+integer expected or out of range
+offending value: "x"
+Traceback:
+main()
+function right ! list_1 = ["a","x"] from line 3 in applied.icn

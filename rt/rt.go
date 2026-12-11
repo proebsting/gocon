@@ -39,6 +39,7 @@ type Error struct {
 	HasVal bool
 	Where  string // "File f; Line n", if the program knows where it is
 	Trace  string // the calls under way, if it knows that
+	Fatal  bool   // &error does not make it a failure, as it does not 301
 }
 
 func (e *Error) Error() string {

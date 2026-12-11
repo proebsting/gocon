@@ -1,0 +1,5 @@
+#  the traceback shows a function of Icon with as many arguments as it has
+#  parameters: here, two too many
+procedure main()
+   write(right("abc", "x", 1, 2, 3))
+end

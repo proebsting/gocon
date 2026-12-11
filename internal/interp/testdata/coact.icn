@@ -1,0 +1,7 @@
+#  @: what is sent is shown as the variable it is, the co-expression as a value
+procedure main()
+   local x, c
+   c := [1]
+   x := 5
+   x @ c
+end

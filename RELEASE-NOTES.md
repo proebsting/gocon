@@ -47,6 +47,10 @@ traceback and `name`: see below.
   grow.
 - `system` returns the exit status of the command.
 - The preprocessor's predefined symbols are those of Jcon.
+- String invocation does not need `invocable`.
+- An undeclared identifier is reported, as `icont -u` reports it.
+- What the program wrote comes before the message of a run-time error,
+  and the program then exits with status 2 (Icon 9: 1).
 
 The README has the full lists.
 
@@ -74,7 +78,9 @@ that out, with the run-time system that the translated programs have.
 It is apart from the translator, which does not need it.
 
 It traces (`&trace`), and the message of a run-time error has the file,
-the line and the traceback, as under Icon 9.
+the line and the traceback, as under Icon 9.  It has room for 10,000
+calls under way, where Icon has about 500; the next is error 301, as in
+Icon.
 
 It passes gocon's 22 tests, the same 59 of Jcon's 60, and 84 of the 89
 of Icon's suite; it reads and links the same 273 programs of the Icon

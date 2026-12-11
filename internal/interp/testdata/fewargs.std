@@ -1,0 +1,8 @@
+
+Run-time error 101
+File fewargs.icn; Line 4
+integer expected or out of range
+offending value: "x"
+Traceback:
+main()
+right("abc","x",&null) from line 4 in fewargs.icn

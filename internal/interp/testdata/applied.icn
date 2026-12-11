@@ -1,0 +1,4 @@
+#  a call f ! l, when f is a function
+procedure main()
+   right ! ["a", "x"]
+end

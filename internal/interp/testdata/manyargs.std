@@ -1,0 +1,8 @@
+
+Run-time error 101
+File manyargs.icn; Line 4
+integer expected or out of range
+offending value: "x"
+Traceback:
+main()
+right("abc","x",1) from line 4 in manyargs.icn

@@ -58,6 +58,14 @@ type machine struct {
 	yield   func(rt.V) bool // takes a result of the co-expression, if this is not the main one
 	co      bool            // it is a co-expression, and not a call for the run-time system
 	failing bool            // an error has just been made a failure
+	applied applied         // of the last call f ! l, for the traceback
+}
+
+// applied is the list l of a call f ! l, whose n elements are on the
+// stack as the arguments (n is -1 until they are).
+type applied struct {
+	list rt.V
+	n    int
 }
 
 // A frame is a call of a procedure.

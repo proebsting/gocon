@@ -230,3 +230,30 @@ func TestExtension(t *testing.T) {
 	}
 	check("goconc", exec.Command(built))
 }
+
+// TestOverflow runs a program whose recursion has no end, in the main
+// co-expression and in another, with &error set: the call that is one
+// too many is run-time error 301, which ends the program, and the
+// traceback has every call.  (Icon's stack has room for fewer calls, so
+// what it writes is not this.)
+func TestOverflow(t *testing.T) {
+	bin := commands(t, "gocon")
+	dir := t.TempDir()
+	for _, start := range []string{"d(1)", "@create d(1)"} {
+		source := filepath.Join(dir, "overflow.icn")
+		program := "procedure main()\n   &error := 5\n   " + start + "\nend\n\nprocedure d(n)\n   return d(n + 1)\nend\n"
+		if err := os.WriteFile(source, []byte(program), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, err := exec.Command(filepath.Join(bin, "gocon"), source).CombinedOutput()
+		if err == nil {
+			t.Fatalf("%s: it did not end with an error", start)
+		}
+		got := string(out)
+		head := "\nRun-time error 301\nFile overflow.icn; Line 7\nevaluation stack overflow\nTraceback:\nmain()\nd(1) from line 3 in overflow.icn\n"
+		tail := "d(9999) from line 7 in overflow.icn\n" // the 10,000th call is the one too many (maxLevel)
+		if !strings.HasPrefix(got, head) || !strings.HasSuffix(got, tail) {
+			t.Errorf("%s: it wrote\n%.300s\n...\n%s", start, got, got[max(0, len(got)-200):])
+		}
+	}
+}

@@ -17,7 +17,7 @@ func (m *machine) exec() (done bool) {
 				return
 			}
 			if e, ok := r.(*rt.Error); ok && e.Where == "" {
-				e.Where, e.Trace = m.where(), m.traceback()
+				e.Where, e.Trace = m.where(), m.traceback(true)
 			}
 			panic(r)
 		}
@@ -309,7 +309,10 @@ func (m *machine) exec() (done bool) {
 
 		case opInvoke:
 			if in.n < 0 { // f ! l
-				elems := rt.Elements(rt.Deref(m.stack[n-1]))
+				m.applied = applied{n: -1} // until the elements are on the stack
+				l := rt.Deref(m.stack[n-1])
+				elems := rt.Elements(l)
+				m.applied = applied{l, len(elems)}
 				m.stack = append(m.stack[:n-1], elems...)
 				m.invoke(len(elems))
 			} else {

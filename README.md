@@ -270,6 +270,18 @@ Different:
   where `internal/jtran` was made.
 - The keyboard functions (`getch`, `getche`, `kbhit`) use the `stty`
   command to read the terminal a character at a time.
+- String invocation (`"p"(x)`) calls any procedure, function or
+  operator, whether or not the program declares it `invocable`.  Icon
+  9.5 calls a procedure that way only if it is, and is otherwise
+  run-time error 106.
+- An identifier that is not declared is reported, as `icont -u` reports
+  it, though no option asks for that; the program is still made.
+- What the program has written is written out before the message of a
+  run-time error, so that it comes first when both go to one file.
+  Icon 9, when its output is not a terminal, writes the message first,
+  and what it kept of the program's output when it ends.
+- A program that a run-time error ends exits with status 2; under Icon
+  9 the status is 1.
 
 ## How well it is tested
 
@@ -448,6 +460,15 @@ operation is in the source:
 
 - `name` called by way of a procedure value
 
+The traceback is what Icon 9 writes, but for this: a program may have
+10,000 calls of procedures under way, in the main co-expression and in
+each other one, where Icon has room for about 500 (more if
+`$MSTKSIZE` makes its stack larger, and fewer if a call has much on the
+stack).  The call that is one too many is run-time error 301, as in
+Icon, which `&error` does not make a failure; its traceback has every
+call, and so is longer than Icon's.  In a co-expression Icon has no
+such check, and a recursion without end may crash it.
+
 The machine is in `internal/interp`, whose first comment describes it.
 A co-expression is a machine of its own in the goroutine that `rt`
 gives it.  `doc/FINDINGS.md` has how the machine differs from Icon's,
@@ -456,9 +477,9 @@ where its time goes, and what its linker changes in the code.
 It is tested as gocon is:
 
 - `go test ./...` also runs the programs of `test` under goconx; all
-  22 give what Icon 9 gives.  So does that of
-  `internal/interp/testdata`, which is of tracing and of the message
-  of an error.
+  22 give what Icon 9 gives.  So do those of
+  `internal/interp/testdata`, which are of tracing and of the messages
+  of errors, tracebacks among them.  Error 301 is tested apart.
 - Of the 60 programs of Jcon's suite, the same 59 give the expected
   output.
 - Of the 89 programs of Icon's suite, 84 give the expected output

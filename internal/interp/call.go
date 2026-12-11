@@ -114,6 +114,10 @@ func (m *machine) nameOf(v rt.V) (string, bool) {
 // call begins a call of a procedure of the program.  The stack is cut
 // back to where the procedure was; its result will go there.
 func (m *machine) call(p *procedure, base int, args []rt.V) {
+	if rt.Level >= maxLevel {
+		panic(&rt.Error{Num: 301, Msg: "evaluation stack overflow", Fatal: true,
+			Where: m.where(), Trace: m.traceback(false)})
+	}
 	fr := &frame{proc: p, caller: m.fr, ret: m.pc, efp: m.efp, gfp: m.gfp,
 		line: m.line, file: m.file, base: base, nefs: len(m.efs), ngfs: len(m.gfs)}
 	// The variables are in the frame itself if they are few, so that a
@@ -139,6 +143,13 @@ func (m *machine) call(p *procedure, base int, args []rt.V) {
 	fr.Begin(p.name, fr)
 	fr.In()
 }
+
+// maxLevel is how many calls of procedures can be under way, in the
+// program or in a co-expression, before a call is run-time error 301,
+// which ends the program.  Icon's stack has room for about 500 calls,
+// unless $MSTKSIZE makes it larger; this has room for more, but not for
+// a recursion without end, which would take all the memory there is.
+const maxLevel = 10000
 
 // leave ends the call under way, or puts it aside if it suspends: the
 // caller goes on.

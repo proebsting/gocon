@@ -159,16 +159,7 @@ func Call(f V, args ...V) iter.Seq[V] {
 
 // Apply is "f ! l": f called with the elements of the list l, or the
 // fields of the record l.
-func Apply(f, l V) iter.Seq[V] {
-	switch l.k {
-	case kList:
-		return Call(f, append([]V(nil), l.list().e...)...)
-	case kRecord:
-		return Call(f, append([]V(nil), l.rec().f...)...)
-	}
-	fail(108, "list expected", l)
-	return nil
-}
+func Apply(f, l V) iter.Seq[V] { return Call(f, Elements(l)...) }
 
 // ProcOf is proc(x, i).
 func ProcOf(x, i V) (V, bool) {

@@ -1,0 +1,4 @@
+#  f ! l, when l is not a list or a record
+procedure main()
+   write ! 3
+end
