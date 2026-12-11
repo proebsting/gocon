@@ -1023,7 +1023,7 @@ func (c *compiler) resumeSite(p *procedure, k int) string {
 		})
 		return fmt.Sprintf("f.At = %d\n", inv) + c.first(p, k, fmt.Sprintf("step_%s()", in.Site.ID))
 	}
-	return fmt.Sprintf("return f.Resume(%d, %d) // the next result, please\n", k, p.funcs[p.cur].at)
+	return fmt.Sprintf("f.At = %d // under way again\nreturn true // the next result, please\n", p.funcs[p.cur].at)
 }
 
 // maybe returns the Go that puts the result of expr, which may have

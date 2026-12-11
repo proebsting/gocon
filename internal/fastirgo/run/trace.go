@@ -162,10 +162,6 @@ func trace(level int, at *Insn, what string) {
 	rt.Write(rt.Errout, rt.Str(fmt.Sprintf("%-13s: %4d  %s%s", file, line, strings.Repeat("| ", level), what)))
 }
 
-// resumedAt is the ResumeSite that last resumed an invocation, where
-// "p resumed" is traced.
-var resumedAt *Insn
-
 // coName returns the name of the co-expression c, which is its image
 // less the count of its results.
 func coName(c rt.V) string {

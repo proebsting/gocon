@@ -266,15 +266,6 @@ func Match(match func(rt.V) (rt.V, bool), x rt.V, body func(rt.V) bool) {
 	}
 }
 
-// Resume is the ResumeSite instruction r of the invocation by the
-// instruction k: what it returns is what the closure does, that its
-// generator is to go on.
-func (f *Frame) Resume(r, k int) bool {
-	resumedAt = &f.P.Insns[r]
-	f.At = k // which is under way again
-	return true
-}
-
 // arguments returns the arguments of the call by the instruction k of p,
 // n of them, as many as a function has parameters (so that the run-time
 // system need not make a slice of them).  The code has put their values
@@ -466,6 +457,17 @@ func (f *Frame) Return(k int, v rt.V) (rt.V, bool) {
 	return v, true
 }
 
+// at returns the instruction under way in the frame f, if there is one.
+// When f's code asks a generator for another result, it is the
+// invocation of the generator again, which a ResumeSite is on the line
+// of.
+func (f *Frame) at() *Insn {
+	if f == nil {
+		return nil
+	}
+	return &f.P.Insns[f.At]
+}
+
 // suspend is a frame's Yield: suspend v, at the instruction f.At.  The
 // call is not under way while the consumer, its caller's code, has the
 // result.
@@ -484,7 +486,7 @@ func (f *Frame) suspend(v rt.V) bool {
 	more := f.consumer(v)
 	here = f
 	if more && tracing() {
-		trace(rt.Level, resumedAt, f.P.Name+" resumed")
+		trace(rt.Level, f.caller.at(), f.P.Name+" resumed")
 	}
 	rt.Level++
 	f.rf.In()
