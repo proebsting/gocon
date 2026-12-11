@@ -33,9 +33,8 @@ type function struct {
 	entries []int // where a run of it may begin
 	cutTo   []int // the Cuts that end a function inside this one and go on in it
 
-	code    strings.Builder
-	head    string       // what the code begins with
-	targets map[int]bool // the instructions in it that a goto goes to
+	targets map[int]bool  // the instructions in it that a goto goes to
+	names   map[byte]bool // what of v, s and g its world's code names (see mentions)
 
 	// Where its Go variables are declared (see place)
 	locals []string // in it
@@ -59,7 +58,7 @@ func (p *procedure) functions() error {
 		if !ok {
 			i = len(p.funcs)
 			index[key] = i
-			p.funcs = append(p.funcs, &function{kind: kind, id: id, at: -1, world: -1, targets: map[int]bool{}})
+			p.funcs = append(p.funcs, &function{kind: kind, id: id, at: -1, world: -1, targets: map[int]bool{}, names: map[byte]bool{}})
 		}
 		return i
 	}

@@ -30,6 +30,7 @@ type operator struct {
 	result string //
 
 	spills bool // it puts its operands in the frame itself, if it fails with an error
+	pure   bool // it only gives a value: it cannot raise an error
 }
 
 // op returns the operator name of arity operands, args being the
@@ -81,7 +82,7 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 		return operator{kind: "match", expr: d(0)}, nil
 
 	case "&2": // (where &error is not to make errors failures)
-		return operator{kind: "value", expr: r(1)}, nil
+		return operator{kind: "value", expr: r(1), pure: true}, nil
 	case ":=2":
 		return operator{kind: "assign"}, nil
 	case ":=:2":
@@ -167,7 +168,7 @@ var comparisons = map[string]struct{ test, result string }{
 // keyword returns the keyword &name, at line of file, as an operator: a
 // value, one that may fail, a sequence, or "fail", which always fails.
 func keyword(name, file string, line int, extension bool) operator {
-	value := func(expr string) operator { return operator{kind: "value", expr: expr} }
+	value := func(expr string) operator { return operator{kind: "value", expr: expr, pure: true} }
 	if extension {
 		return operator{kind: "maybe", expr: call("run.Keyword", strconv.Quote(name))}
 	}
