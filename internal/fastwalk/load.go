@@ -1,0 +1,116 @@
+package fastwalk
+
+import (
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"gocon/internal/front"
+	"gocon/rt"
+)
+
+// A Program is an Icon program, ready to run.
+type Program struct {
+	globals map[string]*rt.V // the global variables, by name
+	names   []string         // their names, in the order they were made
+	main    *proc
+}
+
+// Load reads the program whose main source file is at path, with the
+// files in more and those that they link, and makes its procedures.
+// &progname is the name of the main file, without ".icn".
+func Load(path string, more ...string) (*Program, error) {
+	tree, _, err := front.Tree(path, more...)
+	if err != nil {
+		return nil, err
+	}
+	if len(tree.Extensions) > 0 {
+		return nil, fmt.Errorf("%s: the extension %s is not supported", path, tree.Extensions[0].Name)
+	}
+	// The translator, which front.Tree ran in this process, told the
+	// run-time system of its own procedures and globals.
+	rt.Forget()
+	rt.SetProgname(rt.Str(strings.TrimSuffix(filepath.Base(path), ".icn")))
+
+	prog := &Program{globals: map[string]*rt.V{}}
+	for _, d := range tree.Declarations {
+		switch d.Type {
+		case "Global":
+			for _, id := range d.IdList {
+				prog.global(id.Name)
+			}
+		case "Record":
+			var fields []string
+			for _, id := range d.IdList {
+				fields = append(fields, id.Name)
+			}
+			*prog.global(d.Ident.Name) = rt.Constructor(rt.NewRecordType(d.Ident.Name, fields...))
+		}
+	}
+	for _, d := range tree.Declarations {
+		if d.Type == "ProcDecl" {
+			p, err := prog.procedure(d)
+			if err != nil {
+				return nil, err
+			}
+			*prog.global(p.name) = p.value
+		}
+	}
+	if m, ok := prog.globals["main"]; ok {
+		if p, _ := rt.Callee(*m, 0); p != nil {
+			prog.main, _ = p.Impl().(*proc)
+		}
+	}
+	if prog.main == nil {
+		return nil, fmt.Errorf("%s: no main procedure", path)
+	}
+
+	// A global named as a function of Icon has that function, unless
+	// it is a procedure or a record.  The run-time system is told of
+	// the globals, for display and variable, and that the name of a
+	// procedure, record or function means what its variable has.
+	var plain []string
+	var vars []*rt.V
+	for _, name := range prog.names {
+		v := prog.globals[name]
+		if fn, ok := rt.Function(name); ok && v.IsNull() {
+			*v = fn
+		}
+		if v.IsNull() {
+			plain = append(plain, name)
+			vars = append(vars, v)
+		} else {
+			rt.Reassigned(name, v)
+		}
+	}
+	rt.Globals(strings.Join(plain, " "), vars...)
+	return prog, nil
+}
+
+// global returns the global variable called name, which it makes if
+// there is none.
+func (prog *Program) global(name string) *rt.V {
+	v, ok := prog.globals[name]
+	if !ok {
+		v = new(rt.V)
+		prog.globals[name] = v
+		prog.names = append(prog.names, name)
+	}
+	return v
+}
+
+// Run runs the program, with the arguments args for its main procedure,
+// and ends the process.
+func (prog *Program) Run(args []string) {
+	list := make([]rt.V, len(args))
+	for i, a := range args {
+		list[i] = rt.Str(a)
+	}
+	rt.Run(func() {
+		var arg []rt.V
+		if prog.main.nparams > 0 {
+			arg = []rt.V{rt.NewList(list...)}
+		}
+		prog.main.call(arg, func(rt.V) bool { return false }, nil, nil)
+	})
+}

@@ -1,14 +1,17 @@
 #!/bin/sh
 #
-#  bench/seq [-n runs] [name ...] -- time the seq interpreter
+#  bench/seq [-n runs] [name ...] -- time the experimental interpreters
 #
 #  Each of Jcon's benchmark programs (as bench/run makes them larger) is
 #  run by the seq interpreter (internal/seq, on IR that jcont writes), by
-#  goconx (on ucode that gocont writes), as translated to Go by gocon,
-#  and by icont.  The outputs are compared with icont's, but for the
+#  the two interpreters of the syntax tree (internal/walk, the reference,
+#  and internal/fastwalk), by goconx (on ucode that gocont writes), as
+#  translated to Go by gocon, and by icont.  The outputs are compared with icont's, but for the
 #  lines of post.icn that report the implementation, time and storage.
 #  The CPU seconds (user + system) are reported, the least of the runs,
-#  and seq's as a multiple of goconx's.
+#  and seq's and fastwalk's as multiples of goconx's.  The times of the
+#  interpreters of the tree include translating the program to its tree,
+#  which they do as they begin.
 #
 #  It needs Jcon's jcont, which needs java, for the IR: $JCONT, or
 #  ../jcon/bin/jcont.  The translating is not timed.
@@ -72,8 +75,10 @@ for c in goconc gocont goconx; do
     go build -o _build/seq/$c ../cmd/$c || exit 1
 done
 go build -o _build/seq/seqrun ../internal/seq/seqrun || exit 1
+go build -o _build/seq/walkrun ../internal/walk/walkrun || exit 1
+go build -o _build/seq/fastwalkrun ../internal/fastwalk/fastwalkrun || exit 1
 
-echo "             seq   goconx       go    icont   seq/goconx"
+echo "             seq     walk fastwalk   goconx       go    icont   seq/goconx fastwalk/goconx"
 for p; do
     d=_build/seq/$p
     mkdir -p $d/go
@@ -90,16 +95,18 @@ for p; do
     (cd $d && icont -s -o $p.ixe $p.icn) || continue
 
     s="_build/seq/seqrun $d/$p.json -- $a"
+    w="_build/seq/walkrun $d/$p.icn $a"
+    fw="_build/seq/fastwalkrun $d/$p.icn $a"
     u="_build/seq/goconx $d/$p.ux $a"
     OUTPUT=1 sh -c "$d/$p.ixe $a" 2>&1 | filter >$d/i.out
     note=
-    for x in "$s" "$u" "$d/$p.gox $a"; do
+    for x in "$s" "$w" "$fw" "$u" "$d/$p.gox $a"; do
 	OUTPUT=1 sh -c "$x" 2>&1 | filter >$d/x.out
 	cmp -s $d/i.out $d/x.out || note="$note  (${x%% *}: output differs from icont's)"
     done
 
     n=$(repeat $p)
     [ $n = 1 ] || note="$note  ($n runs)"
-    echo "$p $(cpu "$s" $n) $(cpu "$u" $n) $(cpu "$d/$p.gox $a" $n) $(cpu "$d/$p.ixe $a" $n)" |
-	awk -v note="$note" '{ printf "%-9s %6s   %6s   %6s   %6s   %10.2f%s\n", $1, $2, $3, $4, $5, $2 / $3, note }'
+    echo "$p $(cpu "$s" $n) $(cpu "$w" $n) $(cpu "$fw" $n) $(cpu "$u" $n) $(cpu "$d/$p.gox $a" $n) $(cpu "$d/$p.ixe $a" $n)" |
+	awk -v note="$note" '{ printf "%-9s %6s   %6s   %6s   %6s   %6s   %6s   %10.2f %15.2f%s\n", $1, $2, $3, $4, $5, $6, $7, $2 / $5, $4 / $5, note }'
 done

@@ -274,12 +274,14 @@ what profiles showed (`GOCON_CPUPROFILE`, and seqrun's `SEQMEMPROF`):
   `rt.Deref`, which Go does not inline, for an operand that is a value.
 - What a run of the interpreter ends with is two words, not twelve.
 - A `Var` whose value is all that is wanted fetches the value, where
-  only instructions that change nothing come before its use and a
-  liveness analysis of the temporaries shows that nothing reads it
-  later (`optimize.go`).  Icon dereferences when an operation is
+  only instructions that change nothing come before its use and nothing
+  reads its temporary later.  Icon dereferences when an operation is
   carried out, so in `x + f()` the Var must give the variable.  This
-  made the backtracking test 8% faster; Jcon's IR generator could say
-  it more simply (`internal/seq/FRONTEND.md`).
+  made the backtracking test 8% faster.  seq first found such Vars with
+  a liveness analysis of the temporaries; at seq's request
+  (`internal/seq/FRONTEND.md`) Jcon's IR generator now marks them
+  (`rval`), from the tree, and marks a seventh more of them on two of the
+  benchmarks.
 - For scanning, allocation was the cost: 3.2 GB for one test.  A
   function's arguments are padded to its arity in the frame, so that
   `rt` does not make a slice; the first result of a sequence is taken

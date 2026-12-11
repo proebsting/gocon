@@ -15,6 +15,7 @@ import (
 type (
 	jDoc struct {
 		Format       string
+		Revision     int
 		Declarations []jDecl
 	}
 	jDecl struct {
@@ -28,6 +29,7 @@ type (
 		StaticList []string
 		CodeList   []jChunk
 		CodeStart  *jLabel
+		Suspends   json.RawMessage // not null if the procedure may suspend
 	}
 	jChunk struct {
 		Label    jLabel
@@ -67,12 +69,9 @@ type (
 		SiteList                               []jID
 		Expr, Value, Rhs, Target, Subject, Pos *jTmp
 		Field                                  string
+		Rval                                   *string // of a Var: see below
 	}
 )
-
-// plain is set (by $SEQPLAIN, for trying) to leave the code as it is
-// but for straighten.
-var plain = os.Getenv("SEQPLAIN") != ""
 
 // Load reads the IR of the files and makes a program of them, the
 // main procedure being in one of them.  Name is what &progname is to be.
@@ -90,6 +89,9 @@ func Load(name string, files ...string) (*Program, error) {
 		}
 		if d.Format != "jcon-ir" {
 			return nil, fmt.Errorf("%s: not Jcon's IR", file)
+		}
+		if d.Revision < 1 { // which added rval and suspends
+			return nil, fmt.Errorf("%s: written by a jcont older than revision 1 of the IR", file)
 		}
 		docs = append(docs, d)
 	}
@@ -167,6 +169,7 @@ func (p *Program) global(name string) int {
 // procedure adds the procedure d to the program.
 func (p *Program) procedure(d jDecl) error {
 	pr := &proc{name: d.Name, prog: p, nparams: len(d.ParamList), varargs: d.Accumulate != nil}
+	pr.suspends = len(d.Suspends) > 0 && string(d.Suspends) != "null"
 	pr.names = append(append(pr.names, d.ParamList...), d.LocalList...)
 	pr.nstatics = len(d.StaticList)
 	pr.statics = make([]rt.V, len(d.StaticList))
@@ -229,6 +232,7 @@ func (p *Program) procedure(d jDecl) error {
 	}
 
 	for _, c := range d.CodeList {
+		chunk := len(pr.code) // where the chunk begins
 		for _, j := range c.InsnList {
 			in := insn{lhs: tmp(j.Lhs), fail: label(j.FailLabel), site: -1, target: -1, other: -1}
 			if j.Coord != nil {
@@ -253,6 +257,13 @@ func (p *Program) procedure(d jDecl) error {
 				in.op, in.target = opGoto, label(j.TargetLabel)
 			case "Var":
 				in.op, in.n = p.variable(pr, j.Name, local, static)
+				if j.Rval != nil {
+					// The value will do: nothing can change the
+					// variable before the one instruction that
+					// reads the temporary dereferences it, as
+					// Jcon's IR generator promises.
+					in.op = valueOf[in.op]
+				}
 			case "Key":
 				p.keyword(&in, j.Name)
 			case "IntLit":
@@ -292,6 +303,9 @@ func (p *Program) procedure(d jDecl) error {
 				if err := operator(&in, j.Fn.Name, j.Fn.Arity, j.Fn.Rval != nil); err != nil {
 					return fmt.Errorf("procedure %s: %v", d.Name, err)
 				}
+				if j.Fn.Name == "@" && j.Fn.Arity == 2 {
+					keepVariable(pr.code[chunk:], in.args[1]) // (the operands are c, x)
+				}
 			case "Call":
 				in.op = opCall
 				in.args = append([]int{tmp(&jTmp{j.Fn.Name})}, in.args...)
@@ -320,7 +334,6 @@ func (p *Program) procedure(d jDecl) error {
 				in.target, in.other = label(j.ThenLabel), label(j.ElseLabel)
 			case "Succeed":
 				in.op, in.target = opSucceed, label(j.ResumeLabel)
-				pr.suspends = pr.suspends || j.ResumeLabel != nil
 				args(j.Expr)
 			case "Fail":
 				in.op = opFail
@@ -347,9 +360,6 @@ func (p *Program) procedure(d jDecl) error {
 	}
 	pr.start = label(d.CodeStart)
 	pr.start = straighten(pr.code, pr.start)
-	if !plain {
-		valueVars(pr.code, len(joins), len(tmps))
-	}
 	pr.ntmps, pr.nsites, pr.njoins, pr.nflags = len(tmps), len(sites), len(joins), len(flags)
 	pr.nvars = len(pr.names)
 
@@ -361,6 +371,27 @@ func (p *Program) procedure(d jDecl) error {
 	p.globals[p.global(pr.name)] = pr.value
 	return missing
 }
+
+// keepVariable undoes rval for the Var of code (a chunk so far) that last
+// put something in tmp, if there is one.  It is for the left operand of
+// x @ c, which Jcon's IR generator marks rval: the value transmitted is
+// x's, but icont shows the variable in a traceback, (variable = 5) @ c.
+func keepVariable(code []insn, tmp int) {
+	for i := len(code) - 1; i >= 0; i-- {
+		if code[i].lhs == tmp {
+			for v, value := range valueOf {
+				if code[i].op == value {
+					code[i].op = v
+				}
+			}
+			return
+		}
+	}
+}
+
+// valueOf has, for each instruction that puts a variable in a temporary,
+// the one that puts its value there.
+var valueOf = map[opcode]opcode{opLocal: opLocalValue, opStatic: opStaticValue, opGlobal: opGlobalValue}
 
 // variable returns what Var name is in pr: a local (which a name that
 // is declared nowhere is, unless it is a function), a static or a
