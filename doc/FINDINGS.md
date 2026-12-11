@@ -549,6 +549,16 @@ call, and the procedure's function returns nothing; a call that wants
 one result gives a consumer that keeps the first.  It is much easier
 to read, and fib(30) went from 0.06 to 0.08 seconds, the rest the same.
 
+The copies of operands into the frame, for the last line of a
+traceback (the operation that went wrong, with its operands), are not
+free: without them the loop of 20 million takes 0.12 seconds, not
+0.14, queens 0.46 to 0.50 and deal 1.25 to 1.30, some 4 to 8%.  They
+were left as they are.  Taking the operands lazily, by a closure in the
+frame that reads the temporaries, would make Go keep the temporaries in
+memory, which is what a `defer` that copied them on a panic cost before
+(all that the Go variables gained); and the temporaries are spread
+over the closures and joins, which would each have to put up their own.
+
 ### Where they stand (December 2026)
 
 `bench/seq`, each time a multiple of icont's (given in CPU seconds, the
