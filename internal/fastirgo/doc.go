@@ -11,6 +11,11 @@
 //     call, a run for a result, or a co-expression begins, where a join
 //     goes on, where a nested invocation leaves the code to go on, and
 //     where an error that &error makes a failure goes.
+//   - A temporary is held in a Go variable when it is surely set, in
+//     the present run of the code, wherever it is read.  The operands of
+//     a call, and of an instruction that may fail with an error, are put
+//     in the frame first, where the support code and a traceback find
+//     them; the arithmetic does that itself, on its slow path.
 //   - The run-time support (package run) is tuned as package seq is:
 //     frames are used again, each with a record for each site; the
 //     arguments of a function are padded in place to its arity; a

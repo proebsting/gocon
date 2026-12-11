@@ -450,6 +450,32 @@ error programs.
 What is left is mostly `rt`'s: a function of one result is had through
 its sequence, a closure, and the stepper of `upto` is another.
 
+### Gotos, and temporaries in Go variables (December 2026)
+
+Two changes that bring the Go closer to what a hand would write did
+little on real programs.
+
+- A jump whose target is known became a `goto`; the switch on `pc` is
+  kept only for the instructions gone to by number as the code runs
+  (where a call, a run for a result or a co-expression begins, where a
+  join goes on, where a nested invocation leaves the code, and where an
+  error that `&error` makes a failure goes).  The loop of 20 million
+  went from 0.28 to 0.23 seconds; the real programs from 0 to 6%
+  (ipxref 0.87 to 0.82, queens 0.70 to 0.66).
+- A temporary is held in a Go variable, not the frame, when it is set,
+  in the present run of the code, wherever it is read (an analysis of
+  the flow from the entries, where a run begins with only the frame).
+  The support code reads a call's operands, and a traceback the
+  operands of an instruction that fails with an error, from the frame,
+  so those are put there first; the arithmetic does that itself, on its
+  slow path only.  Hand-written, a `defer` that puts the variables in
+  the frame on a panic cost all of what they gained, since Go must
+  then keep them in memory.  The loop went from 0.23 to 0.19 seconds;
+  the real programs moved by 0 to 5% (queens 0.66 to 0.63).
+
+So the dispatch and the frame's temporaries were not where the time
+was.  On real programs it is in calls, nested runs and `rt`.
+
 ### Where they stand (December 2026)
 
 `bench/seq`, each time a multiple of icont's (given in CPU seconds, the

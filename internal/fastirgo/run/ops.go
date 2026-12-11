@@ -18,9 +18,11 @@ func Deref(v rt.V) rt.V {
 }
 
 // The arithmetic of two small integers, done here, where Go can inline
-// it, and otherwise by the run-time system.
+// it, and otherwise by the run-time system.  The code may hold the
+// operands in Go variables, so these put them in the frame first, where a
+// traceback finds them.
 
-func Add(a, b rt.V) rt.V {
+func Add(f *Frame, a, b rt.V) rt.V {
 	if x, ok := rt.AsInt(a); ok {
 		if y, ok := rt.AsInt(b); ok {
 			if z := x + y; (z > x) == (y > 0) {
@@ -28,10 +30,11 @@ func Add(a, b rt.V) rt.V {
 			}
 		}
 	}
+	f.operands(a, b)
 	return rt.Add(a, b)
 }
 
-func Sub(a, b rt.V) rt.V {
+func Sub(f *Frame, a, b rt.V) rt.V {
 	if x, ok := rt.AsInt(a); ok {
 		if y, ok := rt.AsInt(b); ok {
 			if z := x - y; (z < x) == (y > 0) {
@@ -39,35 +42,46 @@ func Sub(a, b rt.V) rt.V {
 			}
 		}
 	}
+	f.operands(a, b)
 	return rt.Sub(a, b)
 }
 
-func Mul(a, b rt.V) rt.V {
+func Mul(f *Frame, a, b rt.V) rt.V {
 	const small = 1 << 31 // (whose product cannot overflow)
 	if x, ok := rt.AsInt(a); ok && -small < x && x < small {
 		if y, ok := rt.AsInt(b); ok && -small < y && y < small {
 			return rt.Int(x * y)
 		}
 	}
+	f.operands(a, b)
 	return rt.Mul(a, b)
 }
 
-func Div(a, b rt.V) rt.V {
+func Div(f *Frame, a, b rt.V) rt.V {
 	if x, ok := rt.AsInt(a); ok {
 		if y, ok := rt.AsInt(b); ok && y != 0 && y != -1 {
 			return rt.Int(x / y)
 		}
 	}
+	f.operands(a, b)
 	return rt.Div(a, b)
 }
 
-func Mod(a, b rt.V) rt.V {
+func Mod(f *Frame, a, b rt.V) rt.V {
 	if x, ok := rt.AsInt(a); ok {
 		if y, ok := rt.AsInt(b); ok && y != 0 && y != -1 {
 			return rt.Int(x % y)
 		}
 	}
+	f.operands(a, b)
 	return rt.Mod(a, b)
+}
+
+// operands puts the operands of the instruction being carried out in
+// the frame, as the traceback of an error wants them.
+func (f *Frame) operands(a, b rt.V) {
+	in := &f.P.Insns[f.At]
+	f.T[in.Args[0]], f.T[in.Args[1]] = a, b
 }
 
 // Null is /x: x, if its value is null.

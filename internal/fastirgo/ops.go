@@ -3,6 +3,7 @@ package fastirgo
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // What each operator is in Go.  The operands are temporaries, which may
@@ -25,14 +26,16 @@ type operator struct {
 	expr   string
 	ab     string // of a test: the operands, which the test and the result name a and b
 	result string //
+
+	spills bool // it puts its operands in the frame itself, if it fails with an error
 }
 
 // op returns the operator name of arity operands, args being the
-// temporaries, for the instruction k; valueOf gives the Go of the value
-// of a temporary (see procedure.value).
-func op(name string, arity int, rval bool, args []int, k int, valueOf func(t int) string) (operator, error) {
-	r := func(i int) string { return fmt.Sprintf("t[%d]", args[i]) } // as it is
-	d := func(i int) string { return valueOf(args[i]) }              // its value
+// temporaries, for the instruction k; tmp gives the Go of a temporary,
+// and valueOf the Go of its value (see procedure.t and procedure.value).
+func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(t int) string) (operator, error) {
+	r := func(i int) string { return tmp(args[i]) }     // as it is
+	d := func(i int) string { return valueOf(args[i]) } // its value
 	value := func(f string, operands ...string) operator {
 		return operator{kind: "value", expr: call(f, operands...)}
 	}
@@ -117,6 +120,9 @@ func op(name string, arity int, rval bool, args []int, k int, valueOf func(t int
 	}
 	if arity == 2 {
 		if f, ok := values2[name]; ok {
+			if strings.HasPrefix(f, "run.") {
+				return operator{kind: "value", expr: call(f, "f", d(0), d(1)), spills: true}, nil
+			}
 			return value(f, d(0), d(1)), nil
 		}
 		if c, ok := comparisons[name]; ok {

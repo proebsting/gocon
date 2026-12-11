@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"go/format"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -143,6 +144,10 @@ type procedure struct {
 	known map[int]string
 
 	targets    map[int]bool     // the instructions that a goto goes to
+	at         int              // the instruction being compiled
+	next       [][]int          // where each goes on, when it has done what it does
+	failNext   [][]int          // and where it goes when it fails
+	held       map[int]bool     // the temporaries held in Go variables
 	entries    map[int]bool     // and those that may be gone to by number, by the switch
 	dispatched bool             // the code goes to the switch from inside itself
 	cells      map[int]string   // the variable of each Var, by instruction
@@ -222,25 +227,44 @@ func (c *compiler) procedure(d jDecl) error {
 	}
 	p.keepVariables()
 
-	// The code of each instruction, and which are jumped to and entered
-	p.targets, p.entries = map[int]bool{}, map[int]bool{}
-	p.enter(p.label(d.CodeStart))
-	bodies := make([]string, len(p.insns))
+	// The code of each instruction.  It is made twice: first with every
+	// temporary in the frame, to learn where the code goes, and then with
+	// the temporaries that can be held in Go variables held so.
+	var bodies []string
 	var table bytes.Buffer
-	for k := range p.insns {
-		if k == p.chunk[k] {
-			p.known = map[int]string{}
+	p.held = map[int]bool{}
+	for pass := 1; pass <= 2; pass++ {
+		p.targets, p.entries = map[int]bool{}, map[int]bool{}
+		p.next, p.failNext = make([][]int, len(p.insns)), make([][]int, len(p.insns))
+		p.enter(p.label(d.CodeStart))
+		bodies = make([]string, len(p.insns))
+		table.Reset()
+		for k := range p.insns {
+			if k == p.chunk[k] {
+				p.known = map[int]string{}
+			}
+			p.at = k
+			body, err := c.instruction(p, k)
+			if err != nil {
+				return fmt.Errorf("procedure %s: %v", d.Name, err)
+			}
+			if strings.Contains(body, "f.At = ") {
+				p.enter(p.failure(k)) // where an error that &error makes a failure goes
+				if !p.ops[k].spills {
+					body = p.spill(k) + body
+				}
+			}
+			if last := lastLine(body); !strings.HasPrefix(last, "goto ") &&
+				!strings.HasPrefix(last, "return") && !strings.HasPrefix(last, "panic") {
+				p.next[k] = append(p.next[k], k+1)
+			}
+			bodies[k] = body
+			p.learn(k)
+			table.WriteString(p.insn(k) + ",\n")
 		}
-		body, err := c.instruction(p, k)
-		if err != nil {
-			return fmt.Errorf("procedure %s: %v", d.Name, err)
+		if pass == 1 {
+			p.held = p.holdable()
 		}
-		if strings.Contains(body, "f.At = ") {
-			p.enter(p.failure(k)) // where an error that &error makes a failure goes
-		}
-		bodies[k] = body
-		p.learn(k)
-		table.WriteString(p.insn(k) + ",\n")
 	}
 	var code bytes.Buffer
 	for k, body := range bodies {
@@ -253,12 +277,11 @@ func (c *compiler) procedure(d jDecl) error {
 		}
 		code.WriteString(body)
 	}
-	if last := lastLine(bodies[len(bodies)-1]); !strings.HasPrefix(last, "goto ") &&
-		!strings.HasPrefix(last, "return") && !strings.HasPrefix(last, "panic") {
+	if n := len(p.insns); slices.Contains(p.next[n-1], n) || p.targets[n] || p.entries[n] {
+		if p.targets[n] || p.entries[n] { // (a label after the last instruction)
+			fmt.Fprintf(&code, "L%d:\n", n)
+		}
 		code.WriteString("panic(\"fastirgo: the code ends\")\n")
-	}
-	if n := len(p.insns); p.targets[n] || p.entries[n] { // (a label after the last instruction)
-		fmt.Fprintf(&code, "L%d:\npanic(\"fastirgo: the code ends\")\n", n)
 	}
 	var dispatch bytes.Buffer // the instructions that may be gone to by number
 	for k := 0; k <= len(p.insns); k++ {
@@ -288,6 +311,16 @@ func (c *compiler) procedure(d jDecl) error {
 	fmt.Fprintf(w, "func code_%s(f *run.Frame, pc, level int) run.Sig {\n", name)
 	fmt.Fprintf(w, "t, v, s, g := f.T, f.Vars, f.P.Statics, globals\n")
 	fmt.Fprintf(w, "var sg run.Sig\n_, _, _, _, _ = t, v, s, g, sg\n")
+	if len(p.held) > 0 {
+		var held []string
+		for n := range p.ntmps {
+			if p.held[n] {
+				held = append(held, p.t(n))
+			}
+		}
+		fmt.Fprintf(w, "var %s rt.V // temporaries held here, not in the frame\n", strings.Join(held, ", "))
+		fmt.Fprintf(w, "%s = %s\n", strings.Repeat("_, ", len(held)-1)+"_", strings.Join(held, ", "))
+	}
 	if p.dispatched {
 		fmt.Fprintf(w, "dispatch:\n")
 	}
@@ -338,9 +371,9 @@ func (p *procedure) learn(k int) {
 func (p *procedure) value(t int) string {
 	switch what := p.known[t]; what {
 	case "":
-		return fmt.Sprintf("run.Deref(t[%d])", t)
+		return "run.Deref(" + p.t(t) + ")"
 	case "value":
-		return fmt.Sprintf("t[%d]", t)
+		return p.t(t)
 	default:
 		return what // the variable, which is dereferenced so
 	}
@@ -358,7 +391,141 @@ func (p *procedure) assign(x int, v string) string {
 // jump returns the Go that goes to the instruction pc.
 func (p *procedure) jump(pc int) string {
 	p.targets[pc] = true
+	p.next[p.at] = append(p.next[p.at], pc)
 	return fmt.Sprintf("goto L%d\n", pc)
+}
+
+// failTo returns the Go that goes to the instruction pc when the
+// instruction being compiled fails, which has not set its temporary.
+func (p *procedure) failTo(pc int) string {
+	p.targets[pc] = true
+	p.failNext[p.at] = append(p.failNext[p.at], pc)
+	return fmt.Sprintf("goto L%d\n", pc)
+}
+
+// t returns the Go of the temporary n: t[n] in the frame, or tn, a Go
+// variable, if it is held.
+func (p *procedure) t(n int) string {
+	if p.held[n] {
+		return fmt.Sprintf("t%d", n)
+	}
+	return fmt.Sprintf("t[%d]", n)
+}
+
+// spill returns the Go that puts the instruction k's operands that are
+// held in Go variables in the frame, where the support code finds them:
+// a call's, and those of an instruction that may fail with an error,
+// which a traceback shows.
+func (p *procedure) spill(k int) string {
+	s := ""
+	for _, n := range p.operands(k) {
+		if p.held[n] {
+			s += fmt.Sprintf("t[%d] = t%d\n", n, n)
+		}
+	}
+	return s
+}
+
+// operands returns the temporaries that the run.Insn of k has, which the
+// support code may look at.
+func (p *procedure) operands(k int) []int {
+	in := &p.insns[k]
+	var args []int
+	switch in.Type {
+	case "OpFunction":
+		for i := range in.ArgList {
+			args = append(args, p.tmp(&in.ArgList[i]))
+		}
+	case "Call":
+		args = append(args, p.tmp(&jTmp{in.Fn.Name}))
+		for i := range in.ArgList {
+			args = append(args, p.tmp(&in.ArgList[i]))
+		}
+	case "Field":
+		args = append(args, p.tmp(in.Expr))
+	}
+	return args
+}
+
+// holdable returns the temporaries that can be held in Go variables:
+// those that are set, in the present run of the code, wherever they are
+// read.  A run begins at an instruction gone to by number (an entry),
+// with only what is in the frame.  The support code finds the operands
+// of an instruction in the frame (see spill), and ScanSwap swaps two
+// temporaries in place, so those are left there.
+func (p *procedure) holdable() map[int]bool {
+	n := len(p.insns)
+	// set[k][t]: the temporary t is surely set when the instruction k
+	// begins, in the present run.  This begins as true but at entries,
+	// and is made false wherever some way to k does not set t.
+	set := make([][]bool, n+1)
+	for k := range set {
+		set[k] = make([]bool, p.ntmps)
+		for t := range set[k] {
+			set[k][t] = !p.entries[k]
+		}
+	}
+	for changed := true; changed; {
+		changed = false
+		for k := range n {
+			after := slices.Clone(set[k])
+			if lhs := p.tmp(p.insns[k].Lhs); lhs >= 0 {
+				after[lhs] = true
+			}
+			for _, e := range []struct {
+				to  []int
+				has []bool
+			}{{p.next[k], after}, {p.failNext[k], set[k]}} {
+				for _, j := range e.to {
+					for t, ok := range set[j] {
+						if ok && !e.has[t] {
+							set[j][t], changed = false, true
+						}
+					}
+				}
+			}
+		}
+	}
+	held := map[int]bool{}
+	for t := range p.ntmps {
+		held[t] = true
+	}
+	for k := range n {
+		in := &p.insns[k]
+		for _, t := range p.reads(in) {
+			if !set[k][t] {
+				held[t] = false
+			}
+		}
+		if in.Type == "ScanSwap" {
+			held[p.tmp(in.Subject)], held[p.tmp(in.Pos)] = false, false
+		}
+	}
+	for t, ok := range held {
+		if !ok {
+			delete(held, t)
+		}
+	}
+	return held
+}
+
+// reads returns the temporaries that the instruction in reads.
+func (p *procedure) reads(in *jInsn) []int {
+	var ts []int
+	for _, t := range []*jTmp{in.Rhs, in.Value, in.Target, in.Expr, in.Subject, in.Pos} {
+		if t != nil {
+			ts = append(ts, p.tmp(t))
+		}
+	}
+	for _, list := range [][]jTmp{in.ArgList, in.ValueList} {
+		for i := range list {
+			ts = append(ts, p.tmp(&list[i]))
+		}
+	}
+	if in.Type == "Call" {
+		ts = append(ts, p.tmp(&jTmp{in.Fn.Name}))
+	}
+	return ts
 }
 
 // enter notes that the code may begin at, or go on at, the instruction
@@ -430,22 +597,14 @@ func (p *procedure) insn(k int) string {
 	if in.Coord != nil {
 		s += fmt.Sprintf("File: %q, Line: %d, ", in.Coord.File, in.Coord.Line)
 	}
-	var args []int
+	args := p.operands(k)
 	switch in.Type {
 	case "OpFunction":
 		s += fmt.Sprintf("Op: %q, ", in.Fn.Name)
-		for i := range in.ArgList {
-			args = append(args, p.tmp(&in.ArgList[i]))
-		}
 	case "Call":
 		s += `Op: "call", `
-		args = append(args, p.tmp(&jTmp{in.Fn.Name}))
-		for i := range in.ArgList {
-			args = append(args, p.tmp(&in.ArgList[i]))
-		}
 	case "Field":
 		s += `Op: "field", `
-		args = append(args, p.tmp(in.Expr))
 	case "Cut":
 		if cut := p.cut(in); len(cut) > 0 {
 			s += fmt.Sprintf("Cut: %s, ", ints(cut))
@@ -547,12 +706,12 @@ func describe(in *jInsn) string {
 func (c *compiler) instruction(p *procedure, k int) (string, error) {
 	in := &p.insns[k]
 	lhs := p.tmp(in.Lhs)
-	t := func(x *jTmp) string { return fmt.Sprintf("t[%d]", p.tmp(x)) }
+	t := func(x *jTmp) string { return p.t(p.tmp(x)) }
 	set := func(expr string) string { // the result is expr
 		if lhs < 0 {
 			return ""
 		}
-		return fmt.Sprintf("t[%d] = %s\n", lhs, expr)
+		return fmt.Sprintf("%s = %s\n", p.t(lhs), expr)
 	}
 	goTo := p.jump
 	fail := p.label(in.FailLabel)
@@ -618,7 +777,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		for i := range in.ArgList {
 			args[i] = p.tmp(&in.ArgList[i])
 		}
-		o, err := op(in.Fn.Name, in.Fn.Arity, in.Fn.Rval != nil, args, k, p.value)
+		o, err := op(in.Fn.Name, in.Fn.Arity, in.Fn.Rval != nil, args, k, p.t, p.value)
 		if err != nil {
 			return "", err
 		}
@@ -647,7 +806,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		p.enter(k + 1)
 		p.enter(p.failure(k))
 		return at + fmt.Sprintf("if pc, sg = f.ResumeSite(%d, %d, level); sg.Kind != run.Go {\nreturn sg\n} else if pc != %d {\n%s}\n",
-			k, site, k+1, p.jump(p.failure(k))), nil
+			k, site, k+1, p.failTo(p.failure(k))), nil
 	case "Cut":
 		if len(p.cut(in)) == 0 {
 			return "", nil // of no site that is resumed
@@ -703,8 +862,8 @@ func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
 	if fail < 0 {
 		fail = k + 1
 	}
-	failing := func() string { return p.jump(fail) } // (a label is made only if it is gone to)
-	done := ""                                       // a site that has had its one result
+	failing := func() string { return p.failTo(fail) } // (a label is made only if it is gone to)
+	done := ""                                         // a site that has had its one result
 	if site := p.site(in); site >= 0 {
 		done = fmt.Sprintf("f.Done[%d] = true\n", site)
 	}
@@ -715,27 +874,27 @@ func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
 		if lhs < 0 {
 			return at + "_ = " + o.expr + "\n" + done, nil
 		}
-		return at + fmt.Sprintf("t[%d] = %s\n", lhs, o.expr) + done, nil
+		return at + fmt.Sprintf("%s = %s\n", p.t(lhs), o.expr) + done, nil
 	case "maybe":
 		if lhs < 0 {
 			return at + fmt.Sprintf("if _, ok := %s; !ok {\n%s}\n", o.expr, failing()) + done, nil
 		}
-		return at + fmt.Sprintf("if r, ok := %s; ok {\nt[%d] = r\n} else {\n%s}\n", o.expr, lhs, failing()) + done, nil
+		return at + fmt.Sprintf("if r, ok := %s; ok {\n%s = r\n} else {\n%s}\n", o.expr, p.t(lhs), failing()) + done, nil
 	case "test":
 		if lhs < 0 {
 			return at + fmt.Sprintf("if a, b := %s; !%s {\n%s}\n", o.ab, o.expr, failing()) + done, nil
 		}
-		return at + fmt.Sprintf("if a, b := %s; %s {\nt[%d] = %s\n} else {\n%s}\n", o.ab, o.expr, lhs, o.result, failing()) + done, nil
+		return at + fmt.Sprintf("if a, b := %s; %s {\n%s = %s\n} else {\n%s}\n", o.ab, o.expr, p.t(lhs), o.result, failing()) + done, nil
 	case "assign":
 		x, y := p.tmp(&in.ArgList[0]), p.tmp(&in.ArgList[1])
 		set := ""
 		if lhs >= 0 {
-			set = fmt.Sprintf("t[%d] = t[%d]\n", lhs, x)
+			set = fmt.Sprintf("%s = %s\n", p.t(lhs), p.t(x))
 		}
 		if store := p.assign(x, p.value(y)); store != "" {
 			return store + set + done, nil
 		}
-		return at + fmt.Sprintf("if !rt.Assign(t[%d], %s) {\n%s}\n", x, p.value(y), failing()) + set + done, nil
+		return at + fmt.Sprintf("if !rt.Assign(%s, %s) {\n%s}\n", p.t(x), p.value(y), failing()) + set + done, nil
 	case "gen":
 		return at + p.invoked(k, fmt.Sprintf("f.Invoke(%d, level, %s)", k, o.expr)), nil
 	case "fail":

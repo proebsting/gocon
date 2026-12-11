@@ -5,10 +5,10 @@
 // seq is (see doc/FINDINGS.md): frames are used again, each has a record
 // for each site, and a call allocates as little as it can.
 //
-// fastirgo makes each procedure a Go function, its Code: a loop around a
-// switch with a case for each instruction of the IR, which goes on with
-// the next instruction by falling through and goes elsewhere by setting
-// pc.  Code is given the frame of the call, where to begin, and the
+// fastirgo makes each procedure a Go function, its Code: the IR's
+// instructions, labeled, in which a jump whose target is known is a goto,
+// and a switch on pc, at the top, for the instructions gone to by number,
+// where a run of the code may begin.  Code is given the frame of the call, where to begin, and the
 // level: the site whose result this run of the code uses, or -1 for the
 // run that begins the call.  It returns a Sig, which says why it ended.
 //
