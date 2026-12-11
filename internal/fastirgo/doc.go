@@ -26,8 +26,10 @@
 //     (functions.go): a Cut ends a site, and since what waits to be
 //     resumed nests, each instruction is in exactly one function.
 //   - A join is a local function, named as the IR names it (join1),
-//     which each Deliver calls; its ResumeJoin returns true, for the
-//     Deliver to go on where it resumes.
+//     which each Deliver calls, the mirror of a generator's consumer:
+//     it is given the value delivered, which every way to each Deliver
+//     sets last in the same temporary, and its ResumeJoin returns true,
+//     for the Deliver to go on where it resumes.
 //   - A co-expression's code is a function given to run.Create, with
 //     copies of the variables it sees.
 //   - Icon's locals and the IR's temporaries are Go variables, declared

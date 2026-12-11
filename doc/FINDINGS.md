@@ -532,6 +532,14 @@ consumer).  A call of a procedure of the program that a global never
 changed names goes to it directly.  fib(30) went from 0.08 to 0.06
 seconds, queens from 0.63 to 0.60, the rest by a hundredth or so.
 
+A Deliver is the mirror of a generator giving a result to its
+consumer, and the join is the consumer.  In all the IR, of 1,875
+joins, 1,844 are given one temporary by every way to every Deliver
+(the one set last), and the other 31 read none of what their Delivers
+set; so a join is a function of the value delivered, `join1(t1)`, and
+a temporary that each function sets before reading is a variable of
+each, not shared.
+
 ### Where they stand (December 2026)
 
 `bench/seq`, each time a multiple of icont's (given in CPU seconds, the

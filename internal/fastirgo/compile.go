@@ -262,8 +262,10 @@ type procedure struct {
 	cur   int // the function being compiled
 
 	// How each site that is resumed is resumed (see modes)
-	mode  map[string]byte
-	preds [][]int // the instructions that may come before each
+	mode map[string]byte
+	// The temporary whose value each join is given (see deliveries)
+	delivered map[string]int
+	preds     [][]int // the instructions that may come before each
 }
 
 // tmp returns the number of the temporary t, which is the IR's: t3 is
@@ -356,6 +358,7 @@ func (c *compiler) procedure(d jDecl) (err error) {
 	if err := p.arrivals(); err != nil {
 		return fmt.Errorf("procedure %s: %v", d.Name, err)
 	}
+	p.deliveries()
 
 	// The code of each instruction, in the function it is in
 	var table bytes.Buffer
@@ -775,7 +778,11 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 	case "EnterInit":
 		return fmt.Sprintf("if f.P.Inited {\n%s}\nf.P.Inited = true\n", p.jump(p.label(in.StartLabel))), nil
 	case "Deliver":
-		return fmt.Sprintf("if %s() {\n%s}\n", in.Join.ID, p.jump(p.label(in.ResumeLabel))) +
+		value := ""
+		if t, ok := p.delivered[in.Join.ID]; ok {
+			value = p.t(t)
+		}
+		return fmt.Sprintf("if %s(%s) {\n%s}\n", in.Join.ID, value, p.jump(p.label(in.ResumeLabel))) +
 			p.after(), nil
 	case "ResumeJoin":
 		return "return true\n", nil
@@ -1177,12 +1184,71 @@ func (p *procedure) variable(c *compiler, name string, value bool) (string, stri
 func (p *procedure) head(f *function) string {
 	p.cur = slices.Index(p.funcs, f)
 	s := ""
-	if f.kind == 'S' {
+	switch f.kind {
+	case 'S':
 		if lhs := p.tmp(p.insns[f.at].Lhs); lhs >= 0 {
 			s = fmt.Sprintf("%s = result\n", p.t(lhs))
 		}
+	case 'J':
+		if t, ok := p.delivered[f.id]; ok {
+			s = fmt.Sprintf("%s = result\n", p.t(t))
+		}
 	}
 	return s + p.jump(f.entries[0])
+}
+
+// deliveries finds the value each join is given: the temporary that
+// every way to each of its Delivers set last, if that is one and the
+// join's code reads it.  A join is then a function of that value, as a
+// closure is of a generator's result.  (In all the IR we have, a join
+// reads none of what its Delivers set differently.)
+func (p *procedure) deliveries() {
+	if p.preds == nil {
+		p.preds = p.predecessors()
+	}
+	last := map[string]map[int]bool{} // by join
+	for k := range p.insns {
+		in := &p.insns[k]
+		if in.Type != "Deliver" {
+			continue
+		}
+		if last[in.Join.ID] == nil {
+			last[in.Join.ID] = map[int]bool{}
+		}
+		seen := map[int]bool{}
+		work := slices.Clone(p.preds[k])
+		if len(work) == 0 {
+			last[in.Join.ID][-1] = true
+		}
+		for len(work) > 0 {
+			j := work[len(work)-1]
+			work = work[:len(work)-1]
+			switch {
+			case seen[j]:
+			case p.insns[j].Lhs != nil:
+				last[in.Join.ID][p.tmp(p.insns[j].Lhs)] = true
+			case len(p.preds[j]) == 0:
+				last[in.Join.ID][-1] = true // (none is set)
+			default:
+				work = append(work, p.preds[j]...)
+			}
+			seen[j] = true
+		}
+	}
+	p.delivered = map[string]int{}
+	for id, ts := range last {
+		if len(ts) != 1 {
+			continue
+		}
+		j := slices.IndexFunc(p.funcs, func(f *function) bool { return f.kind == 'J' && f.id == id })
+		for t := range ts {
+			for k := range p.insns {
+				if t >= 0 && p.fn[k] == j && slices.Contains(p.reads(&p.insns[k]), t) {
+					p.delivered[id] = t
+				}
+			}
+		}
+	}
 }
 
 // arrivals checks what the closures assume of the IR: every result of a
@@ -1223,7 +1289,10 @@ func (p *procedure) goesOn(k int) int {
 var ident = regexp.MustCompile(`\b(t[0-9]+|l_[A-Za-z0-9_]+|(pos|step|x|old)_site[0-9]+|flag[0-9]+|join[0-9]+|out)\b`)
 
 // goType returns the Go type of the Go variable id.
-func goType(id string) string {
+func (p *procedure) goType(id string) string {
+	if _, ok := p.delivered[id]; ok {
+		return "func(result rt.V) bool" // (a join that is given a value)
+	}
 	switch {
 	case strings.HasPrefix(id, "pos_"):
 		return "int"
@@ -1282,6 +1351,12 @@ func (p *procedure) place() {
 			case kept && len(fs) == 1,
 				variable && len(fs) == 1 && (fs[0] == w || temp && p.setFirst(fs[0], id)):
 				p.funcs[fs[0]].locals = append(p.funcs[fs[0]].locals, id)
+			case temp && !slices.ContainsFunc(fs, func(i int) bool { return !p.setFirst(i, id) }):
+				// Each sets it before it reads it, and has its own: they
+				// do not pass a value in it.
+				for _, i := range fs {
+					p.funcs[i].locals = append(p.funcs[i].locals, id)
+				}
 			default:
 				top.shared = append(top.shared, id)
 			}
@@ -1332,7 +1407,15 @@ func (p *procedure) setFirst(i int, id string) bool {
 		if j == 0 {
 			from = f.at
 		}
-		set[e] = f.kind == 'S' && p.tmp(p.insns[from].Lhs) == t
+		switch f.kind {
+		case 'S':
+			set[e] = p.tmp(p.insns[from].Lhs) == t
+		case 'J':
+			v, ok := p.delivered[f.id]
+			set[e] = ok && v == t && j == 0
+		default:
+			set[e] = false
+		}
 	}
 	for changed := true; changed; {
 		changed = false
@@ -1439,6 +1522,11 @@ func (p *procedure) reads(in *jInsn) []int {
 	if in.Type == "Call" {
 		ts = append(ts, p.tmp(&jTmp{in.Fn.Name}))
 	}
+	if in.Type == "Deliver" {
+		if t, ok := p.delivered[in.Join.ID]; ok { // (it gives the join its value)
+			ts = append(ts, t)
+		}
+	}
 	return ts
 }
 
@@ -1475,14 +1563,14 @@ func (p *procedure) assemble(i int) string {
 	decl := func(ids []string) { // a declaration for each type
 		var types []string
 		for _, id := range ids {
-			if t := goType(id); !slices.Contains(types, t) {
+			if t := p.goType(id); !slices.Contains(types, t) {
 				types = append(types, t)
 			}
 		}
 		for _, t := range types {
 			var of []string
 			for _, id := range ids {
-				if goType(id) == t && id != "out" {
+				if p.goType(id) == t && id != "out" {
 					of = append(of, id)
 				}
 			}
@@ -1508,7 +1596,7 @@ func (p *procedure) assemble(i int) string {
 		decl(f.shared)
 		for j, g := range p.funcs {
 			if g.kind == 'J' && g.world == i {
-				fmt.Fprintf(&b, "%s = func() bool {\n%s}\n", g.id, p.assemble(j))
+				fmt.Fprintf(&b, "%s = %s {\n%s}\n", g.id, p.goType(g.id), p.assemble(j))
 			}
 		}
 	}
