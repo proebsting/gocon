@@ -141,8 +141,12 @@ type procedure struct {
 	// its beginning or after an instruction of it that was carried out,
 	// and Jcon's IR does not change a temporary that is still to be read.
 	known map[int]string
-	cells map[int]string   // the variable of each Var, by instruction
-	ops   map[int]operator // the operator of each OpFunction, by instruction
+
+	targets    map[int]bool     // the instructions that a goto goes to
+	entries    map[int]bool     // and those that may be gone to by number, by the switch
+	dispatched bool             // the code goes to the switch from inside itself
+	cells      map[int]string   // the variable of each Var, by instruction
+	ops        map[int]operator // the operator of each OpFunction, by instruction
 
 	// The sites, joins and flags, numbered
 	sites, joins, flags map[string]int
@@ -218,28 +222,49 @@ func (c *compiler) procedure(d jDecl) error {
 	}
 	p.keepVariables()
 
-	var code, table bytes.Buffer
+	// The code of each instruction, and which are jumped to and entered
+	p.targets, p.entries = map[int]bool{}, map[int]bool{}
+	p.enter(p.label(d.CodeStart))
+	bodies := make([]string, len(p.insns))
+	var table bytes.Buffer
 	for k := range p.insns {
 		if k == p.chunk[k] {
 			p.known = map[int]string{}
-			fmt.Fprintf(&code, "\n// %s:\n", p.labelAt[k])
 		}
-		fmt.Fprintf(&code, "case %d: // %s\n", k, describe(&p.insns[k]))
 		body, err := c.instruction(p, k)
 		if err != nil {
 			return fmt.Errorf("procedure %s: %v", d.Name, err)
 		}
-		code.WriteString(body)
-		p.learn(k)
-		if !strings.HasSuffix(body, "continue\n") && !strings.HasPrefix(lastLine(body), "return") &&
-			!strings.HasPrefix(lastLine(body), "panic") {
-			if k+1 < len(p.insns) {
-				code.WriteString("fallthrough\n")
-			} else {
-				code.WriteString("panic(\"fastirgo: the code ends\")\n")
-			}
+		if strings.Contains(body, "f.At = ") {
+			p.enter(p.failure(k)) // where an error that &error makes a failure goes
 		}
+		bodies[k] = body
+		p.learn(k)
 		table.WriteString(p.insn(k) + ",\n")
+	}
+	var code bytes.Buffer
+	for k, body := range bodies {
+		if k == p.chunk[k] {
+			fmt.Fprintf(&code, "\n// %s:\n", p.labelAt[k])
+		}
+		fmt.Fprintf(&code, "// %d: %s\n", k, describe(&p.insns[k]))
+		if p.targets[k] || p.entries[k] {
+			fmt.Fprintf(&code, "L%d:\n", k)
+		}
+		code.WriteString(body)
+	}
+	if last := lastLine(bodies[len(bodies)-1]); !strings.HasPrefix(last, "goto ") &&
+		!strings.HasPrefix(last, "return") && !strings.HasPrefix(last, "panic") {
+		code.WriteString("panic(\"fastirgo: the code ends\")\n")
+	}
+	if n := len(p.insns); p.targets[n] || p.entries[n] { // (a label after the last instruction)
+		fmt.Fprintf(&code, "L%d:\npanic(\"fastirgo: the code ends\")\n", n)
+	}
+	var dispatch bytes.Buffer // the instructions that may be gone to by number
+	for k := 0; k <= len(p.insns); k++ {
+		if p.entries[k] {
+			fmt.Fprintf(&dispatch, "case %d:\ngoto L%d\n", k, k)
+		}
 	}
 
 	name := d.Name
@@ -263,7 +288,11 @@ func (c *compiler) procedure(d jDecl) error {
 	fmt.Fprintf(w, "func code_%s(f *run.Frame, pc, level int) run.Sig {\n", name)
 	fmt.Fprintf(w, "t, v, s, g := f.T, f.Vars, f.P.Statics, globals\n")
 	fmt.Fprintf(w, "var sg run.Sig\n_, _, _, _, _ = t, v, s, g, sg\n")
-	fmt.Fprintf(w, "for {\nswitch pc {\n%s\ndefault:\npanic(\"fastirgo: no such instruction\")\n}\n}\n}\n\n", code.String())
+	if p.dispatched {
+		fmt.Fprintf(w, "dispatch:\n")
+	}
+	fmt.Fprintf(w, "switch pc { // the instructions that are gone to by number, not by goto\n%s}\n", dispatch.String())
+	fmt.Fprintf(w, "panic(\"fastirgo: no such instruction\")\n%s}\n\n", code.String())
 	fmt.Fprintf(w, "var insns_%s = []run.Insn{\n%s}\n\n", name, table.String())
 	return nil
 }
@@ -324,6 +353,46 @@ func (p *procedure) assign(x int, v string) string {
 		return fmt.Sprintf("%s = %s\n", what, v)
 	}
 	return ""
+}
+
+// jump returns the Go that goes to the instruction pc.
+func (p *procedure) jump(pc int) string {
+	p.targets[pc] = true
+	return fmt.Sprintf("goto L%d\n", pc)
+}
+
+// enter notes that the code may begin at, or go on at, the instruction
+// pc found as it runs: at the beginning of a call, a run for a result,
+// or a co-expression; where a join goes on; or where an error that
+// &error makes a failure goes.
+func (p *procedure) enter(pc int) {
+	p.entries[pc] = true
+}
+
+// redispatch returns the Go that goes to the instruction pc, which is
+// known only as the code runs.
+func (p *procedure) redispatch() string {
+	p.dispatched = true
+	return "goto dispatch\n"
+}
+
+// failure returns where the instruction k goes if it has no result.
+func (p *procedure) failure(k int) int {
+	if fail := p.label(p.insns[k].FailLabel); fail >= 0 {
+		return fail
+	}
+	return k + 1 // failure goes on where success does
+}
+
+// invoked returns the Go of the end of an invocation by the instruction
+// k, call, which gives where the code goes on: after k, which follows,
+// or, if the invocation was nested, where the code that used its last
+// result left off, which is known only as the code runs.
+func (p *procedure) invoked(k int, call string) string {
+	p.enter(k + 1) // where a run for a result begins
+	p.enter(p.failure(k))
+	return fmt.Sprintf("if pc, sg = %s; sg.Kind != run.Go {\nreturn sg\n} else if pc != %d {\n%s}\n",
+		call, k+1, p.redispatch())
 }
 
 func lastLine(s string) string {
@@ -485,7 +554,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		}
 		return fmt.Sprintf("t[%d] = %s\n", lhs, expr)
 	}
-	goTo := func(pc int) string { return fmt.Sprintf("pc = %d\ncontinue\n", pc) }
+	goTo := p.jump
 	fail := p.label(in.FailLabel)
 	if fail < 0 {
 		fail = k + 1 // failure goes on where success does
@@ -568,31 +637,38 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 			}
 		}
 		fn := p.value(p.tmp(&jTmp{in.Fn.Name}))
-		return at + args + fmt.Sprintf("if pc, sg = f.Call(%d, level, %s, %d); sg.Kind != run.Go {\nreturn sg\n}\ncontinue\n",
-			k, fn, len(in.ArgList)), nil
+		return at + args + p.invoked(k, fmt.Sprintf("f.Call(%d, level, %s, %d)", k, fn, len(in.ArgList))), nil
 
 	case "ResumeSite":
 		site := numbered(p.sites, in.Site.ID)
-		return at + fmt.Sprintf("if pc, sg = f.ResumeSite(%d, %d, level); sg.Kind != run.Go {\nreturn sg\n}\ncontinue\n", k, site), nil
+		// The next result goes on after this; a run for it begins there
+		// too, if the site is nested, and the code goes on at the
+		// failure label when the invocation is over.
+		p.enter(k + 1)
+		p.enter(p.failure(k))
+		return at + fmt.Sprintf("if pc, sg = f.ResumeSite(%d, %d, level); sg.Kind != run.Go {\nreturn sg\n} else if pc != %d {\n%s}\n",
+			k, site, k+1, p.jump(p.failure(k))), nil
 	case "Cut":
 		if len(p.cut(in)) == 0 {
 			return "", nil // of no site that is resumed
 		}
+		p.enter(k + 1) // where the code goes on after a nested invocation is cut
 		return fmt.Sprintf("if sg = f.Cut(%d, level); sg.Kind != run.Go {\nreturn sg\n}\n", k), nil
 	case "EnterInit":
 		return fmt.Sprintf("if f.P.Inited {\n%s}\nf.P.Inited = true\n", goTo(p.label(in.StartLabel))), nil
 	case "Deliver":
+		p.enter(p.label(in.ResumeLabel)) // where the join's ResumeJoin goes
 		return fmt.Sprintf("f.Joins[%d] = %d\n", numbered(p.joins, in.Join.ID), p.label(in.ResumeLabel)) +
 			goTo(p.label(&in.Join.SuccessLabel)), nil
 	case "ResumeJoin":
-		return fmt.Sprintf("pc = f.Joins[%d]\ncontinue\n", numbered(p.joins, in.Join.ID)), nil
+		return fmt.Sprintf("pc = f.Joins[%d]\n", numbered(p.joins, in.Join.ID)) + p.redispatch(), nil
 	case "ClearFlag":
 		return fmt.Sprintf("f.Flags[%d] = false\n", numbered(p.flags, in.Flag.ID)), nil
 	case "SetFlag":
 		return fmt.Sprintf("f.Flags[%d] = true\n", numbered(p.flags, in.Flag.ID)), nil
 	case "GotoIf":
-		return fmt.Sprintf("if f.Flags[%d] {\npc = %d\n} else {\npc = %d\n}\ncontinue\n",
-			numbered(p.flags, in.Flag.ID), p.label(in.ThenLabel), p.label(in.ElseLabel)), nil
+		return fmt.Sprintf("if f.Flags[%d] {\n%s}\n", numbered(p.flags, in.Flag.ID), p.jump(p.label(in.ThenLabel))) +
+			p.jump(p.label(in.ElseLabel)), nil
 
 	case "Succeed":
 		if in.ResumeLabel == nil {
@@ -603,6 +679,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 	case "Fail":
 		return fmt.Sprintf("return f.Fail(%d)\n", k), nil
 	case "Create":
+		p.enter(p.label(in.CoexpLabel))
 		return set(fmt.Sprintf("f.Create(%d)", p.label(in.CoexpLabel))), nil
 	case "CoRet":
 		return at + fmt.Sprintf("if !f.CoRet(%d, %s) {\nreturn run.Exited\n}\n", k, t(in.Value)) +
@@ -626,8 +703,8 @@ func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
 	if fail < 0 {
 		fail = k + 1
 	}
-	failing := fmt.Sprintf("pc = %d\ncontinue\n", fail)
-	done := "" // a site that has had its one result
+	failing := func() string { return p.jump(fail) } // (a label is made only if it is gone to)
+	done := ""                                       // a site that has had its one result
 	if site := p.site(in); site >= 0 {
 		done = fmt.Sprintf("f.Done[%d] = true\n", site)
 	}
@@ -641,14 +718,14 @@ func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
 		return at + fmt.Sprintf("t[%d] = %s\n", lhs, o.expr) + done, nil
 	case "maybe":
 		if lhs < 0 {
-			return at + fmt.Sprintf("if _, ok := %s; !ok {\n%s}\n", o.expr, failing) + done, nil
+			return at + fmt.Sprintf("if _, ok := %s; !ok {\n%s}\n", o.expr, failing()) + done, nil
 		}
-		return at + fmt.Sprintf("if r, ok := %s; ok {\nt[%d] = r\n} else {\n%s}\n", o.expr, lhs, failing) + done, nil
+		return at + fmt.Sprintf("if r, ok := %s; ok {\nt[%d] = r\n} else {\n%s}\n", o.expr, lhs, failing()) + done, nil
 	case "test":
 		if lhs < 0 {
-			return at + fmt.Sprintf("if a, b := %s; !%s {\n%s}\n", o.ab, o.expr, failing) + done, nil
+			return at + fmt.Sprintf("if a, b := %s; !%s {\n%s}\n", o.ab, o.expr, failing()) + done, nil
 		}
-		return at + fmt.Sprintf("if a, b := %s; %s {\nt[%d] = %s\n} else {\n%s}\n", o.ab, o.expr, lhs, o.result, failing) + done, nil
+		return at + fmt.Sprintf("if a, b := %s; %s {\nt[%d] = %s\n} else {\n%s}\n", o.ab, o.expr, lhs, o.result, failing()) + done, nil
 	case "assign":
 		x, y := p.tmp(&in.ArgList[0]), p.tmp(&in.ArgList[1])
 		set := ""
@@ -658,15 +735,15 @@ func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
 		if store := p.assign(x, p.value(y)); store != "" {
 			return store + set + done, nil
 		}
-		return at + fmt.Sprintf("if !rt.Assign(t[%d], %s) {\n%s}\n", x, p.value(y), failing) + set + done, nil
+		return at + fmt.Sprintf("if !rt.Assign(t[%d], %s) {\n%s}\n", x, p.value(y), failing()) + set + done, nil
 	case "gen":
-		return at + fmt.Sprintf("if pc, sg = f.Invoke(%d, level, %s); sg.Kind != run.Go {\nreturn sg\n}\ncontinue\n", k, o.expr), nil
+		return at + p.invoked(k, fmt.Sprintf("f.Invoke(%d, level, %s)", k, o.expr)), nil
 	case "fail":
-		return failing, nil
+		return failing(), nil
 	case "toby":
-		return at + fmt.Sprintf("if pc, sg = f.ToBy(%d, level, %s); sg.Kind != run.Go {\nreturn sg\n}\ncontinue\n", k, o.expr), nil
+		return at + p.invoked(k, fmt.Sprintf("f.ToBy(%d, level, %s)", k, o.expr)), nil
 	case "match":
-		return at + fmt.Sprintf("if pc, sg = f.Match(%d, level, rt.TabMatch, %s); sg.Kind != run.Go {\nreturn sg\n}\ncontinue\n", k, o.expr), nil
+		return at + p.invoked(k, fmt.Sprintf("f.Match(%d, level, rt.TabMatch, %s)", k, o.expr)), nil
 	}
 	return "", fmt.Errorf("no kind of operator %s", o.kind)
 }

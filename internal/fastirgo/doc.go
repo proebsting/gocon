@@ -5,6 +5,12 @@
 // It began as a copy of irgo, whose package comment describes the Go it
 // writes.  What is added is for speed:
 //
+//   - A procedure's code is a run of labeled instructions, and a jump
+//     whose target is known is a goto.  A switch on pc, at the top, is
+//     only for going to an instruction found as the code runs: where a
+//     call, a run for a result, or a co-expression begins, where a join
+//     goes on, where a nested invocation leaves the code to go on, and
+//     where an error that &error makes a failure goes.
 //   - The run-time support (package run) is tuned as package seq is:
 //     frames are used again, each with a record for each site; the
 //     arguments of a function are padded in place to its arity; a
