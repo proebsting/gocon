@@ -80,7 +80,7 @@ func Mod(f *Frame, a, b rt.V) rt.V {
 // operands puts the operands of the instruction being carried out in
 // the frame, as the traceback of an error wants them.
 func (f *Frame) operands(a, b rt.V) {
-	in := &f.P.Insns[f.At]
+	in := &f.P.Insns[f.TraceAt]
 	f.T[in.Args[0]], f.T[in.Args[1]] = a, b
 }
 

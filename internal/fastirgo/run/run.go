@@ -66,10 +66,10 @@ type Insn struct {
 
 // A Frame is a call of a procedure, or a co-expression.
 type Frame struct {
-	P    *Proc
-	Vars []rt.V // the parameters, and perhaps the locals
-	T    []rt.V // the operands of the instruction under way, by temporary, for a traceback
-	At   int    // the instruction under way, for errors
+	P       *Proc
+	Vars    []rt.V // the parameters, and perhaps the locals
+	T       []rt.V // the operands of the instruction under way, by temporary, for a traceback
+	TraceAt int    // the instruction under way: only for error messages, tracebacks and &trace
 
 	// Yield gives each result of the call to consumer, the code of the
 	// caller that uses it, and reports whether another is wanted.  It
@@ -467,16 +467,16 @@ func (f *Frame) at() *Insn {
 	if f == nil {
 		return nil
 	}
-	return &f.P.Insns[f.At]
+	return &f.P.Insns[f.TraceAt]
 }
 
-// suspend is a frame's Yield: suspend v, at the instruction f.At.  The
+// suspend is a frame's Yield: suspend v, at the instruction f.TraceAt.  The
 // call is not under way while the consumer, its caller's code, has the
 // result.
 func (f *Frame) suspend(v rt.V) bool {
 	v = rt.Returned(v)
 	if tracing() {
-		trace(rt.Level-1, &f.P.Insns[f.At], f.P.Name+" suspended "+rt.TraceImage(v))
+		trace(rt.Level-1, &f.P.Insns[f.TraceAt], f.P.Name+" suspended "+rt.TraceImage(v))
 	}
 	if f.consumer == nil { // only one result is wanted
 		f.val, f.has = v, true
@@ -594,7 +594,7 @@ func noted(r any) {
 	if !ok || e.Where != "" || here == nil {
 		return
 	}
-	in := &here.P.Insns[here.At]
+	in := &here.P.Insns[here.TraceAt]
 	e.Where = fmt.Sprintf("File %s; Line %d", in.File, in.Line)
 	e.Trace = here.traceback(in, !e.Fatal) // (as for 301, which is no operation's)
 }

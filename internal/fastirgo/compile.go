@@ -392,7 +392,7 @@ func (c *compiler) procedure(d jDecl) (err error) {
 		if err != nil {
 			return fmt.Errorf("procedure %s: %v", d.Name, err)
 		}
-		if strings.Contains(body, "f.At = ") && !p.ops[k].spills {
+		if strings.Contains(body, "f.TraceAt = ") && !p.ops[k].spills {
 			body = p.spill(k) + body
 		}
 		code := &p.funcs[p.cur].code
@@ -719,7 +719,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		}
 		return fmt.Sprintf("%s = %s\n", p.t(lhs), expr)
 	}
-	at := fmt.Sprintf("f.At = %d\n", k) // for an error
+	at := fmt.Sprintf("f.TraceAt = %d\n", k) // for an error
 
 	switch in.Type {
 	case "Goto":
@@ -1079,9 +1079,9 @@ func (c *compiler) resumeSite(p *procedure, k int) string {
 		inv := slices.IndexFunc(p.insns, func(j jInsn) bool {
 			return j.Type == "Call" && j.Site != nil && j.Site.ID == in.Site.ID
 		})
-		return fmt.Sprintf("f.At = %d\n", inv) + c.first(p, k, fmt.Sprintf("step_%s()", in.Site.ID))
+		return fmt.Sprintf("f.TraceAt = %d\n", inv) + c.first(p, k, fmt.Sprintf("step_%s()", in.Site.ID))
 	}
-	return fmt.Sprintf("f.At = %d // under way again\nreturn true // the next result, please\n", p.funcs[p.cur].at)
+	return fmt.Sprintf("f.TraceAt = %d // under way again\nreturn true // the next result, please\n", p.funcs[p.cur].at)
 }
 
 // maybe returns the Go that puts the result of expr, which may have
@@ -1110,7 +1110,7 @@ func (c *compiler) operation(p *procedure, k int, o operator) (string, error) {
 	lhs := p.tmp(in.Lhs)
 	fail := p.failure(k)
 	failing := func() string { return p.jump(fail) } // (a label is made only if it is gone to)
-	at := fmt.Sprintf("f.At = %d\n", k)
+	at := fmt.Sprintf("f.TraceAt = %d\n", k)
 	resumed := p.isResumed(in)
 
 	if in.Type == "OpFunction" && in.Fn.Name == "<-" && in.Fn.Arity == 2 && !resumed {
