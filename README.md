@@ -568,6 +568,7 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `internal/interp` | the interpreter: it reads ucode, links it and carries it out |
 | `internal/walk` | an experiment, not in the distribution: an interpreter that evaluates the syntax tree, written to be read as a reference for what Icon's expressions mean |
 | `internal/fastwalk` | an experiment, not in the distribution: walk made fast, to compare with the other interpreters |
+| `internal/irgo` | an experiment, not in the distribution: a compiler of Jcon's IR to Go, written to be read as a reference |
 | `internal/seq` | an experiment, not in the distribution: an interpreter of Jcon's intermediate code, whose generators are sequences in the shape of Go's `iter.Seq` |
 | `internal/front` | gets the syntax tree of a program, or its ucode, and of what it links |
 | `internal/jtran` | Jcon's translator, as gocon translates it (generated; Jcon's licence is beside it) |
