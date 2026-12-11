@@ -45,6 +45,7 @@ type Proc struct {
 	Statics []rt.V
 	Snames  []string // of the statics
 	Temps   int      // the temporaries the IR numbers, whose values a traceback may show
+	MaxArgs int      // the most arguments that a call in its code passes
 
 	Suspends bool // it may have more than one result
 	Code     func(f *Frame, yield func(rt.V) bool)
@@ -58,18 +59,18 @@ type Proc struct {
 
 // An Insn is what is known of an instruction of the IR outside its code.
 type Insn struct {
-	File string
-	Line int
-	Op   string // the operator, "call", "field", or "" for none
-	Args []int  // the temporaries of the operands (for a call, what is called first)
+	File     string
+	Line     int
+	Op       string // the operator, "call", "field", or "" for none
+	Operands []int  // the temporaries of the operands (for a call, what is called first), for a traceback
 }
 
 // A Frame is a call of a procedure, or a co-expression.
 type Frame struct {
-	P       *Proc
-	Vars    []rt.V // the parameters, and perhaps the locals
-	T       []rt.V // the operands of the instruction under way, by temporary, for a traceback
-	TraceAt int    // the instruction under way: only for error messages, tracebacks and &trace
+	P             *Proc
+	Vars          []rt.V // the parameters, and perhaps the locals
+	TraceOperands []rt.V // the operands of the instruction under way, by temporary: only for a traceback
+	TraceAt       int    // the instruction under way: only for error messages, tracebacks and &trace
 
 	// Yield gives each result of the call to consumer, the code of the
 	// caller that uses it, and reports whether another is wanted.  It
@@ -81,7 +82,7 @@ type Frame struct {
 	from      *Insn     // the instruction in it that did
 	rf        rt.Frame  // for display and the like
 	got       collector // for the first result of a sequence
-	Args      [8]rt.V   // the arguments of a call, which its code puts here
+	Args      []rt.V    // the arguments of a call, which its code puts here
 }
 
 // here is the frame whose code is running, where an error is.
@@ -118,7 +119,7 @@ func (f *Frame) first(seq iter.Seq[rt.V]) (rt.V, bool) {
 }
 
 func newFrame(p *Proc) *Frame {
-	f := &Frame{P: p, Vars: make([]rt.V, len(p.Names)), T: make([]rt.V, p.Temps)}
+	f := &Frame{P: p, Vars: make([]rt.V, len(p.Names)), TraceOperands: make([]rt.V, p.Temps), Args: make([]rt.V, p.MaxArgs)}
 	f.got.take = f.got.collect
 	f.Yield = f.suspend
 	return f
@@ -272,26 +273,21 @@ func Match(match func(rt.V) (rt.V, bool), x rt.V, body func(rt.V) bool) {
 	}
 }
 
-// arguments returns the arguments of the call by the instruction k of p,
-// n of them, as many as a function has parameters (so that the run-time
-// system need not make a slice of them).  The code has put their values
-// in f.Args, if there are as many places; otherwise they are got from
-// the operands, which the code has put in f.T.
-func (f *Frame) arguments(in *Insn, p *rt.Proc, n int) []rt.V {
+// arguments returns the values of the n arguments in f.Args, where the
+// code has put them, padded with null to as many as a function of the
+// run-time system has parameters (so that it need not make a slice of
+// them).
+func (f *Frame) arguments(p *rt.Proc, n int) []rt.V {
 	m := n
 	if _, ours := p.Impl().(*Proc); !ours && p.Arity() > n {
 		m = p.Arity()
 	}
-	var a []rt.V
-	if m <= len(f.Args) {
-		a = f.Args[:m]
-	} else {
-		a = make([]rt.V, m)
+	if m > len(f.Args) { // (the frame keeps the room, for the next call)
+		f.Args = append(f.Args, make([]rt.V, m-len(f.Args))...)
 	}
-	if n > len(f.Args) {
-		for j, x := range in.Args[1:] {
-			a[j] = Deref(f.T[x])
-		}
+	a := f.Args[:m]
+	for j := range n {
+		a[j] = Deref(a[j])
 	}
 	clear(a[n:])
 	return a
@@ -301,26 +297,27 @@ func (f *Frame) arguments(in *Insn, p *rt.Proc, n int) []rt.V {
 // procedure and its arguments; or, if fn is an integer, the argument
 // that it selects, a variable, and whether there is one.
 func (f *Frame) callee(k int, fn rt.V, n int) (p *rt.Proc, a []rt.V, v rt.V, ok bool) {
-	in := &f.P.Insns[k]
 	p, i := rt.Callee(fn, n)
-	if p == nil { // i(e1, e2, ...) is the i'th of them
+	if p == nil { // i(e1, e2, ...) is the i'th of them, a variable if it is one
 		if i < 0 {
 			i += n + 1
 		}
 		if i < 1 || i > n {
 			return nil, nil, rt.Null, false
 		}
-		return nil, nil, f.T[in.Args[i]], true
+		return nil, nil, f.Args[i-1], true
 	}
-	a = f.arguments(in, p, n)
 	if p == nameFunc && n > 0 { // name(v), which is given the variable
-		if s, ok := f.nameOf(f.T[in.Args[1]]); ok {
+		x := f.Args[0]
+		a = f.arguments(p, n)
+		if s, ok := f.nameOf(x); ok {
 			a[0], p = rt.Str(s), idFunc
 		} else {
-			a[0] = f.T[in.Args[1]]
+			a[0] = x
 		}
+		return p, a, rt.Null, false
 	}
-	return p, a, rt.Null, false
+	return p, f.arguments(p, n), rt.Null, false
 }
 
 // Call1 is the Call instruction k, of fn with n arguments, when it is
@@ -350,14 +347,14 @@ func (f *Frame) Call1(k int, fn rt.V, n int) (rt.V, bool) {
 // the instruction k of f, with n arguments, which the code has put in
 // f.Args: each result goes to consumer.
 func (q *Proc) Each(f *Frame, k, n int, consumer func(rt.V) bool) {
-	a := f.Args[:n]
+	a := f.Args[:n]  // (q has them in its own frame as it begins)
 	if !q.Suspends { // (its one result, if any, is used when it is over)
 		if v, ok := f.callFirst(q, a, &f.P.Insns[k]); ok {
 			consumer(v)
 		}
 		return
 	}
-	q.call(slices.Clone(a), consumer, f, &f.P.Insns[k]) // (f.Args is used again while q waits)
+	q.call(a, consumer, f, &f.P.Insns[k])
 }
 
 // Call1 is as Each, when only the first result is wanted.
@@ -390,7 +387,7 @@ func (f *Frame) CallEach(k int, fn rt.V, n int, body func(rt.V) bool) {
 			}
 			return
 		}
-		q.call(slices.Clone(a), body, f, in)
+		q.call(a, body, f, in) // (q has them in its own frame as it begins)
 		return
 	}
 	calledFrom.f, calledFrom.in = f, in

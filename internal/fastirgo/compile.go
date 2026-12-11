@@ -432,7 +432,13 @@ func (c *compiler) procedure(d jDecl) (err error) {
 	if len(d.StaticList) > 0 {
 		fmt.Fprintf(w, "Statics: make([]rt.V, %d), Snames: %#v,\n", len(d.StaticList), d.StaticList)
 	}
-	fmt.Fprintf(w, "Temps: %d, Suspends: %v,\n", p.ntmps, len(d.Suspends) > 0 && string(d.Suspends) != "null")
+	maxArgs := 0
+	for _, in := range p.insns {
+		if in.Type == "Call" {
+			maxArgs = max(maxArgs, len(in.ArgList))
+		}
+	}
+	fmt.Fprintf(w, "Temps: %d, MaxArgs: %d, Suspends: %v,\n", p.ntmps, maxArgs, len(d.Suspends) > 0 && string(d.Suspends) != "null")
 	fmt.Fprintf(w, "Insns: insns_%s,\n}\n\n", name)
 	// (Its Code is set apart, since the code may call the procedure.)
 	fmt.Fprintf(w, "func init() { proc_%s.Code = code_%s }\n\n", name, name)
@@ -630,7 +636,7 @@ func (p *procedure) siteFn(site string) int {
 func (p *procedure) spill(k int) string {
 	s := ""
 	for _, n := range p.operands(k) {
-		s += fmt.Sprintf("f.T[%d] = %s\n", n, p.t(n))
+		s += fmt.Sprintf("f.TraceOperands[%d] = %s\n", n, p.t(n))
 	}
 	return s
 }
@@ -695,7 +701,7 @@ func (p *procedure) insn(k int) string {
 		s += `Op: "field", `
 	}
 	if args := p.operands(k); args != nil {
-		s += fmt.Sprintf("Args: %s, ", ints(args))
+		s += fmt.Sprintf("Operands: %s, ", ints(args))
 	}
 	return strings.TrimSuffix(s, ", ") + "}"
 }
@@ -798,17 +804,22 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		for i := range in.ArgList {
 			p.tmp(&in.ArgList[i])
 		}
-		// the arguments' values go in f.Args, if there is room
+		// The arguments go in f.Args: to a procedure of the program, which
+		// the variable always has, their values; otherwise as they are,
+		// since some functions want the variables (see run.Frame.callee).
 		args := ""
-		if len(in.ArgList) <= 8 {
-			for i := range in.ArgList {
-				args += fmt.Sprintf("f.Args[%d] = %s\n", i, p.value(p.tmp(&in.ArgList[i])))
+		name := p.callee(k)
+		known := name != "" && c.fixed(name) && c.declared[name] == "procedure"
+		for i := range in.ArgList {
+			a := p.tmp(&in.ArgList[i])
+			if known {
+				args += fmt.Sprintf("f.Args[%d] = %s\n", i, p.value(a))
+			} else {
+				args += fmt.Sprintf("f.Args[%d] = %s\n", i, p.t(a))
 			}
 		}
 		fn := p.value(p.tmp(&jTmp{in.Fn.Name}))
-		if name := p.callee(k); name != "" && c.fixed(name) && c.declared[name] == "procedure" &&
-			len(in.ArgList) <= 8 {
-			// a procedure of the program, which the variable always has
+		if known {
 			if p.isResumed(in) {
 				return at + args + p.invokeEach(c, k, fmt.Sprintf("proc_%s.Each(f, %d, %d, ", name, k, len(in.ArgList))), nil
 			}

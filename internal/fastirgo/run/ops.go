@@ -81,7 +81,7 @@ func Mod(f *Frame, a, b rt.V) rt.V {
 // the frame, as the traceback of an error wants them.
 func (f *Frame) operands(a, b rt.V) {
 	in := &f.P.Insns[f.TraceAt]
-	f.T[in.Args[0]], f.T[in.Args[1]] = a, b
+	f.TraceOperands[in.Operands[0]], f.TraceOperands[in.Operands[1]] = a, b
 }
 
 // The Try functions are for a program that mentions &error: each makes

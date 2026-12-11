@@ -60,7 +60,7 @@ var takesVar = map[string]bool{
 // operands, which are still in the temporaries.
 func (f *Frame) operation(in *Insn) string {
 	operand := func(k int, raw bool) string {
-		v := f.T[in.Args[k]]
+		v := f.TraceOperands[in.Operands[k]]
 		if !raw {
 			v = rt.Deref(v)
 		}
@@ -70,15 +70,15 @@ func (f *Frame) operation(in *Insn) string {
 	case "":
 		return ""
 	case "call":
-		args := make([]rt.V, len(in.Args)-1)
-		for i, a := range in.Args[1:] {
-			args[i] = rt.Deref(f.T[a])
+		args := make([]rt.V, len(in.Operands)-1)
+		for i, a := range in.Operands[1:] {
+			args[i] = rt.Deref(f.TraceOperands[a])
 		}
-		return call(rt.Deref(f.T[in.Args[0]]), args)
+		return call(rt.Deref(f.TraceOperands[in.Operands[0]]), args)
 	case "field":
 		return fmt.Sprintf("{%s . field}", operand(0, false))
 	}
-	key := fmt.Sprint(in.Op, len(in.Args))
+	key := fmt.Sprint(in.Op, len(in.Operands))
 	raw := takesVar[key]
 	switch key {
 	case "[]2":
@@ -90,7 +90,7 @@ func (f *Frame) operation(in *Insn) string {
 	case "@2": // (c, v) in the IR: what is sent as it is, and the co-expression as a value
 		return fmt.Sprintf("{%s @ %s}", operand(1, true), operand(0, false))
 	case "!2": // f ! l: the function as it is, if l has no elements to give
-		if rt.StringOf(rt.Type(rt.Deref(f.T[in.Args[1]]))) == "list" {
+		if rt.StringOf(rt.Type(rt.Deref(f.TraceOperands[in.Operands[1]]))) == "list" {
 			return operand(0, false) + " ! " + operand(1, false)
 		}
 		return operand(0, true) + " ! " + operand(1, false)
@@ -101,7 +101,7 @@ func (f *Frame) operation(in *Insn) string {
 	case "&2":
 		return ""
 	}
-	switch len(in.Args) {
+	switch len(in.Operands) {
 	case 1:
 		return fmt.Sprintf("{%s%s}", in.Op, operand(0, raw))
 	case 2:
