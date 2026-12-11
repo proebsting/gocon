@@ -49,8 +49,7 @@ traceback and `name`: see below.
 - The preprocessor's predefined symbols are those of Jcon.
 - String invocation does not need `invocable`.
 - An undeclared identifier is reported, as `icont -u` reports it.
-- What the program wrote comes before the message of a run-time error,
-  and the program then exits with status 2 (Icon 9: 1).
+- What the program wrote comes before the message of a run-time error.
 
 The README has the full lists.
 

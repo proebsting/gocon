@@ -136,7 +136,7 @@ type Run struct {
 
 // An Ended says how a program ended.
 type Ended struct {
-	Status int `json:"status"` // 0, or what exit(i) gave, or 1 after stop(), or 2 after an error
+	Status int `json:"status"` // 0, or what exit(i) gave, or 1 after stop() or an error
 	// the run-time error that ended it, if one did
 	Error     string `json:"error,omitempty"` // "Run-time error 102: numeric expected"
 	Line      int    `json:"line,omitempty"`

@@ -105,14 +105,14 @@ func die(r any) {
 		fmt.Fprintf(errout.w, "\n%s\n", e)
 		errout.w.Flush()
 		embedded.Error = e
-		leave(2)
+		leave(1)
 	}
 	flushAll()
 	for _, f := range atExit {
 		f()
 	}
 	fmt.Fprintf(os.Stderr, "\n%s\n", e)
-	os.Exit(2)
+	os.Exit(1) // as Icon does
 }
 
 // Image returns what Icon's image(v) does.

@@ -280,8 +280,6 @@ Different:
   run-time error, so that it comes first when both go to one file.
   Icon 9, when its output is not a terminal, writes the message first,
   and what it kept of the program's output when it ends.
-- A program that a run-time error ends exits with status 2; under Icon
-  9 the status is 1.
 
 ## How well it is tested
 

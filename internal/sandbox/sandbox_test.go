@@ -48,7 +48,7 @@ func TestMany(t *testing.T) {
 		}
 
 		out, end = run(t, "procedure main()\n   write(\"before\")\n   p([])\nend\nprocedure p(x)\n   return x + 1\nend", "")
-		if end.Status != 2 || end.Line != 6 || end.Error != "Run-time error 102: numeric expected" ||
+		if end.Status != 1 || end.Line != 6 || end.Error != "Run-time error 102: numeric expected" ||
 			!strings.Contains(end.Traceback, "p(list_1 = [])") || !strings.HasPrefix(out, "before\n\nRun-time error 102\n") {
 			t.Errorf("an error ended %+v after writing %q", end, out)
 		}
