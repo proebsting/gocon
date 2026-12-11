@@ -121,6 +121,7 @@ type Node struct {
 	// declarations
 	Ident      *Node           `json:"ident"`
 	Accumulate json.RawMessage `json:"accumulate"` // ProcDecl: not null if the last parameter is name[]
+	EndCoord   *Coord          `json:"endcoord"`   // ProcDecl: where "end" is
 	Code       *Node           `json:"code"`
 	Init       *Node           `json:"init"`
 	ParamList  []*Node         `json:"paramList"`
