@@ -1,0 +1,9 @@
+
+Run-time error 102
+File errt08.icn; Line 7
+numeric expected
+offending value: "abcdefghijabcdef..."
+Traceback:
+main()
+k("abcdefghijabcdef...",list_1 = [1,2,3,...,10,11,12],set_1(1),table_1(0)) from line 4 in errt08.icn
+{"abcdefghijabcdef..." + list_1 = [1,2,3,...,10,11,12]} from line 7 in errt08.icn

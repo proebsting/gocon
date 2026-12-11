@@ -1,0 +1,3 @@
+procedure main()
+   write(&pos := 50)
+end

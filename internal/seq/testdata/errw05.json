@@ -1,0 +1,15 @@
+{"format":"jcon-ir","version":1,"revision":1,"source_file":"errw05.icn","declarations":[
+{"type":"Function","coord":{"type":"Coordinate","file":"errw05.icn","line":1,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":["x","c"],"staticList":[],"codeList":[
+ {"type":"Chunk","label":{"type":"Label","value":"a_ProcCode_1_start","serial":1},"insnList":[
+  {"type":"Var","coord":{"type":"Coordinate","file":"errw05.icn","line":3,"column":4},"lhs":{"type":"Tmp","name":"tmp1"},"name":"c","rval":null},
+  {"type":"IntLit","coord":{"type":"Coordinate","file":"errw05.icn","line":3,"column":10},"lhs":{"type":"Tmp","name":"tmp4"},"val":1},
+  {"type":"MakeList","coord":{"type":"Coordinate","file":"errw05.icn","line":3,"column":9},"lhs":{"type":"Tmp","name":"tmp2"},"valueList":[{"type":"Tmp","name":"tmp4"}]},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"errw05.icn","line":3,"column":6},"lhs":null,"fn":{"type":"Operator","name":":=","arity":2,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp1"},{"type":"Tmp","name":"tmp2"}],"failLabel":null,"site":null},
+  {"type":"Var","coord":{"type":"Coordinate","file":"errw05.icn","line":4,"column":4},"lhs":{"type":"Tmp","name":"tmp1"},"name":"x","rval":null},
+  {"type":"IntLit","coord":{"type":"Coordinate","file":"errw05.icn","line":4,"column":9},"lhs":{"type":"Tmp","name":"tmp2"},"val":5},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"errw05.icn","line":4,"column":6},"lhs":null,"fn":{"type":"Operator","name":":=","arity":2,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp1"},{"type":"Tmp","name":"tmp2"}],"failLabel":null,"site":null},
+  {"type":"Var","coord":{"type":"Coordinate","file":"errw05.icn","line":5,"column":4},"lhs":{"type":"Tmp","name":"tmp1"},"name":"x","rval":"rval"},
+  {"type":"Var","coord":{"type":"Coordinate","file":"errw05.icn","line":5,"column":8},"lhs":{"type":"Tmp","name":"tmp2"},"name":"c","rval":"rval"},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"errw05.icn","line":5,"column":6},"lhs":null,"fn":{"type":"Operator","name":"@","arity":2,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp2"},{"type":"Tmp","name":"tmp1"}],"failLabel":null,"site":null},
+  {"type":"Fail","coord":{"type":"Coordinate","file":"errw05.icn","line":6,"column":1}}]}],"codeStart":{"type":"Label","value":"a_ProcCode_1_start","serial":1},"lvalset":["c","x"],"nonlocalSet":[],"optimized":1,"suspends":null}
+]}

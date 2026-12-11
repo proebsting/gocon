@@ -1,0 +1,39 @@
+
+Run-time error 102
+File errt07.icn; Line 5
+numeric expected
+offending value: &null
+Traceback:
+main()
+r(30) from line 2 in errt07.icn
+r(29) from line 6 in errt07.icn
+r(28) from line 6 in errt07.icn
+r(27) from line 6 in errt07.icn
+r(26) from line 6 in errt07.icn
+r(25) from line 6 in errt07.icn
+r(24) from line 6 in errt07.icn
+r(23) from line 6 in errt07.icn
+r(22) from line 6 in errt07.icn
+r(21) from line 6 in errt07.icn
+r(20) from line 6 in errt07.icn
+r(19) from line 6 in errt07.icn
+r(18) from line 6 in errt07.icn
+r(17) from line 6 in errt07.icn
+r(16) from line 6 in errt07.icn
+r(15) from line 6 in errt07.icn
+r(14) from line 6 in errt07.icn
+r(13) from line 6 in errt07.icn
+r(12) from line 6 in errt07.icn
+r(11) from line 6 in errt07.icn
+r(10) from line 6 in errt07.icn
+r(9) from line 6 in errt07.icn
+r(8) from line 6 in errt07.icn
+r(7) from line 6 in errt07.icn
+r(6) from line 6 in errt07.icn
+r(5) from line 6 in errt07.icn
+r(4) from line 6 in errt07.icn
+r(3) from line 6 in errt07.icn
+r(2) from line 6 in errt07.icn
+r(1) from line 6 in errt07.icn
+r(0) from line 6 in errt07.icn
+{&null + 1} from line 5 in errt07.icn

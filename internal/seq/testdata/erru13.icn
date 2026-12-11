@@ -1,0 +1,5 @@
+procedure main()
+   local s
+   s := "abc"
+   s[2:1] := []
+end

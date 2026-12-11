@@ -1,0 +1,9 @@
+
+Run-time error 102
+File errt23.icn; Line 5
+numeric expected
+offending value: procedure main
+Traceback:
+main()
+stop1(procedure main) from line 2 in errt23.icn
+{procedure main + &cset} from line 5 in errt23.icn

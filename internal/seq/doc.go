@@ -21,6 +21,6 @@
 // program to.
 //
 // This is an experiment, to see how fast such an interpreter is.  What
-// it does not do yet: tracing, tracebacks like Icon's, &error for an
-// operation that has no failure label in the IR, and the extensions.
+// it does not do yet: tracing (&trace), and the extensions.  The
+// traceback of a run-time error is Icon's (see trace.go).
 package seq

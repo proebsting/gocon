@@ -1,0 +1,6 @@
+procedure main()
+   local c1, c2
+   c2 := create (1 + @c1)
+   c1 := create ("x" + 1)
+   @c2
+end

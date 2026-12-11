@@ -1,0 +1,9 @@
+procedure main()
+   local x
+   x := table()
+   x[1] := "a"
+   q(x, 3.5, 'cs', &null)
+end
+procedure q(t, r, c, n)
+   return t[1] - 1
+end

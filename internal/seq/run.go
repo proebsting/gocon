@@ -104,19 +104,21 @@ type insn struct {
 // A frame is a call of a procedure, which all the runs of the
 // interpreter for it share.
 type frame struct {
-	p     *proc
-	vars  []rt.V // the parameters and locals
-	t     []rt.V // the temporaries
-	joins []int  // the label at which each join goes on
-	flags []bool
-	done  []bool          // the sites whose last result was returned
-	invs  []invocation    // the invocation under way at each site
-	yield func(rt.V) bool // takes each result of the call; nil if only one is wanted
-	val   rt.V            // the last result, if the call returned it
-	has   bool            //
-	got   collector       // for the first result of a sequence
-	args  [8]rt.V         // operands of an operation that has one result
-	rf    rt.Frame        // for display and the like
+	p      *proc
+	vars   []rt.V // the parameters and locals
+	t      []rt.V // the temporaries
+	joins  []int  // the label at which each join goes on
+	flags  []bool
+	done   []bool          // the sites whose last result was returned
+	invs   []invocation    // the invocation under way at each site
+	yield  func(rt.V) bool // takes each result of the call; nil if only one is wanted
+	val    rt.V            // the last result, if the call returned it
+	has    bool            //
+	got    collector       // for the first result of a sequence
+	caller *frame          // the call that made this one, if any
+	from   *insn           // the instruction in it that did
+	args   [8]rt.V         // operands of an operation that has one result
+	rf     rt.Frame        // for display and the like
 }
 
 // An invocation is what a site that is waiting to be resumed has: next,
@@ -217,6 +219,7 @@ func (p *proc) release(f *frame) {
 		f.invs[i].why = sig{}
 	}
 	f.yield, f.val, f.has = nil, rt.Null, false
+	f.caller, f.from = nil, nil
 	p.free = append(p.free, f)
 }
 
@@ -240,7 +243,7 @@ const maxLevel = 10000
 // call calls p.  Each result goes to yield, as long as yield returns
 // true; or, if yield is nil, the first is returned.  The last may be
 // returned (with true) in place of being given to yield.
-func (p *proc) call(args []rt.V, yield func(rt.V) bool) (rt.V, bool) {
+func (p *proc) call(args []rt.V, yield func(rt.V) bool, caller *frame, from *insn) (rt.V, bool) {
 	if rt.Level >= maxLevel {
 		panic(&rt.Error{Num: 301, Msg: "evaluation stack overflow", Fatal: true})
 	}
@@ -252,7 +255,7 @@ func (p *proc) call(args []rt.V, yield func(rt.V) bool) (rt.V, bool) {
 	} else {
 		copy(f.vars[:p.nparams], args)
 	}
-	f.yield = yield
+	f.yield, f.caller, f.from = yield, caller, from
 	rt.Level++
 	f.rf.Begin(p.name, f)
 	f.rf.In()
@@ -267,7 +270,7 @@ func (p *proc) call(args []rt.V, yield func(rt.V) bool) (rt.V, bool) {
 // results is the procedure as the run-time system calls it.
 func (p *proc) results(args []rt.V) iter.Seq[rt.V] {
 	return func(yield func(rt.V) bool) {
-		if v, ok := p.call(args, yield); ok {
+		if v, ok := p.call(args, yield, calledFrom.f, calledFrom.in); ok {
 			yield(v)
 		}
 	}
@@ -374,6 +377,7 @@ func (f *frame) exec(pc, level int) (s sig, failed int) {
 				t[in.lhs] = x
 			}
 		case opSimple:
+			calledFrom.f, calledFrom.in = f, in
 			a := f.args[:len(in.args)]
 			for i, x := range in.args {
 				a[i] = t[x]
@@ -397,6 +401,7 @@ func (f *frame) exec(pc, level int) (s sig, failed int) {
 				return r, -1
 			}
 		case opGen:
+			calledFrom.f, calledFrom.in = f, in
 			a := make([]rt.V, len(in.args))
 			for i, x := range in.args {
 				a[i] = t[x]
@@ -552,6 +557,9 @@ func (f *frame) callOf(in *insn, pc, level int) (int, sig, bool) {
 		return f.match(in, pc, level, match, a[0])
 	}
 	q, ours := p.Impl().(*proc)
+	if !ours {
+		calledFrom.f, calledFrom.in = f, in
+	}
 	if ours && q.suspends {
 		return f.invoke(in, pc, level, q, a, nil)
 	}
@@ -559,7 +567,7 @@ func (f *frame) callOf(in *insn, pc, level int) (int, sig, bool) {
 		var v rt.V
 		var ok bool
 		if ours {
-			v, ok = q.call(a, nil)
+			v, ok = q.call(a, nil, f, in)
 		} else {
 			v, ok = f.first(p.Results(a))
 		}
@@ -657,7 +665,7 @@ func (f *frame) invoke(in *insn, pc, level int, q *proc, a []rt.V, seq iter.Seq[
 		var v rt.V
 		var ok bool
 		if q != nil {
-			v, ok = q.call(a, nil)
+			v, ok = q.call(a, nil, f, in)
 		} else {
 			v, ok = f.first(seq)
 		}
@@ -675,7 +683,7 @@ func (f *frame) invoke(in *insn, pc, level int, q *proc, a []rt.V, seq iter.Seq[
 	var last rt.V
 	ok := false
 	if q != nil {
-		last, ok = q.call(a, iv.next)
+		last, ok = q.call(a, iv.next, f, in)
 	} else {
 		seq(iv.next)
 	}
@@ -752,7 +760,7 @@ func (f *frame) caught(r any, pc int) int {
 	}
 	if ok {
 		e.Where = fmt.Sprintf("File %s; Line %d", in.file, in.line)
-		e.Trace = "\nTraceback:\n   " + f.p.name + "(...)"
+		e.Trace = f.traceback(in, !e.Fatal) // (as for 301, which is no operation's)
 	}
 	panic(r)
 }
@@ -769,6 +777,6 @@ func (p *Program) Run(args []string) {
 		if p.main.nparams > 0 {
 			arg = append(arg, rt.NewList(list...))
 		}
-		p.main.call(arg, nil)
+		p.main.call(arg, nil, nil, nil)
 	})
 }

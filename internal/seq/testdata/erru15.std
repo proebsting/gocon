@@ -1,0 +1,8 @@
+
+Run-time error 102
+File erru15.icn; Line 4
+numeric expected
+offending value: co-expression_2(0)
+Traceback:
+main()
+{co-expression_2(0) + 1} from line 4 in erru15.icn

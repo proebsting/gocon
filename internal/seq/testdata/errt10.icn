@@ -1,0 +1,5 @@
+procedure main()
+   local l
+   l := [1, 2]
+   l[5] := 3
+end

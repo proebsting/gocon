@@ -1,0 +1,8 @@
+
+Run-time error 120
+File errw06.icn; Line 2
+two csets or two sets expected
+offending value: list_1 = []
+Traceback:
+main()
+{&cset ++ list_1 = []} from line 2 in errw06.icn

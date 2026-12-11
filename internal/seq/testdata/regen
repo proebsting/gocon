@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+#  internal/seq/testdata/regen [name ...] -- make the IR and the expected
+#  output of the test programs again
+#
+#  For each program name.icn, name.json is its IR, which Jcon's jcont
+#  writes ($JCONT, or ../jcon/bin/jcont from gocon's root), and name.std
+#  is what it writes when icont has translated it, which is what the
+#  seq interpreter is to write.  joins.icn is Jcon's, under the licence
+#  in COPYRIGHT.
+
+cd "$(dirname "$0")" || exit 1
+JCONT=${JCONT:-$(cd ../../../../jcon/bin && pwd)/jcont}
+[ $# -gt 0 ] || set -- $(ls *.icn | sed 's/\.icn$//')
+D=$(mktemp -d) || exit 1
+trap 'rm -rf $D' 0
+for name; do
+    $JCONT -fd -i $name.icn >/dev/null 2>&1 || { echo "$name: jcont failed"; continue; }
+    icont -s -o $D/$name $name.icn || continue
+    $D/$name >$name.std 2>&1 </dev/null
+done

@@ -1,0 +1,4 @@
+procedure main()
+   x := 1.5
+   write(x[1])
+end

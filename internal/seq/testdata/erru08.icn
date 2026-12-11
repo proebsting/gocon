@@ -1,0 +1,5 @@
+procedure main()
+   local l
+   l := [[1], [2], ["x"]]
+   every write(!l[1] + 1, (!l)[1] + 1)
+end

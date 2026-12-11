@@ -1,0 +1,8 @@
+
+Run-time error 500
+File errt19.icn; Line 2
+program malfunction
+offending value: "my value"
+Traceback:
+main()
+runerr(500,"my value") from line 2 in errt19.icn

@@ -1,0 +1,8 @@
+procedure main()
+   local c
+   c := create h(5)
+   @c
+end
+procedure h(n)
+   suspend n / 0
+end

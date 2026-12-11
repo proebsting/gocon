@@ -1,0 +1,9 @@
+
+Run-time error 102
+File errt02.icn; Line 8
+numeric expected
+offending value: "a"
+Traceback:
+main()
+q(table_1(1),3.5,'cs',&null) from line 5 in errt02.icn
+{"a" - 1} from line 8 in errt02.icn

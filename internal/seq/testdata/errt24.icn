@@ -1,0 +1,5 @@
+procedure main()
+   local x
+   x := 2 ^ 70
+   x := 1 / (x - x)
+end

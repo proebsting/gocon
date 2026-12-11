@@ -1,0 +1,6 @@
+procedure main()
+   p(1, "two", [3])
+end
+procedure p(a, b, c)
+   return a + b
+end

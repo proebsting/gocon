@@ -1,0 +1,9 @@
+
+Run-time error 102
+File erru16.icn; Line 7
+numeric expected
+offending value: list_1 = ["abcdefghijklmnop...","abcdefghijklmnop...","abcdefghijklmnop...",...,"abcdefghijklmnop...","abcdefghijklmnop...","abcdefghijklmnop..."]
+Traceback:
+main()
+q() from line 2 in erru16.icn
+{list_1 = ["abcdefghijklmnop...","abcdefghijklmnop...","abcdefghijklmnop...",...,"abcdefghijklmnop...","abcdefghijklmnop...","abcdefghijklmnop..."] + 1} from line 7 in erru16.icn

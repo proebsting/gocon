@@ -1,0 +1,11 @@
+# a procedure that suspends, resumed many times
+procedure main()
+   s := 0
+   every s +:= upto3(30000)
+   write(s)
+end
+procedure upto3(n)
+   local i
+   i := 0
+   while (i +:= 1) <= n do suspend i % 3
+end

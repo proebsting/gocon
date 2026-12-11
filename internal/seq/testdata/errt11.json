@@ -1,0 +1,14 @@
+{"format":"jcon-ir","version":1,"revision":1,"source_file":"errt11.icn","declarations":[
+{"type":"Function","coord":{"type":"Coordinate","file":"errt11.icn","line":1,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":[],"staticList":[],"codeList":[
+ {"type":"Chunk","label":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"insnList":[
+  {"type":"Fail","coord":{"type":"Coordinate","file":"errt11.icn","line":3,"column":1}}]},
+ {"type":"Chunk","label":{"type":"Label","value":"a_ProcCode_1_start","serial":1},"insnList":[
+  {"type":"Var","coord":{"type":"Coordinate","file":"errt11.icn","line":2,"column":4},"lhs":{"type":"Tmp","name":"tmp2"},"name":"write","rval":null},
+  {"type":"StrLit","coord":{"type":"Coordinate","file":"errt11.icn","line":2,"column":10},"lhs":{"type":"Tmp","name":"tmp4"},"len":8,"val":"a\nb\t\"q\"\u0001"},
+  {"type":"MakeList","coord":{"type":"Coordinate","file":"errt11.icn","line":2,"column":31},"lhs":{"type":"Tmp","name":"tmp3"},"valueList":[]},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"errt11.icn","line":2,"column":28},"lhs":{"type":"Tmp","name":"tmp3"},"fn":{"type":"Operator","name":"||","arity":2,"rval":null},"argList":[{"type":"Tmp","name":"tmp4"},{"type":"Tmp","name":"tmp3"}],"failLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"site":null},
+  {"type":"Call","coord":{"type":"Coordinate","file":"errt11.icn","line":2,"column":9},"lhs":null,"fn":{"type":"Tmp","name":"tmp2"},"argList":[{"type":"Tmp","name":"tmp3"}],"failLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"site":{"type":"Site","id":"site1","tmp":{"type":"Tmp","name":"tmp1"}}},
+  {"type":"Cut","coord":{"type":"Coordinate","file":"errt11.icn","line":2,"column":9},"joinList":[],"siteList":[
+  {"type":"Site","id":"site1","tmp":{"type":"Tmp","name":"tmp1"}}]},
+  {"type":"Goto","coord":{"type":"Coordinate","file":"errt11.icn","line":2,"column":9},"targetLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15}}]}],"codeStart":{"type":"Label","value":"a_ProcCode_1_start","serial":1},"lvalset":[],"nonlocalSet":["write"],"optimized":1,"suspends":null}
+]}

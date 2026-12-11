@@ -1,0 +1,8 @@
+
+Run-time error 113
+File erru03.icn; Line 3
+invalid type to random operation
+offending value: &null
+Traceback:
+main()
+{?(variable = &null)} from line 3 in erru03.icn

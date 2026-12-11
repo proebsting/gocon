@@ -1,0 +1,8 @@
+
+Run-time error 101
+File errt03.icn; Line 2
+integer expected or out of range
+offending value: "x"
+Traceback:
+main()
+right("abc","x",&null) from line 2 in errt03.icn

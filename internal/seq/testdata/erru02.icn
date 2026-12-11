@@ -1,0 +1,5 @@
+procedure main()
+   local x
+   x := 3
+   write(!x)
+end

@@ -1,0 +1,6 @@
+procedure main()
+   local t
+   t := table()
+   t["k"] := 1
+   write(t["k"] + "x", t)
+end

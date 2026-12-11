@@ -1,0 +1,6 @@
+procedure main()
+   local r
+   r := point(1, 2)
+   right ! r
+end
+record point(x, y)

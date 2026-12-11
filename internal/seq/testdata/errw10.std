@@ -1,0 +1,9 @@
+
+Run-time error 102
+File errw10.icn; Line 5
+numeric expected
+offending value: &null
+Traceback:
+main()
+p(1,&null,list_2 = []) from line 2 in errw10.icn
+{1 + &null} from line 5 in errw10.icn

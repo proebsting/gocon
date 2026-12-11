@@ -1,0 +1,8 @@
+
+Run-time error 101
+File erru17.icn; Line 2
+integer expected or out of range
+offending value: "a"
+Traceback:
+main()
+seq(1,"a") from line 2 in erru17.icn

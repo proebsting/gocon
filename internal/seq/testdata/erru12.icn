@@ -1,0 +1,5 @@
+procedure main()
+   local s
+   s := "abc"
+   write(s[2] + 1)
+end

@@ -1,0 +1,9 @@
+&cset &ascii &lcase &letters &digits
+
+Run-time error 102
+File erru01.icn; Line 3
+numeric expected
+offending value: &ascii
+Traceback:
+main()
+{&ascii + 1} from line 3 in erru01.icn

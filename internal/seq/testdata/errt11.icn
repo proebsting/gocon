@@ -1,0 +1,3 @@
+procedure main()
+   write("a\nb\t\"q\"\x01" || [])
+end

@@ -1,0 +1,9 @@
+record point(x, y)
+procedure main()
+   local p
+   p := point(1, 2)
+   f(p)
+end
+procedure f(p)
+   return p.z
+end

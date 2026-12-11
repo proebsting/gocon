@@ -1,0 +1,8 @@
+
+Run-time error 111
+File erru06.icn; Line 6
+variable expected
+offending value: 3
+Traceback:
+main()
+{(variable = list_1 = []) <-> 3} from line 6 in erru06.icn

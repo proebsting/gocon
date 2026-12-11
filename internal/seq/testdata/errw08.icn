@@ -1,0 +1,5 @@
+procedure main()
+   local l
+   l := [&lcase]
+   write(l + 1)
+end

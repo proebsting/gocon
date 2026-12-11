@@ -1,0 +1,6 @@
+procedure main()
+   stop1(main)
+end
+procedure stop1(p)
+   return p + &cset
+end

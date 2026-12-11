@@ -1,0 +1,4 @@
+procedure main()
+   write(image(&cset), " ", image(&ascii), " ", image(&lcase), " ", image(&letters), " ", image(&digits))
+   write(&ascii + 1)
+end

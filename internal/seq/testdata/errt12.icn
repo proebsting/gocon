@@ -1,0 +1,6 @@
+procedure main()
+   &error := 1
+   write(&null + 1 | &errornumber)
+   &error := 0
+   write(1 to "x")
+end

@@ -1,0 +1,14 @@
+procedure main()
+   "abcdef" ? { write(tab(3)); write(upto('e')) }
+   tab := mytab
+   upto := myupto
+   "abcdef" ? { write(tab(3)); every write(upto('e')) }
+   f := proc("move", 0)
+   "abcdef" ? { (write(f(2)) & &fail) | write("pos ", &pos) }
+end
+procedure mytab(i)
+   return "mytab " || i
+end
+procedure myupto(c)
+   suspend "myupto " || (1 to 2)
+end

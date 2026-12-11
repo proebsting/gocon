@@ -1,0 +1,7 @@
+procedure main()
+   r(30)
+end
+procedure r(n)
+   if n = 0 then return &null + 1
+   return r(n - 1)
+end

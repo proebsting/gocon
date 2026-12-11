@@ -1,0 +1,8 @@
+
+Run-time error 118
+File errw04.icn; Line 4
+co-expression expected
+offending value: &null
+Traceback:
+main()
+{(variable = 5) @ &null} from line 4 in errw04.icn

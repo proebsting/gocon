@@ -1,0 +1,7 @@
+procedure main()
+   "hello world" ? g()
+end
+procedure g()
+   tab(upto(' '))
+   return move(1) + 1
+end

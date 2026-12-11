@@ -140,7 +140,7 @@ func operator(in *insn, name string, arity int, rval bool) error {
 // if rval is set
 var (
 	dereferences = map[string]bool{"-1": true, "+1": true, "*1": true, "~1": true, "^1": true,
-		".1": true, "@1": true, "#1": true, "=1": true, "...3": true, "@2": true, "!2": true}
+		".1": true, "@1": true, "#1": true, "=1": true, "...3": true}
 	dereferencesRval = map[string]bool{"?1": true, "!1": true, "[]2": true, "[:]3": true,
 		"[+:]3": true, "[-:]3": true}
 )

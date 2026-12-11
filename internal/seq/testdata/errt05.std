@@ -1,0 +1,9 @@
+
+Run-time error 102
+File errt05.icn; Line 6
+numeric expected
+offending value: " "
+Traceback:
+main()
+g() from line 2 in errt05.icn
+{" " + 1} from line 6 in errt05.icn

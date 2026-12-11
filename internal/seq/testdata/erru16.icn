@@ -1,0 +1,8 @@
+procedure main()
+   q()
+end
+procedure q()
+   local l
+   l := list(20, "abcdefghijklmnopqrstuvwxyz")
+   return l + 1
+end

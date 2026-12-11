@@ -1,0 +1,8 @@
+
+Run-time error 118
+File errt18.icn; Line 3
+co-expression expected
+offending value: &null
+Traceback:
+main()
+{&null @ &null} from line 3 in errt18.icn

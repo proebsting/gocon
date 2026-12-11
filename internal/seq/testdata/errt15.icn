@@ -1,0 +1,8 @@
+procedure main()
+   local f
+   f := p
+   f(1)
+end
+procedure p(x)
+   return x()
+end

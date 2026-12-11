@@ -1,0 +1,9 @@
+
+Run-time error 102
+File errt16.icn; Line 11
+numeric expected
+offending value: "q"
+Traceback:
+main()
+ex(list_1 = [1,2],list_1 = [1,2]) from line 4 in errt16.icn
+{-"q"} from line 11 in errt16.icn

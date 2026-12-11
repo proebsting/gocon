@@ -1,0 +1,14 @@
+{"format":"jcon-ir","version":1,"revision":1,"source_file":"erru20.icn","declarations":[
+{"type":"Function","coord":{"type":"Coordinate","file":"erru20.icn","line":1,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":["x"],"staticList":[],"codeList":[
+ {"type":"Chunk","label":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"insnList":[
+  {"type":"Fail","coord":{"type":"Coordinate","file":"erru20.icn","line":5,"column":1}}]},
+ {"type":"Chunk","label":{"type":"Label","value":"a_ProcCode_1_start","serial":1},"insnList":[
+  {"type":"Var","coord":{"type":"Coordinate","file":"erru20.icn","line":3,"column":4},"lhs":{"type":"Tmp","name":"tmp1"},"name":"x","rval":null},
+  {"type":"IntLit","coord":{"type":"Coordinate","file":"erru20.icn","line":3,"column":9},"lhs":{"type":"Tmp","name":"tmp2"},"val":1},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"erru20.icn","line":3,"column":6},"lhs":null,"fn":{"type":"Operator","name":":=","arity":2,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp1"},{"type":"Tmp","name":"tmp2"}],"failLabel":null,"site":null},
+  {"type":"Var","coord":{"type":"Coordinate","file":"erru20.icn","line":4,"column":4},"lhs":{"type":"Tmp","name":"tmp1"},"name":"x","rval":null},
+  {"type":"StrLit","coord":{"type":"Coordinate","file":"erru20.icn","line":4,"column":10},"lhs":{"type":"Tmp","name":"tmp2"},"len":1,"val":"a"},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"erru20.icn","line":4,"column":6},"lhs":{"type":"Tmp","name":"tmp3"},"fn":{"type":"Operator","name":"+","arity":2,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp1"},{"type":"Tmp","name":"tmp2"}],"failLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"site":null},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"erru20.icn","line":4,"column":6},"lhs":null,"fn":{"type":"Operator","name":":=","arity":2,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp1"},{"type":"Tmp","name":"tmp3"}],"failLabel":null,"site":null},
+  {"type":"Goto","coord":{"type":"Coordinate","file":"erru20.icn","line":4,"column":6},"targetLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15}}]}],"codeStart":{"type":"Label","value":"a_ProcCode_1_start","serial":1},"lvalset":["x"],"nonlocalSet":[],"optimized":1,"suspends":null}
+]}

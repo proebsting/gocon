@@ -288,6 +288,7 @@ func (p *Program) procedure(d jDecl) error {
 				in.op, in.name = opField, j.Field
 				args(j.Expr)
 			case "OpFunction":
+				in.name = j.Fn.Name // (for the traceback)
 				if err := operator(&in, j.Fn.Name, j.Fn.Arity, j.Fn.Rval != nil); err != nil {
 					return fmt.Errorf("procedure %s: %v", d.Name, err)
 				}

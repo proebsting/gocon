@@ -1,0 +1,8 @@
+
+Run-time error 115
+File errt20.icn; Line 2
+structure expected
+offending value: 3
+Traceback:
+main()
+sort(3,&null) from line 2 in errt20.icn

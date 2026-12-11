@@ -1,0 +1,10 @@
+# recursive generators
+procedure main()
+   n := 0
+   every n +:= perm(7)
+   write(n)
+end
+procedure perm(k)
+   if k = 0 then return 1
+   suspend perm(k - 1) * (1 to k) # (a generator of k! results)
+end

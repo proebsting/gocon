@@ -1,0 +1,12 @@
+procedure main()
+   local a
+   a := [1, 2]
+   ex(a, a)
+end
+procedure ex(a, b)
+   local loc
+   static st
+   loc := 5
+   st := "s"
+   return -"q"
+end

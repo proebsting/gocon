@@ -1,0 +1,8 @@
+
+Run-time error 102
+File erru19.icn; Line 2
+numeric expected
+offending value: "a"
+Traceback:
+main()
+{"a" + 1} from line 2 in erru19.icn

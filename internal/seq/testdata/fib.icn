@@ -1,0 +1,8 @@
+# procedure calls and returns
+procedure main()
+   write(fib(20))
+end
+procedure fib(n)
+   if n < 2 then return n
+   return fib(n - 1) + fib(n - 2)
+end

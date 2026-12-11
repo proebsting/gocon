@@ -1,0 +1,14 @@
+{"format":"jcon-ir","version":1,"revision":1,"source_file":"errw03.icn","declarations":[
+{"type":"Function","coord":{"type":"Coordinate","file":"errw03.icn","line":1,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":[],"staticList":[],"codeList":[
+ {"type":"Chunk","label":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"insnList":[
+  {"type":"Fail","coord":{"type":"Coordinate","file":"errw03.icn","line":3,"column":1}}]},
+ {"type":"Chunk","label":{"type":"Label","value":"a_ProcCode_1_start","serial":1},"insnList":[
+  {"type":"Var","coord":{"type":"Coordinate","file":"errw03.icn","line":2,"column":4},"lhs":{"type":"Tmp","name":"tmp2"},"name":"right","rval":null},
+  {"type":"StrLit","coord":{"type":"Coordinate","file":"errw03.icn","line":2,"column":13},"lhs":{"type":"Tmp","name":"tmp5"},"len":1,"val":"a"},
+  {"type":"StrLit","coord":{"type":"Coordinate","file":"errw03.icn","line":2,"column":18},"lhs":{"type":"Tmp","name":"tmp6"},"len":1,"val":"x"},
+  {"type":"MakeList","coord":{"type":"Coordinate","file":"errw03.icn","line":2,"column":12},"lhs":{"type":"Tmp","name":"tmp3"},"valueList":[{"type":"Tmp","name":"tmp5"},{"type":"Tmp","name":"tmp6"}]},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"errw03.icn","line":2,"column":10},"lhs":null,"fn":{"type":"Operator","name":"!","arity":2,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp2"},{"type":"Tmp","name":"tmp3"}],"failLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"site":{"type":"Site","id":"site1","tmp":{"type":"Tmp","name":"tmp1"}}},
+  {"type":"Cut","coord":{"type":"Coordinate","file":"errw03.icn","line":2,"column":10},"joinList":[],"siteList":[
+  {"type":"Site","id":"site1","tmp":{"type":"Tmp","name":"tmp1"}}]},
+  {"type":"Goto","coord":{"type":"Coordinate","file":"errw03.icn","line":2,"column":10},"targetLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15}}]}],"codeStart":{"type":"Label","value":"a_ProcCode_1_start","serial":1},"lvalset":[],"nonlocalSet":["right"],"optimized":1,"suspends":null}
+]}

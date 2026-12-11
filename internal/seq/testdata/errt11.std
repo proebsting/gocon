@@ -1,0 +1,8 @@
+
+Run-time error 103
+File errt11.icn; Line 2
+string expected
+offending value: list_1 = []
+Traceback:
+main()
+{"a\nb\t\"q\"\x01" || list_1 = []} from line 2 in errt11.icn

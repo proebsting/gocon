@@ -1,0 +1,5 @@
+procedure main()
+   local x, c
+   x := 5
+   x @ c
+end

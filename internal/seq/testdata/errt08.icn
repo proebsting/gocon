@@ -1,0 +1,8 @@
+procedure main()
+   local s
+   s := repl("abcdefghij", 20)
+   k(s, [1,2,3,4,5,6,7,8,9,10,11,12], set([1]), table(0))
+end
+procedure k(s, l, st, t)
+   return s + l
+end
