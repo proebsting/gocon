@@ -28,10 +28,14 @@ type operator struct {
 // op returns the operator name of arity operands, args being the
 // temporaries, for the instruction k.
 func op(name string, arity int, rval bool, args []int, k int) (operator, error) {
-	r := func(i int) string { return fmt.Sprintf("t[%d]", args[i]) }           // as it is
+	r := func(i int) string { return fmt.Sprintf("t[%d]", args[i]) }            // as it is
 	d := func(i int) string { return fmt.Sprintf("run.Deref(t[%d])", args[i]) } // its value
-	value := func(f string, operands ...string) operator { return operator{kind: "value", expr: call(f, operands...)} }
-	maybe := func(f string, operands ...string) operator { return operator{kind: "maybe", expr: call(f, operands...)} }
+	value := func(f string, operands ...string) operator {
+		return operator{kind: "value", expr: call(f, operands...)}
+	}
+	maybe := func(f string, operands ...string) operator {
+		return operator{kind: "maybe", expr: call(f, operands...)}
+	}
 	gen := func(f string, operands ...string) operator { return operator{kind: "gen", expr: call(f, operands...)} }
 
 	switch fmt.Sprint(name, arity) {
