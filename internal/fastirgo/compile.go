@@ -1284,13 +1284,72 @@ func (p *procedure) goesOn(k int) int {
 	return k
 }
 
-// ident finds the Go variables in Go: temporaries, locals, and what
-// every function of a world shares.
-var ident = regexp.MustCompile(`\b(tmp[0-9]+|l_[A-Za-z0-9_]+|(pos|step|x|old)_site[0-9]+|flag[0-9]+|join[0-9]+|out)\b`)
-
-// comment finds the comments on lines of their own in Go, which are
-// the ones that name temporaries.
-var comment = regexp.MustCompile(`(?m)^\s*//.*$`)
+// uses returns, for each function, the Go variables it uses, as the IR
+// says:
+//
+//   - the temporaries that its instructions read and set, but that the
+//     result of an invocation that is given a closure is set in the
+//     closure, and the value given a join in the join;
+//   - the Icon locals that are Go variables, which its instructions
+//     name;
+//   - the flags its instructions set and test, and the joins they
+//     deliver to;
+//   - what a site that is resumed in place keeps, in the function of
+//     its invocation;
+//   - out, in a procedure or co-expression that has closures or joins.
+func (p *procedure) uses() []map[string]bool {
+	used := make([]map[string]bool, len(p.funcs))
+	for i := range used {
+		used[i] = map[string]bool{}
+	}
+	for k := range p.insns {
+		in := &p.insns[k]
+		if p.fn[k] < 0 {
+			continue // (it is never reached)
+		}
+		u := used[p.fn[k]]
+		for _, t := range p.reads(in) {
+			u[p.t(t)] = true
+		}
+		if lhs := p.tmp(in.Lhs); lhs >= 0 {
+			if p.isResumed(in) {
+				used[p.siteFn(in.Site.ID)][p.t(lhs)] = true
+			} else {
+				u[p.t(lhs)] = true
+			}
+		}
+		if in.Type == "Var" && p.goLocal[in.Name] {
+			u["l_"+in.Name] = true
+		}
+		if in.Flag != nil {
+			u[in.Flag.ID] = true
+		}
+		if in.Type == "Deliver" {
+			u[in.Join.ID] = true
+		}
+		if in.Site != nil && in.Type != "ResumeSite" {
+			switch p.siteMode(in) {
+			case 'U':
+				u["pos_"+in.Site.ID] = true
+			case 'T':
+				u["step_"+in.Site.ID] = true
+			case 'R':
+				u["x_"+in.Site.ID], u["old_"+in.Site.ID] = true, true
+			}
+		}
+	}
+	for i, f := range p.funcs {
+		switch f.kind {
+		case 'S', 'J':
+			used[f.world]["out"] = true
+			used[i]["out"] = true
+		}
+		if t, ok := p.delivered[f.id]; ok && f.kind == 'J' {
+			used[i][p.t(t)] = true
+		}
+	}
+	return used
+}
 
 // goType returns the Go type of the Go variable id.
 func (p *procedure) goType(id string) string {
@@ -1318,14 +1377,7 @@ func (p *procedure) goType(id string) string {
 // co-expression's world has copies of those of the world it is created
 // in that it uses.
 func (p *procedure) place() {
-	used := make([]map[string]bool, len(p.funcs))
-	for i, f := range p.funcs {
-		used[i] = map[string]bool{}
-		code := comment.ReplaceAllString(f.head+f.code.String(), "") // (which name the IR's temporaries too)
-		for _, id := range ident.FindAllString(code, -1) {
-			used[i][id] = true
-		}
-	}
+	used := p.uses()
 	var world func(w int)
 	world = func(w int) {
 		top := p.funcs[w]
