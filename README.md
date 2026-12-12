@@ -394,6 +394,11 @@ The generated Go favours being read over being fast.  `doc/FINDINGS.md`
 says where that was given up, what each exception bought, and what is
 left to gain.
 
+`doc/TIMINGS.md` has the latest times of every runner, the experimental
+ones too, on Jcon's benchmarks and on the small programs of
+`bench/small`, in seconds and as multiples of icont's.  `bench/seq -md
+doc/TIMINGS.md` takes them again and writes it.
+
 ## Extensions: functions and types written in Go
 
 A Go package can give Icon programs functions, keywords and values of
@@ -580,7 +585,7 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `graphics/desktop` | its windows on the screen, with GLFW: a module of its own again, which needs cgo |
 | `ext` | what an extension is written with, and how an Icon system reaches one; `ext/extest` is one for the tests |
 | `test` | Icon programs and the output Icon 9 gives for them |
-| `bench` | the benchmarks: `bench/run` for the translated Go, `bench/seq` for the interpreters |
+| `bench` | the benchmarks: `bench/run` for the translated Go, `bench/seq` for every runner (and `doc/TIMINGS.md`), `bench/small` small programs |
 | `doc` | findings: what was measured, and what was left alone; extensions; graphics |
 | `expt` | experiments that the design rests on |
 
