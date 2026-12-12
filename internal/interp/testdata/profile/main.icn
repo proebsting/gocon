@@ -1,0 +1,29 @@
+# A program for the test of profiling (TestProfile): it is linked with
+# other.icn, and ends with a run-time error, after which the profile is
+# written all the same.
+
+link other
+
+procedure main()
+   local i, s, t
+   s := 0
+   every i := 1 to 30000 do {
+      s +:= i % 7
+      if i % 2 = 0 then t := i
+      }
+   write(s, " ", t, " ", q(5))
+   every write(gen(3))
+   q(6); q(7)
+   write(helper())
+   s := &null + 1
+end
+
+procedure q(n)
+   if n > 6 then
+      return n
+   return 2 * n
+end
+
+procedure gen(n)
+   suspend 1 to n
+end

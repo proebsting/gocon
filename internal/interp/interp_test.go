@@ -55,7 +55,12 @@ func TestPrograms(t *testing.T) {
 		name := strings.TrimSuffix(filepath.Base(source), ".icn")
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			want, err := os.ReadFile(filepath.Join(dir, name+".std"))
+			// name.std1 is the standard output alone (see ../../test)
+			want, err := os.ReadFile(filepath.Join(dir, name+".std1"))
+			stdoutOnly := err == nil
+			if !stdoutOnly {
+				want, err = os.ReadFile(filepath.Join(dir, name+".std"))
+			}
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -73,7 +78,12 @@ func TestPrograms(t *testing.T) {
 				defer in.Close()
 				cmd.Stdin = in
 			}
-			got, _ := cmd.CombinedOutput() // (a program may end with an error: that is in name.std)
+			var got []byte
+			if stdoutOnly {
+				got, _ = cmd.Output()
+			} else {
+				got, _ = cmd.CombinedOutput() // (a program may end with an error: that is in name.std)
+			}
 			if ctx.Err() != nil {
 				t.Fatal("it did not end in a minute")
 			}
@@ -255,5 +265,103 @@ func TestOverflow(t *testing.T) {
 		if !strings.HasPrefix(got, head) || !strings.HasSuffix(got, tail) {
 			t.Errorf("%s: it wrote\n%.300s\n...\n%s", start, got, got[max(0, len(got)-200):])
 		}
+	}
+}
+
+// TestProfile has gocont link testdata/profile with -p, runs it with
+// $ICONPROFILE, and compares the profile with icont's (profile/visits),
+// but for the ticks of the timer, which depend on the machine.  It then
+// checks that $ICONPROFILE at link time is as -p, and that a program
+// linked without either writes no profile.
+func TestProfile(t *testing.T) {
+	bin := commands(t, "gocont", "goconx")
+	dir, err := filepath.Abs("testdata/profile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(filepath.Join(dir, "visits"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	made := t.TempDir()
+	link := func(program string, env []string, opts ...string) {
+		args := append(append([]string{"-s"}, opts...), "-o", program, "main.icn", "other.icn")
+		cmd := exec.Command(filepath.Join(bin, "gocont"), args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), env...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("gocont: %v\n%s", err, out)
+		}
+	}
+	// run runs the program with $ICONPROFILE naming a file, and returns
+	// what it wrote to &errout and the profile, without its ticks.
+	run := func(program string) (errout, visits string) {
+		profile := program + ".prof"
+		var stderr strings.Builder
+		cmd := exec.Command(program)
+		cmd.Env = append(os.Environ(), "ICONPROFILE="+profile)
+		cmd.Stderr = &stderr
+		cmd.Run() // (it ends with a run-time error)
+		data, err := os.ReadFile(profile)
+		if err != nil {
+			return stderr.String(), ""
+		}
+		var b strings.Builder
+		for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+			f := strings.Fields(line)
+			if len(f) != 4 {
+				t.Fatalf("a line of the profile is not ticks, visits, file and line: %q", line)
+			}
+			fmt.Fprintf(&b, "%s %s %s\n", f[1], f[2], f[3])
+		}
+		return stderr.String(), b.String()
+	}
+
+	program := filepath.Join(made, "p")
+	link(program, nil, "-p")
+	errout, visits := run(program)
+	if note := "[profiling to $ICONPROFILE = " + program + ".prof]\n"; !strings.HasPrefix(errout, note) {
+		t.Errorf("&errout does not begin %q:\n%s", note, errout)
+	}
+	if visits != string(want) {
+		t.Errorf("the visits are not those of profile/visits:\n%s", firstDifference([]byte(visits), want))
+	}
+
+	program = filepath.Join(made, "env")
+	link(program, []string{"ICONPROFILE=" + filepath.Join(made, "at-link-time")})
+	if _, visits := run(program); visits != string(want) {
+		t.Errorf("$ICONPROFILE at link time is not as -p:\n%s", firstDifference([]byte(visits), want))
+	}
+
+	program = filepath.Join(made, "none")
+	link(program, []string{"ICONPROFILE="})
+	if errout, visits := run(program); visits != "" || strings.Contains(errout, "profiling") {
+		t.Errorf("a program linked without -p wrote a profile:\n%s", errout)
+	}
+}
+
+// TestFeatures runs ../../test/features.icn with the extensions of
+// ../../test/graphics as those of the Icon system: one of them adds the
+// feature graphics, which the program is to see though it does not use
+// the extension.
+func TestFeatures(t *testing.T) {
+	bin := commands(t, "gocon")
+	dir, err := filepath.Abs("../../test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.ReadFile(filepath.Join(dir, "graphics", "features.std"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(filepath.Join(bin, "gocon"), "features.icn")
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOCONEXT="+filepath.Join(dir, "graphics"))
+	got, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Errorf("run: %v", err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("what it wrote is not graphics/features.std:\n%s", firstDifference(got, want))
 	}
 }

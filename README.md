@@ -232,8 +232,8 @@ Not there:
 
 - graphics, unless the extension for it is there: see
   [doc/GRAPHICS.md](doc/GRAPHICS.md)
-- tracing: `&trace` can be assigned, but nothing is traced (the
-  interpreter traces: see below)
+- tracing: nothing is traced (the interpreter traces: see below), but
+  `&trace` is counted down as Icon's tracing counts it
 - the traceback, and the file and line, in the message of a run-time
   error that ends a program
 - dynamic loading: `loadfunc` is not defined, as in an Icon built
@@ -243,8 +243,6 @@ Not there:
   nothing is dumped (the interpreter dumps)
 - execution profiling, Icon 9.5.1's `-p` and `ICONPROFILE` (the
   interpreter profiles)
-- `name`, called by way of a procedure value (`f := name; f(x)`), has no
-  variable to name
 - the graphics keywords, without the extension for graphics: the
   events (`&lpress` and the like) have their values, and those that
   need a window (`&x`, `&interval`, ...) fail, as in an Icon built
@@ -279,8 +277,9 @@ Different:
 - `&version` and `&features` are gocon's, and the preprocessor's
   predefined symbols are made from `&features`, as Icon's are.  An
   extension adds its features: with the graphics extension installed,
-  `_GRAPHICS` is defined, and `&features` says `graphics` under goconx,
-  and in a translated program that uses the extension.
+  `_GRAPHICS` is defined and `&features` says `graphics` (in a
+  translated program, if the extension was installed when it was
+  translated).
 - gocon has no Icon program library of its own: `link` finds the
   library only where `IPATH` or `LPATH` names it.
 - The keyboard functions (`getch`, `getche`, `kbhit`) use the `stty`
@@ -296,7 +295,17 @@ Different:
 
 - `go test ./...` translates the programs of `test`, builds and vets
   the Go, runs it, and compares what it writes with what Icon 9 wrote
-  (`name.std`).
+  (`name.std`, which `test/newstd` makes).  For a program that has
+  `name.std1` in its place, only the standard output is compared, as
+  for `tracecount`, whose trace messages a translated program does not
+  write.  The same programs are run under goconx, with those of
+  `internal/interp/testdata`, which are of what only goconx does
+  (tracing, tracebacks, the termination dump), and the tests of the
+  differences that were removed: `namevalue`, `tracecount`, `features`
+  (with `test/graphics`, an extension that adds the feature
+  `graphics`), `dumpend`, `dumperror`, `corefail` and profiling
+  (`internal/interp/testdata/profile`).  They are meant for any runner
+  of Icon programs.
 - All 60 programs of Jcon's test suite that need no graphics translate.
   59 give the expected output; `substring` gives Icon 9's output where
   Jcon's expected output differs from it (`s[3+:-8]`).  Of Jcon's other
@@ -309,8 +318,7 @@ Different:
   four differ only in the lines that tracing writes (`coexpr`, `large`,
   `tracer`, `transmit`), two need functions written in C, loaded by
   `loadfunc` (`cfuncs`, `extlvals`), `kwds` differs in `&regions`, and
-  `ilib` calls `name` through a procedure value, which then gets a
-  value and not a variable.
+  `ilib` differs only in the order of a set.
 - Jcon's translator is the largest Icon program tried: 13,000 lines,
   which become 33,000 lines of Go.  As gocon translates it, it writes
   the same syntax tree of its own source as it does when Icon 9 runs
@@ -471,7 +479,6 @@ operation is in the source:
       q(2,list_1 = [1,2]) from line 7 in e.icn
       {1 + &null} from line 10 in e.icn
 
-- `name` called by way of a procedure value
 - the termination dump: if `&dump` is not zero when the program ends,
   the variables are written as `display(1)` writes them
 - execution profiling: a program that `gocont -p` linked, or that

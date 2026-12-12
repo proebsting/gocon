@@ -80,11 +80,9 @@ This document is that information for gocon.
 
 | Difference | Class | Source | Translated | goconx |
 |---|---|---|:-:|:-:|
-| No tracing | essential | book | yes | no |
+| No trace messages (`&trace` is counted down all the same) | essential | book | yes | no |
 | No file, line or traceback in the message of a run-time error | essential | book | yes | no |
-| `name` called by way of a procedure value has no variable | essential | book | yes | no |
 | No termination dump (`&dump`) | essential | book | yes | no |
-| `&features` says `graphics` only if the program uses the graphics extension | essential | book | yes | no |
 | No execution profiling (`-p`, `ICONPROFILE`) | essential | distribution | yes | no |
 | No dynamic loading (`loadfunc`), external values or `cfuncs` | optional | book; distribution for the last two | yes | yes |
 | Graphics only with the extension; without it, no graphics functions or `&window` | optional | book | yes | yes |
@@ -103,12 +101,14 @@ This document is that information for gocon.
 
 ## Essential
 
-### No tracing (translated)
+### No trace messages (translated)
 
 *Source: the book.*
 
-Assigning to `&trace` is allowed, but a translated program writes no
-trace messages.  goconx writes Icon's.
+A translated program writes no trace messages.  goconx writes Icon's.
+`&trace` is counted down in a translated program all the same, once
+for each message that Icon would write, so a program that reads it
+sees what it would see under Icon (the test `test/tracecount.icn`).
 
 The book, Chapter 16, "Tracing" (p. 192):
 
@@ -148,24 +148,6 @@ The book, Chapter 16, "Run-Time Errors" (p. 188):
 This contradicts the definition.  The translated Go does not record
 where in the source each operation is, nor the calls under way.
 
-### `name` called by way of a procedure value has no variable (translated)
-
-*Source: the book.*
-
-`name(x)` works in a translated program when it is called by name.
-Called by way of a value (`f := name; f(x)`), it is given the value of
-`x` and not the variable, and fails with run-time error 111.  goconx
-gives the name.
-
-The book, Appendix D, `name(v)` (p. 286):
-
-> name(v) produces the name of the variable v.
-
-This contradicts the definition.  A translated program passes values to
-a procedure called by way of a value, since what is called is known
-only as the program runs.  Icon's test `ilib` does this (in the
-library's `movecorr`) and ends with error 111 when translated.
-
 ### No termination dump (translated)
 
 *Source: the book.*
@@ -185,29 +167,6 @@ goconx writes the dump, as `icont` does, on a normal ending, on `exit`
 and `stop`, and after the message of a run-time error; a translated
 program has its locals as Go variables, and would need what tracing
 needs.
-
-### `&features` says `graphics` only if the program uses the graphics extension (translated)
-
-*Source: the book.*
-
-An extension adds its features to `&features`, and the graphics
-extension (`doc/GRAPHICS.md`) adds `graphics`; the translator defines
-`_GRAPHICS` when the extension is installed.  goconx gives every
-program the installed extensions, so its `&features` says `graphics`.
-A translated program has an extension only if it uses a function or a
-keyword of it, and otherwise its `&features` does not say `graphics`.
-
-Appendix H, "Determining Features" (p. 326):
-
-> The presence or absence of features of a particular implementation of
-> Icon can be checked during program execution. The keyword &features
-> generates strings listing the features available in an
-> implementation.
-
-Such a program cannot call the graphics functions but by string
-invocation, so little depends on it; still, it contradicts the
-definition.  It could be removed by giving every translated program the
-features of the installed extensions.
 
 ### No execution profiling (translated)
 
@@ -389,8 +348,9 @@ and Appendix D, `!x` (p. 297):
 > order. If x1 is a table, !x1 generates the elements of x1 as
 > variables in no predictable order.
 
-This does not contradict the definition.  Icon's test `ilib` differs
-under goconx only in the order of a set's image (`simage`).
+This does not contradict the definition.  Icon's test `ilib` differs,
+translated and under goconx, only in the order of a set's image
+(`simage`).
 
 ### `&allocated`, `&collections`, `&regions`, `&storage` (both)
 
@@ -474,8 +434,12 @@ gocon gives what the book says; Icon 9 on some platforms does not.
 
 `&version` names gocon, and `&features` generates gocon's features: the
 system, `ASCII`, `co-expressions`, `environment variables`, `keyboard
-functions`, `large integers`, `pipes` and `system function`.  The
-preprocessor's predefined symbols are made from `&features`.
+functions`, `large integers`, `pipes` and `system function`; and those
+that the installed extensions add, as `graphics` (a translated program
+has those of the extensions that were installed when it was
+translated).  The preprocessor's predefined symbols are made from
+`&features`, so `_GRAPHICS` is defined when the graphics extension is
+installed.
 
 Appendix D, `&version` (p. 311):
 
@@ -493,7 +457,7 @@ Appendix C, "Predefined Symbols" (p. 271):
 > present, the symbol is defined with a value of 1. If a feature is
 > absent, the symbol is not defined.
 
-This does not contradict the definition (but see `graphics`, above).
+This does not contradict the definition.
 
 ### How deep calls may go (both)
 

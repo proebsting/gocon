@@ -1,0 +1,34 @@
+in p
+
+Run-time error 102
+File dumperror.icn; Line 23
+numeric expected
+offending value: &null
+Traceback:
+main()
+p(5) from line 12 in dumperror.icn
+q(5) from line 19 in dumperror.icn
+{5 + &null} from line 23 in dumperror.icn
+
+Termination dump:
+
+co-expression #1(1)
+q local identifiers:
+   m = 5
+p local identifiers:
+   n = 5
+   z = table_1(0)
+main local identifiers:
+   x = "abc"
+   y = &null
+   s = 3
+
+global identifiers:
+   g = list_1 = [1,2]
+   h = record r_1(1,2)
+   main = procedure main
+   p = procedure p
+   q = procedure q
+   r = record constructor r
+   table = function table
+   write = function write

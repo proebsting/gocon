@@ -1,0 +1,6 @@
+gocon extension 1
+# An extension that has nothing but the feature graphics, for the test of
+# &features (see ../features.icn).  Its helper is never started.
+name featured
+command featured-helper
+feature graphics

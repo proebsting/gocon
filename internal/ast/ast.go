@@ -29,6 +29,11 @@ type File struct {
 	// Extensions has the extensions that the program uses: see
 	// front.Tree.  It is not part of the document.
 	Extensions []Extension `json:"-"`
+
+	// Features has what the extensions of the Icon system add to
+	// &features (see ext.Package), which the program has whether or not
+	// it uses them.  It is not part of the document either.
+	Features []string `json:"-"`
 }
 
 // An Extension is an extension that a program uses (see package ext):

@@ -207,6 +207,9 @@ func (c *Coexp) run() {
 		if c.orphan && c.handle.Value() == nil {
 			drop(c)
 		}
+		if CountTrace {
+			countTrace() // the result
+		}
 		c.hand(c.activator, Deref(v), true)
 		<-c.wake // what it is handed now is dropped: it goes on for its next result
 		if c.dying {
@@ -215,6 +218,9 @@ func (c *Coexp) run() {
 		c.idle = false
 	}
 	c.done = true
+	if CountTrace {
+		countTrace() // the failure
+	}
 	c.hand(c.activator, Null, false)
 }
 
@@ -227,11 +233,17 @@ func Activate(c V) (V, bool) { return Transmit(Null, c) }
 func Transmit(v, c V) (V, bool) {
 	reap()
 	t, self := toCoexp(c), curCo
+	if CountTrace {
+		countTrace() // the activation
+	}
 	if t == self {
 		return Deref(v), true
 	}
 	t.activator = self
 	if t.done {
+		if CountTrace {
+			countTrace() // its failure, again
+		}
 		return Null, false
 	}
 	self.hand(t, Deref(v), true)

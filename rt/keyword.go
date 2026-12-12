@@ -1,6 +1,7 @@
 package rt
 
 import (
+	"fmt"
 	"iter"
 	"os"
 	"runtime"
@@ -130,8 +131,69 @@ func Storage() iter.Seq[V] {
 	}
 }
 
-// Trace is &trace.  It is kept, but nothing is traced.
+// Trace is &trace.  The run-time system writes no trace: a program that
+// gocon translated has none, and an interpreter writes its own.  But
+// each line that Icon would write counts &trace down, which a program
+// can see, so a translated program counts what it does not write: see
+// CountTrace and TraceCall.
 var Trace = Int(0)
+
+// CountTrace has the run-time system count &trace down for the events
+// of co-expressions that Icon traces: an activation, a result, and a
+// failure.  A translated program that uses &trace sets it; a runner
+// that writes the lines counts them as it writes them.
+var CountTrace bool
+
+// countTrace counts &trace down for an event that Icon traces.
+func countTrace() {
+	if Trace.n != 0 {
+		Trace = Int(Trace.n - 1)
+	}
+}
+
+// A TracedCall counts &trace down for the events of a call of a
+// procedure of a translated program that uses &trace: the call, each
+// suspension and the resumption after it, and the return or failure.
+// TraceCall begins it, as the procedure begins; End is deferred, and a
+// generator's yield is Yield's.
+type TracedCall struct {
+	over bool // it has returned, or its caller has left it: no more is counted
+}
+
+func TraceCall() *TracedCall {
+	countTrace()
+	return &TracedCall{}
+}
+
+// Yield is yield, with the suspension and the resumption counted.
+func (c *TracedCall) Yield(yield func(V) bool) func(V) bool {
+	return func(v V) bool {
+		if c.over {
+			return yield(v) // the value of return (see Return)
+		}
+		countTrace()
+		if !yield(v) {
+			c.over = true // left: Icon traces nothing more of it
+			return false
+		}
+		countTrace()
+		return true
+	}
+}
+
+// Return counts a generator's return, which yields its value: that is
+// not a suspension.
+func (c *TracedCall) Return() {
+	countTrace()
+	c.over = true
+}
+
+// End counts the end of the call, unless that is counted already.
+func (c *TracedCall) End() {
+	if !c.over {
+		countTrace()
+	}
+}
 
 type traceVar struct{}
 
@@ -179,33 +241,66 @@ var errorText = map[int]string{
 
 // Name is name(v): the name of the variable v.  The translator gives the
 // name of a variable that the program names; this is for the others.
-func Name(v V) V {
+func Name(v V) V { return NameIn(v, nil) }
+
+// NameIn is Name for an interpreter, which knows the names of its own
+// variables: named gives the name of the variable *p, if it is one of
+// them.
+func NameIn(v V, named func(p *V) (string, bool)) V {
+	s, ok := nameOf(v, named)
+	if !ok {
+		fail(111, "variable expected", v)
+	}
+	return Str(s)
+}
+
+func nameOf(v V, named func(p *V) (string, bool)) (string, bool) {
+	if v.k == kProc {
+		return v.proc().name, true // (a procedure that the program names, given as its value)
+	}
+	if v.k != kVar {
+		return "", false
+	}
 	switch x := v.val().(type) {
 	case namedVar:
-		return Str(x.name)
-	case *Proc:
-		return Str(x.name)
+		return x.name, true
 	case errorsVar:
-		return Str("&error")
+		return "&error", true
 	case field:
-		return Str(x.r.t.Name + "." + x.r.t.Fields[x.i])
+		return x.r.t.Name + "." + x.r.t.Fields[x.i], true
 	case listElem:
-		return Str("L[" + strconv.Itoa(x.i+1) + "]")
+		return "L[" + strconv.Itoa(x.i+1) + "]", true
 	case tableElem:
-		return Str("T[" + Image(x.key) + "]")
+		return "T[" + Image(x.key) + "]", true
 	case *substr:
-		return Str(Image(x.Get()))
+		// the name of the variable it is part of, with where it is in
+		// that: s[3+:2][1] is s[3:4]
+		i, j, base := x.i, x.j, x.base
+		for {
+			b, ok := base.(*substr)
+			if !ok {
+				break
+			}
+			i, j, base = i+b.i, j+b.i, b.base
+		}
+		s, ok := nameOf(varV(base), named)
+		return fmt.Sprintf("%s[%d:%d]", s, i+1, j+1), ok
 	case posVar:
-		return Str("&pos")
+		return "&pos", true
 	case subjectVar:
-		return Str("&subject")
+		return "&subject", true
 	case randomVar:
-		return Str("&random")
+		return "&random", true
 	case traceVar:
-		return Str("&trace")
+		return "&trace", true
 	}
-	fail(111, "variable expected", v)
-	return Null
+	if p := RefOf(v); named != nil && p != nil {
+		return named(p)
+	}
+	if r, ok := refOf(v.variable()); named != nil && ok {
+		return named(r.p)
+	}
+	return "", false
 }
 
 // Delay is delay(i): it waits i milliseconds.

@@ -37,11 +37,11 @@ func traceAt(file string, line, level int, what string) {
 
 // A failure is where a co-expression failed, which it keeps (see
 // rt.SetNote): Icon traces each later activation of it as a failure
-// there.
+// there, but at the &level of the activation.
 type failure struct {
-	file        string
-	line, level int
-	proc        string
+	file string
+	line int
+	proc string
 }
 
 // image returns the call as text: the procedure and the values of its

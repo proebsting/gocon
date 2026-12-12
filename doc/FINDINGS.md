@@ -330,8 +330,8 @@ Where it differs from Icon: for `f ! l` the traceback and `&trace` give
 the line of the `!`, where icont gives the line of what came before it
 (icont records no line for that expression, and goconx copies it).
 Activating a co-expression that has failed fails again, and Icon traces
-that as it traced the first failure, with the file, line and level of
-that failure; the seq interpreter does too, and so does goconx since
+that as it traced the first failure, with the file, line and procedure
+of that failure and the level of the activation; the seq interpreter does too, and so does goconx since
 December 2026, from what the co-expression keeps of its failure
 (`rt.SetNote`).
 

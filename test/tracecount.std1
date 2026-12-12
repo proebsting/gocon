@@ -1,0 +1,21 @@
+999 start
+995 a call that returns
+991 a call that fails
+981 a generator to its end
+977 a generator left after one result
+973 a generator that fails at once
+967 a generator that returns
+965 no procedure
+3--
+963 functions are not counted
+951 calls within calls
+947 a call by way of a list
+943 a call by way of a value
+939 a call by way of a string
+935 an activation that gives a result
+929 one that gives the last, one that fails
+925 one that fails again
+920 a co-expression that activates &main
+914 a call inside a co-expression
+0 counted down to zero, and no further
+-4 a negative value is counted down too

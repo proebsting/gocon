@@ -22,19 +22,26 @@ func TestPrograms(t *testing.T) {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
 	// Where this interpreter is known to differ from Icon: for "f ! l"
-	// it gives the line of the "!", and Icon the line before.
-	differs := map[string]bool{"applybad": true}
+	// it gives the line of the "!", and Icon the line before; it writes
+	// no termination dump; and name(s[i]) is not the name of a part of
+	// the variable s.
+	differs := map[string]bool{"applybad": true, "dumpend": true, "dumperror": true, "namevalue": true}
 	n := 0
 	for dir, label := range map[string]string{"../../test": "test", "../interp/testdata": "interp", "../seq/testdata": "seq"} {
 		sources, _ := filepath.Glob(filepath.Join(dir, "*.icn"))
 		for _, source := range sources {
 			name := strings.TrimSuffix(filepath.Base(source), ".icn")
-			want, err := os.ReadFile(filepath.Join(dir, name+".std"))
+			// name.std1 is the standard output alone (see ../../test)
+			want, err := os.ReadFile(filepath.Join(dir, name+".std1"))
+			stdoutOnly := err == nil
+			if !stdoutOnly {
+				want, err = os.ReadFile(filepath.Join(dir, name+".std"))
+			}
 			if err != nil || differs[name] {
 				continue
 			}
 			n++
-			t.Run(label+"/"+name, func(t *testing.T) { run(t, bin, dir, name, want) })
+			t.Run(label+"/"+name, func(t *testing.T) { run(t, bin, dir, name, want, stdoutOnly) })
 		}
 	}
 	if n == 0 {
@@ -43,8 +50,9 @@ func TestPrograms(t *testing.T) {
 }
 
 // run runs dir/name.icn with the interpreter bin, and compares what it
-// writes with want.
-func run(t *testing.T, bin, dir, name string, want []byte) {
+// writes with want: its standard output, if stdoutOnly, or that and its
+// standard error.
+func run(t *testing.T, bin, dir, name string, want []byte, stdoutOnly bool) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
@@ -54,7 +62,12 @@ func run(t *testing.T, bin, dir, name string, want []byte) {
 		defer in.Close()
 		cmd.Stdin = in
 	}
-	got, _ := cmd.CombinedOutput() // (a program may end with an error: that is in name.std)
+	var got []byte
+	if stdoutOnly {
+		got, _ = cmd.Output()
+	} else {
+		got, _ = cmd.CombinedOutput() // (a program may end with an error: that is in name.std)
+	}
 	if ctx.Err() != nil {
 		t.Fatal("it did not end in a minute")
 	}

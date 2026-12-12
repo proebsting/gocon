@@ -1,0 +1,14 @@
+in p
+main returns
+
+Termination dump:
+
+co-expression #1(1)
+
+global identifiers:
+   exit = function exit
+   g = list_2 = [1,2]
+   main = procedure main
+   p = procedure p
+   table = function table
+   write = function write

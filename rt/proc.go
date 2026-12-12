@@ -21,6 +21,10 @@ type Proc struct {
 	call  func(args []V) iter.Seq[V]
 	impl  any // what an interpreter has for it: see NewProcOf
 
+	// It is given its arguments as variables, as name(v) is.  Others
+	// are given their values.
+	variables bool
+
 	// what Single and Stepper found
 	classified, single bool
 	stepper            func(args []V) func() (V, bool)
@@ -141,8 +145,34 @@ func named(s string, n int) (*Proc, bool) {
 // Call is f(args...) where f is not the name of a procedure or function:
 // it is a value, which may also be an integer, selecting an argument, or
 // a string that names a procedure.
+//
+// The first argument may be a variable, since what is called may be
+// name: see Proc.variables.
 func Call(f V, args ...V) iter.Seq[V] {
 	p, i := callable(f, len(args))
+	return called(p, i, args)
+}
+
+// CallNamed is Call where the first argument is the value of the
+// variable that the program calls name: if what is called is name(v),
+// that is its result.
+func CallNamed(f V, name string, args ...V) iter.Seq[V] {
+	p, i := callable(f, len(args))
+	if p != nil && p.variables {
+		return one(Str(name))
+	}
+	return called(p, i, args)
+}
+
+// called is the call of p, or if p is nil the i'th argument, with args.
+func called(p *Proc, i int, args []V) iter.Seq[V] {
+	if p == nil || !p.variables {
+		for k, a := range args {
+			if a.k == kVar {
+				args[k] = Deref(a)
+			}
+		}
+	}
 	if p != nil {
 		return p.call(p.fit(args))
 	}
@@ -325,6 +355,7 @@ func init() {
 	function("errorclear", 0, func(a []V) iter.Seq[V] { return one(ErrorClear()) })
 	function("variable", 1, m1(Variable))
 	function("name", 1, v1(Name))
+	funcs["name"].variables = true
 	function("runerr", -2, func(a []V) iter.Seq[V] { a = append(a, Null, Null); return one(Runerr(a[0], a[1])) })
 	function("args", 1, v1(ArgsOf))
 	function("iand", 2, v2(Iand))

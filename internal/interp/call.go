@@ -24,11 +24,8 @@ func (m *machine) invoke(n int) {
 		return
 	}
 	if p == m.p.name && n > 0 { // name(v), which is given the variable
-		if s, ok := m.nameOf(args[0]); ok {
-			m.stack = append(m.stack[:base], rt.Str(s))
-			return
-		}
-		args = args[:0]
+		m.stack = append(m.stack[:base], rt.NameIn(args[0], m.nameOf))
+		return
 	}
 	for i := range args {
 		args[i] = rt.Deref(args[i])
@@ -90,13 +87,9 @@ func (m *machine) invoke(n int) {
 	}
 }
 
-// nameOf returns the name of v, if v is a variable that the program
-// names: one of the call under way, or a global.
-func (m *machine) nameOf(v rt.V) (string, bool) {
-	at := rt.RefOf(v)
-	if at == nil {
-		return "", false
-	}
+// nameOf returns the name of the variable *at, if it is one that the
+// program names: one of the call under way, or a global.
+func (m *machine) nameOf(at *rt.V) (string, bool) {
 	names, vars := m.fr.Vars()
 	for i, p := range vars {
 		if p == at {

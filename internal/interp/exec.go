@@ -347,7 +347,7 @@ func (m *machine) exec() (done bool) {
 				m.stack = m.stack[:n-1]
 			} else {
 				if f, ok := rt.Note(c).(failure); ended && ok && tracing() {
-					traceAt(f.file, f.line, f.level, f.proc+"; "+coName(c)+" failed to "+coName(rt.Current()))
+					traceAt(f.file, f.line, rt.Level, f.proc+"; "+coName(c)+" failed to "+coName(rt.Current()))
 				}
 				m.fail()
 			}
@@ -361,7 +361,7 @@ func (m *machine) exec() (done bool) {
 			}
 		case opCofail:
 			if m.co {
-				rt.SetNote(rt.Current(), failure{m.file, m.line, rt.Level, m.fr.proc.name})
+				rt.SetNote(rt.Current(), failure{m.file, m.line, m.fr.proc.name})
 			}
 			if m.co && tracing() {
 				m.trace(rt.Level, m.fr.proc.name+"; "+coName(rt.Current())+" failed to "+coName(rt.Source()))

@@ -3,8 +3,11 @@ package ext
 import (
 	"io"
 	"math/big"
+	"os"
+	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"testing"
 )
 
@@ -99,5 +102,22 @@ func TestConnection(t *testing.T) {
 	}
 	if n := len(s.objs); n != 0 {
 		t.Errorf("the helper still has %d objects that were dropped", n)
+	}
+}
+
+// TestManifestFeatures checks that the features of a package, as
+// "graphics", are in its manifest and come back from it.
+func TestManifestFeatures(t *testing.T) {
+	p := &Package{Name: "featured", Features: []string{"graphics", "X Windows"}}
+	path := filepath.Join(t.TempDir(), "featured.ext")
+	if err := os.WriteFile(path, []byte(Manifest(p, "featured-helper")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	q, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(q.Features, p.Features) {
+		t.Errorf("the features are %q, not %q", q.Features, p.Features)
 	}
 }

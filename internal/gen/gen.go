@@ -468,6 +468,7 @@ type gen struct {
 	reassigned map[string]bool
 
 	usesLevel bool // the program uses &level, so the procedures count their calls
+	usesTrace bool // the program uses &trace, so the procedures count it down (see rt.TraceCall)
 
 	// The program mentions &error, so an operation that can raise an
 	// error is written so that it can fail instead (see guard.go).
@@ -512,6 +513,9 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 	// values of global variables.
 	g.extKeys = map[string]bool{}
 	var extensions strings.Builder
+	for _, feature := range f.Features {
+		fmt.Fprintf(&extensions, "rt.Feature(%q)\n", feature)
+	}
 	for _, x := range f.Extensions {
 		fmt.Fprintf(&extensions, "rt.Extension(%q, %q)\n", x.Name, x.Manifest)
 		for _, name := range x.Funcs {
@@ -564,6 +568,7 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			var find func(n *ast.Node)
 			find = func(n *ast.Node) {
 				g.usesLevel = g.usesLevel || n.Type == "Key" && n.Name == "level"
+				g.usesTrace = g.usesTrace || n.Type == "Key" && n.Name == "trace"
 				g.errConv = g.errConv || n.Type == "Key" && n.Name == "error"
 				if n.Type == "Ident" && n.Sem != nil && n.Sem.Scope == "undeclared" {
 					switch n.Name {
@@ -720,6 +725,9 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 	args := ""
 	if len(m.node.ParamList) > 0 {
 		args = "rt.Args()" + strings.Repeat(", nil", len(m.node.ParamList)-1)
+	}
+	if g.usesTrace {
+		extensions.WriteString("rt.CountTrace = true // (the co-expressions count &trace down)\n")
 	}
 	entry := "main"
 	if pkg != "main" {
@@ -954,9 +962,13 @@ func (g *gen) setMode(n *ast.Node, m mode) {
 			if fn := n.Fn; fn != nil && fn.Type == "Ident" && fn.Name == "name" && !g.isDynamic(n) {
 				m = mName // name(v) is given the variable
 			}
-			for _, a := range c.ExprList {
+			for i, a := range c.ExprList {
 				if a != nil {
-					g.setMode(a, m)
+					if i == 0 && n.Fn != nil && g.isDynamic(n) {
+						g.setMode(a, mName) // what is called may be name (see call)
+					} else {
+						g.setMode(a, m)
+					}
 				}
 			}
 			continue
@@ -1091,10 +1103,20 @@ func (g *gen) box(n *ast.Node, v val) val {
 // is what lets an assignment to a character change a string variable.
 func (g *gen) byAddress(base *ast.Node, m mode) (string, bool) {
 	base = unparen(base)
-	if m == mValue || base.Type != "Ident" || m == mRet && isLocal(base) {
-		return "", false
+	if m == mValue || m == mName || base.Type != "Ident" || m == mRet && isLocal(base) {
+		return "", false // (for name, the variable is given with its name: see named)
 	}
 	return g.variable(base)
+}
+
+// named returns v, the result of base, as the variable with its name if
+// base is a variable and the name of a part of it is asked for, as in
+// name(s[2]), which is "s[2:3]".
+func (g *gen) named(v val, m mode) val {
+	if m == mName && v.lv && v.icon != "" {
+		return val{s: fmt.Sprintf("rt.Named(&%s, %q)", v.s, v.icon), atom: true}
+	}
+	return v
 }
 
 // ---- writing code
@@ -1337,6 +1359,11 @@ func (g *gen) procedure(p *proc) string {
 	}
 	if g.usesLevel {
 		b.WriteString("rt.Level++\ndefer func() { rt.Level-- }()\n")
+	}
+	if g.usesTrace && p.generator {
+		b.WriteString("traced_ := rt.TraceCall() // &trace counts what Icon traces\ndefer traced_.End()\nyield = traced_.Yield(yield)\n")
+	} else if g.usesTrace {
+		b.WriteString("defer rt.TraceCall().End() // &trace counts what Icon traces\n")
 	}
 	if len(locals) > 0 {
 		names := make([]string, len(locals))
@@ -2164,7 +2191,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 				} else if name, ok := g.byAddress(n.Operand, g.mode(n)); ok {
 					g.maybe(n, "rt.RandVar(&"+name+")", k)
 				} else {
-					g.maybe(n, call("rt.RandOf", a).s, k)
+					g.maybe(n, call("rt.RandOf", g.named(a, g.mode(n))).s, k)
 				}
 			case "!":
 				if g.mode(n) == mValue {
@@ -2172,7 +2199,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 				} else if name, ok := g.byAddress(n.Operand, g.mode(n)); ok {
 					g.rangeOver(n, "rt.BangVar(&"+name+")", k)
 				} else {
-					g.rangeOver(n, call("rt.BangOf", a).s, k)
+					g.rangeOver(n, call("rt.BangOf", g.named(a, g.mode(n))).s, k)
 				}
 			default:
 				unsupported(n, "the operator %s", n.Op)
@@ -2457,6 +2484,9 @@ func (g *gen) returnValue(v val) {
 		g.p("%s = %s", res, v.s)
 		g.escape(func() { g.returnValue(val{s: res, atom: true}) })
 	case g.cur.generator:
+		if g.usesTrace {
+			g.p("traced_.Return()")
+		}
 		g.p("yield(%s)", v.s)
 		g.p("return")
 	default:
@@ -2507,7 +2537,7 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 			if m == mValue {
 				result("rt.Index", v[0].s, v[1])
 			} else {
-				result("rt.IndexOf", v[0].s, v[1])
+				result("rt.IndexOf", g.named(v[0], m).s, v[1])
 			}
 		})
 		return
@@ -2963,7 +2993,7 @@ func (g *gen) section(n *ast.Node, k func(val)) {
 		if m == mValue {
 			result("rt.Section", v[0].s, v[1:])
 		} else {
-			result("rt.SectionOf", v[0].s, v[1:])
+			result("rt.SectionOf", g.named(v[0], m).s, v[1:])
 		}
 	})
 }
@@ -3056,6 +3086,15 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		}
 		g.dynamic = true
 		g.operands(append([]*ast.Node{n.Fn}, args...), func(v []val) {
+			// What is called may be name, which is given the first
+			// argument as a variable.  If that is an identifier, its
+			// value is passed, with its name; otherwise it is the
+			// variable itself (see setMode).
+			if len(args) > 0 && v[1].lv && v[1].icon != "" {
+				named := append([]val{v[0], {s: fmt.Sprintf("%q", v[1].icon), atom: true}}, v[1:]...)
+				g.dynamicCall(n, call("rt.CallNamed", named...).s, k)
+				return
+			}
 			g.dynamicCall(n, call("rt.Call", v...).s, k)
 		})
 		return

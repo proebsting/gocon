@@ -1,0 +1,21 @@
+# &features says what the implementation has, and the preprocessor
+# defines a symbol for each feature.  An extension of the Icon system
+# that adds a feature adds it to both, whether or not the program uses
+# the extension: TestFeatures runs this program with graphics/, whose
+# extension adds "graphics", and compares what it writes with
+# graphics/features.std, which is what an Icon with graphics writes.
+# Here, with no extension, it is what icont without graphics writes.
+
+procedure main()
+$ifdef _GRAPHICS
+   write("_GRAPHICS is defined")
+$else
+   write("_GRAPHICS is not defined")
+$endif
+   if &features == "graphics" then
+      write("&features generates graphics")
+   else
+      write("&features does not generate graphics")
+   if &features == "co-expressions" then
+      write("&features generates co-expressions")
+end

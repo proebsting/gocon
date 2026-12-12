@@ -278,6 +278,11 @@ func extend(f *ast.File, linked []string) error {
 		if have[p.Name] {
 			continue
 		}
+		for _, feature := range p.Features {
+			if !slices.Contains(f.Features, feature) {
+				f.Features = append(f.Features, feature)
+			}
+		}
 		path, _ = filepath.Abs(path)
 		x := ast.Extension{Name: p.Name, Manifest: path, Keywords: map[string]bool{}}
 		used := i < len(linked)
