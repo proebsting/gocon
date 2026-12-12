@@ -263,21 +263,20 @@ var builtins = map[string]builtin{
 	"entab":    {"rt.Entab", kOne, -1, ""},
 	"detab":    {"rt.Detab", kOne, -1, ""},
 
-	"open":     {"rt.Open", kMaybe, -1, ""},
-	"close":    {"rt.Close", kOne, 1, ""},
-	"flush":    {"rt.Flush", kOne, 1, ""},
-	"reads":    {"rt.Reads", kMaybe, 2, ""},
-	"seek":     {"rt.Seek", kMaybe, 2, ""},
-	"where":    {"rt.Where", kMaybe, 1, ""},
-	"remove":   {"rt.Remove", kMaybe, 1, ""},
-	"rename":   {"rt.Rename", kMaybe, 2, ""},
-	"getenv":   {"rt.Getenv", kMaybe, 1, ""},
-	"chdir":    {"rt.Chdir", kMaybe, 1, ""},
-	"loadfunc": {"rt.Loadfunc", kOne, 2, ""},
-	"getch":    {"rt.Getch", kMaybe, 0, ""},
-	"getche":   {"rt.Getche", kMaybe, 0, ""},
-	"kbhit":    {"rt.Kbhit", kMaybe, 0, ""},
-	"exit":     {"rt.Exit", kOne, 1, ""},
+	"open":   {"rt.Open", kMaybe, -1, ""},
+	"close":  {"rt.Close", kOne, 1, ""},
+	"flush":  {"rt.Flush", kOne, 1, ""},
+	"reads":  {"rt.Reads", kMaybe, 2, ""},
+	"seek":   {"rt.Seek", kMaybe, 2, ""},
+	"where":  {"rt.Where", kMaybe, 1, ""},
+	"remove": {"rt.Remove", kMaybe, 1, ""},
+	"rename": {"rt.Rename", kMaybe, 2, ""},
+	"getenv": {"rt.Getenv", kMaybe, 1, ""},
+	"chdir":  {"rt.Chdir", kMaybe, 1, ""},
+	"getch":  {"rt.Getch", kMaybe, 0, ""},
+	"getche": {"rt.Getche", kMaybe, 0, ""},
+	"kbhit":  {"rt.Kbhit", kMaybe, 0, ""},
+	"exit":   {"rt.Exit", kOne, 1, ""},
 
 	"system":     {"rt.System", kOne, 1, ""},
 	"name":       {"rt.Name", kOne, 1, ""},
@@ -318,7 +317,7 @@ func init() {
 	for _, f := range strings.Fields(`abs acos any args asin atan bal callout center char chdir delay
 		close collect copy cos cset delete detab display dtor entab errorclear exit exp find
 		flush function get getch getche getenv iand icom image insert integer ior ishift ixor
-		kbhit key left list loadfunc log many map match member move name numeric open ord pop
+		kbhit key left list log many map match member move name numeric open ord pop
 		pos proc pull push put read reads real remove rename repl reverse right rtod runerr
 		seek seq serial set sin sort sortf sqrt stop string system tab table tan trim type
 		upto variable where write writes`) {

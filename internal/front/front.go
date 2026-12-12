@@ -74,7 +74,10 @@ func translated(in Input, args ...string) (files map[string][]byte, said []byte,
 	}
 	path := in.Path
 	base := filepath.Base(path)
-	args = append([]string{"preproc", base}, args...)
+	// (-icon: the predefined symbols are those of the features in
+	// &features, which are gocon's, as Icon defines them; otherwise they
+	// would be a fixed list of Jcon's)
+	args = append([]string{"preproc", base, "-icon"}, args...)
 
 	// The translator does not see the directory of the source file, so
 	// $include must be told where the files are: the current directory

@@ -217,10 +217,3 @@ func Chdir(s V) (V, bool) {
 	}
 	return Null, true
 }
-
-// Loadfunc is loadfunc(library, name).  A function cannot be loaded into
-// a Go program as it runs.
-func Loadfunc(library, name V) V {
-	fail(216, "external function not found", name)
-	return Null
-}

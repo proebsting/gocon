@@ -267,7 +267,6 @@ func init() {
 	function("rename", 2, m2(Rename))
 	function("getenv", 1, m1(Getenv))
 	function("chdir", 1, m1(Chdir))
-	function("loadfunc", 2, v2(Loadfunc))
 	function("getch", 0, func(a []V) iter.Seq[V] { return Result(Getch()) })
 	function("getche", 0, func(a []V) iter.Seq[V] { return Result(Getche()) })
 	function("kbhit", 0, func(a []V) iter.Seq[V] { return Result(Kbhit()) })

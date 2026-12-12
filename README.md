@@ -208,7 +208,7 @@ All of Icon 9 but what the next section lists:
 - `display`, `variable`, `name`, `proc`, `args`, `function`
 - random selection with the generator of Icon 9, so that a program gives
   the results it gives there
-- every function of Icon 9 but `callout` and the graphics functions
+- every function of Icon 9 but `loadfunc` and the graphics functions
 - the keywords `&allocated`, `&ascii`, `&clock`, `&collections`,
   `&cset`, `&current`, `&date`, `&dateline`, `&digits`, `&dump`, `&e`, `&error`,
   `&errornumber`, `&errortext`, `&errorvalue`, `&errout`, `&fail`,
@@ -219,6 +219,12 @@ All of Icon 9 but what the next section lists:
 
 ## What is not, and what differs from Icon 9
 
+[doc/DIFFERENCES.md](doc/DIFFERENCES.md) has every known difference, of
+the translated programs and of the interpreter, with what the
+definition of the language (the book of Icon) says of each: whether it
+departs from the language, or the language leaves it optional or to the
+implementation.  In brief:
+
 Not there:
 
 - graphics, unless the extension for it is there: see
@@ -227,8 +233,9 @@ Not there:
   interpreter traces: see below)
 - the traceback, and the file and line, in the message of a run-time
   error that ends a program
-- `loadfunc` and `callout`: a program that mentions `loadfunc` is
-  translated, and a call of it is run-time error 216
+- dynamic loading: `loadfunc` is not defined, as in an Icon built
+  without it, so that a call of it is run-time error 106; there are no
+  external values
 - the dump at the end of a program: `&dump` can be assigned, but
   nothing is dumped
 - `name`, called by way of a procedure value (`f := name; f(x)`), has no
@@ -246,7 +253,6 @@ Different:
   order; `sort` is not affected.
 - `&allocated`, `&collections`, `&regions` and `&storage` report Go's
   heap, as the block region; the static and string regions are empty.
-- `&subject` and `&pos` are shared by all co-expressions.
 - A co-expression is a goroutine from the time it is first activated.
   One that the program drops before its last result is ended when Go's
   collector finds that nothing refers to it, which is some time after;
@@ -265,21 +271,19 @@ Different:
   collected a moment after the collection, that may still miss some.
 - `system` returns the exit status of the command (Icon 9 on some
   systems returns the wait status, which is 256 times that).
-- `&version` and `&features` are gocon's.  The preprocessor's
-  predefined symbols are those of Jcon, as they were on the machine
-  where `internal/jtran` was made.
+- `&version` and `&features` are gocon's, and the preprocessor's
+  predefined symbols are made from `&features`, as Icon's are.  With
+  the graphics extension, `&features` does not say `graphics`.
 - The keyboard functions (`getch`, `getche`, `kbhit`) use the `stty`
   command to read the terminal a character at a time.
 - String invocation (`"p"(x)`) calls any procedure, function or
   operator, whether or not the program declares it `invocable`.  Icon
   9.5 calls a procedure that way only if it is, and is otherwise
   run-time error 106.
-- An identifier that is not declared is reported, as `icont -u` reports
-  it, though no option asks for that; the program is still made.
-- What the program has written is written out before the message of a
-  run-time error, so that it comes first when both go to one file.
-  Icon 9, when its output is not a terminal, writes the message first,
-  and what it kept of the program's output when it ends.
+- `gocon` reports an identifier that is not declared, as `icont -u`
+  reports it, though no option asks for that; the program is still run.
+- A translated program whose calls go too deep is ended by Go, with
+  Go's message, and not with Icon's run-time error 301.
 
 ## How well it is tested
 
@@ -293,12 +297,11 @@ Different:
   output Icon 9 gives, but for what depends on the machine and for
   `tracing`.
 - Of the 89 programs of the test suite of Icon 9 (`tests/general` of
-  the distribution), 80 give the expected output; `test/suite dir` runs
-  them, for a copy of the distribution in `dir`.  Of the other nine,
+  the distribution), 81 give the expected output; `test/suite dir` runs
+  them, for a copy of the distribution in `dir`.  Of the other eight,
   four differ only in the lines that tracing writes (`coexpr`, `large`,
-  `tracer`, `transmit`), two need functions written in C (`cfuncs`,
-  `extlvals`), `kwds` differs in `&regions`, `prepro` in a symbol that
-  Jcon's preprocessor does not predefine (`_KEYBOARD_FUNCTIONS`), and
+  `tracer`, `transmit`), two need functions written in C, loaded by
+  `loadfunc` (`cfuncs`, `extlvals`), `kwds` differs in `&regions`, and
   `ilib` calls `name` through a procedure value, which then gets a
   value and not a variable.
 - Jcon's translator is the largest Icon program tried: 13,000 lines,
@@ -485,8 +488,8 @@ It is tested as gocon is:
   of errors, tracebacks among them.  Error 301 is tested apart.
 - Of the 60 programs of Jcon's suite, the same 59 give the expected
   output.
-- Of the 89 programs of Icon's suite, 84 give the expected output
-  (`test/suite -x dir`): the four that trace do, and `ilib` now differs
+- Of the 89 programs of Icon's suite, 85 give the expected output
+  (`test/suite -x dir`): the four that trace do, and `ilib` differs
   only in the order of a set.
 - The same 273 programs of the Icon program library are read and
   linked (`test/library -x dir`); they have not been run.
@@ -586,7 +589,7 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `ext` | what an extension is written with, and how an Icon system reaches one; `ext/extest` is one for the tests |
 | `test` | Icon programs and the output Icon 9 gives for them |
 | `bench` | the benchmarks: `bench/run` for the translated Go, `bench/seq` for every runner (and `doc/TIMINGS.md`), `bench/small` small programs |
-| `doc` | findings: what was measured, and what was left alone; extensions; graphics |
+| `doc` | how gocon differs from Icon 9; findings: what was measured, and what was left alone; the latest timings; extensions; graphics |
 | `expt` | experiments that the design rests on |
 
 `internal/jtran/regen` makes `internal/jtran/jtran.go` again from the
