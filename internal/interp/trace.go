@@ -24,13 +24,24 @@ func tracing() bool {
 
 // trace writes a line for &trace: where the program is, a bar for each
 // of the level calls under way, and what happened.
-func (m *machine) trace(level int, what string) {
+func (m *machine) trace(level int, what string) { traceAt(m.file, m.line, level, what) }
+
+// traceAt writes a line for &trace, of the place file and line.
+func traceAt(file string, line, level int, what string) {
 	rt.Flush(rt.Output) // so that what the program wrote before is before
-	file := m.file
 	if len(file) > 13 {
 		file = file[len(file)-13:]
 	}
-	rt.Write(rt.Errout, rt.Str(fmt.Sprintf("%-13s: %4d  %s%s", file, m.line, strings.Repeat("| ", level), what)))
+	rt.Write(rt.Errout, rt.Str(fmt.Sprintf("%-13s: %4d  %s%s", file, line, strings.Repeat("| ", level), what)))
+}
+
+// A failure is where a co-expression failed, which it keeps (see
+// rt.SetNote): Icon traces each later activation of it as a failure
+// there.
+type failure struct {
+	file        string
+	line, level int
+	proc        string
 }
 
 // image returns the call as text: the procedure and the values of its

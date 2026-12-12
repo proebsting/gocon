@@ -205,6 +205,33 @@ func BangStep(x V) func() (V, bool) {
 	return nil
 }
 
+// Ended reports whether c is a co-expression that has no more results.
+func Ended(c V) bool { return c.k == kCoexp && c.coexp().done }
+
+// SetNote has the co-expression c keep note, for an interpreter, and
+// Note returns what it keeps.  A co-expression that ^c makes keeps
+// nothing.
+func SetNote(c V, note any) { toCoexp(c).note = note }
+func Note(c V) any          { return toCoexp(c).note }
+
+// AtExit has f called when the program ends: when its main procedure
+// returns, or it calls exit or stop, or a run-time error ends it.
+func AtExit(f func()) { atExit = append(atExit, f) }
+
+// Dumps says that &dump is to be honoured: an interpreter, which keeps
+// a Frame for each call under way, sets it.  Then if &dump is not zero
+// when the program ends, the variables are written, as display(1)
+// writes them (see termination).
+var Dumps bool
+
+// termination writes the termination dump, if there is to be one.
+func termination() {
+	if Dumps && Dump.n != 0 {
+		errout.w.Flush()
+		put(errout, []V{Str("\nTermination dump:\n\n" + displayed(len(frames), "co-expression #"+fmt.Sprint(curCo.serial)+"("+fmt.Sprint(curCo.count)+")\n"))}, "")
+	}
+}
+
 // Function returns the function called name, if there is one.
 func Function(name string) (V, bool) {
 	f, ok := funcs[name]

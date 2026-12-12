@@ -83,11 +83,9 @@ This document is that information for gocon.
 | No tracing | essential | book | yes | no |
 | No file, line or traceback in the message of a run-time error | essential | book | yes | no |
 | `name` called by way of a procedure value has no variable | essential | book | yes | no |
-| No termination dump (`&dump`) | essential | book | yes | yes |
-| A co-expression activated after it has failed is not traced | essential | book | no tracing at all | yes |
-| `&features` does not say `graphics` when the graphics extension is there | essential | book | yes | yes |
-| No execution profiling (`-p`, `ICONPROFILE`) | essential | distribution | yes | yes |
-| The Icon program library is not searched unless `IPATH` names it | essential | distribution | yes | yes |
+| No termination dump (`&dump`) | essential | book | yes | no |
+| `&features` says `graphics` only if the program uses the graphics extension | essential | book | yes | no |
+| No execution profiling (`-p`, `ICONPROFILE`) | essential | distribution | yes | no |
 | No dynamic loading (`loadfunc`), external values or `cfuncs` | optional | book; distribution for the last two | yes | yes |
 | Graphics only with the extension; without it, no graphics functions or `&window` | optional | book | yes | yes |
 | String invocation calls any procedure, as `icont -f` | optional | book, distribution | yes | yes |
@@ -100,6 +98,8 @@ This document is that information for gocon.
 | How deep calls may go, and what happens beyond | system defined | book, distribution | yes | yes |
 | `&progname` is the name of the ucode file | system defined | book | no | yes |
 | Some environment variables of Icon's are not read | system defined | book, distribution | yes | yes |
+| No Icon program library of gocon's own to search after `IPATH` and `LPATH` | system defined | distribution | yes | yes |
+| The profile's timer counts every millisecond, and not processor time | system defined | distribution | no profiling | yes |
 
 ## Essential
 
@@ -166,12 +166,12 @@ a procedure called by way of a value, since what is called is known
 only as the program runs.  Icon's test `ilib` does this (in the
 library's `movecorr`) and ends with error 111 when translated.
 
-### No termination dump (both)
+### No termination dump (translated)
 
 *Source: the book.*
 
-Assigning to `&dump` is allowed, but nothing is written when the
-program ends.
+Assigning to `&dump` is allowed, but a translated program writes
+nothing when it ends.
 
 The book, Chapter 16, "Post-Mortem Dumps" (p. 196):
 
@@ -181,33 +181,21 @@ The book, Chapter 16, "Post-Mortem Dumps" (p. 196):
 > produced.
 
 and Appendix D, `&dump` (p. 307).  This contradicts the definition.
-goconx could write it, since it has what `display` uses; a translated
+goconx writes the dump, as `icont` does, on a normal ending, on `exit`
+and `stop`, and after the message of a run-time error; a translated
 program has its locals as Go variables, and would need what tracing
 needs.
 
-### A co-expression activated after it has failed is not traced (goconx)
+### `&features` says `graphics` only if the program uses the graphics extension (translated)
 
 *Source: the book.*
 
-Activating a co-expression that has failed fails again.  Icon traces
-the second failure as it traced the first (`main; co-expression_2
-failed to co-expression_1`); goconx writes nothing for it.
-
-The book, Chapter 16, "Tracing Co-Expressions" (p. 194):
-
-> Co-expression activation and return also is traced if the value of
-> &trace is non-zero.
-
-This contradicts the definition, and could be removed.  (`doc/FINDINGS.md`
-records it among the interpreter's findings.)
-
-### `&features` does not say `graphics` (both)
-
-*Source: the book.*
-
-With the graphics extension (`doc/GRAPHICS.md`), a program has Icon's
-graphics, but `&features` does not generate `graphics`, and so the
-preprocessor does not define `_GRAPHICS`.
+An extension adds its features to `&features`, and the graphics
+extension (`doc/GRAPHICS.md`) adds `graphics`; the translator defines
+`_GRAPHICS` when the extension is installed.  goconx gives every
+program the installed extensions, so its `&features` says `graphics`.
+A translated program has an extension only if it uses a function or a
+keyword of it, and otherwise its `&features` does not say `graphics`.
 
 Appendix H, "Determining Features" (p. 326):
 
@@ -216,17 +204,21 @@ Appendix H, "Determining Features" (p. 326):
 > generates strings listing the features available in an
 > implementation.
 
-Graphics itself is optional (see below); saying that it is absent when
-it is there contradicts this.  It could be removed: `&features` is a
-fixed list in `rt`, which an extension does not add to.
+Such a program cannot call the graphics functions but by string
+invocation, so little depends on it; still, it contradicts the
+definition.  It could be removed by giving every translated program the
+features of the installed extensions.
 
-### No execution profiling (both)
+### No execution profiling (translated)
 
 *Source: the distribution.*
 
-`gocont` accepts `-p`, and nothing is profiled; `ICONPROFILE` is not
-read.  Icon writes, for each line that is carried out, how often it was
-and how many ticks of the timer it took.
+`goconc` writes no profile.  Icon writes, for each line that is carried
+out, how often it was and how many ticks of the timer it took.  goconx
+does this as Icon does (`gocont -p`, or `ICONPROFILE` set when `gocont`
+links or when `gocon` runs), with the same lines, the same visits and
+the same message to `&errout`; its ticks are another matter (see the
+timer, below).
 
 *Cumulative Release Notes*, "Execution profiling (new with version
 9.5.1 of Icon)":
@@ -242,37 +234,10 @@ and the manual page of `icont`:
 > and not empty.
 
 The distribution does not say that this depends on the platform, so
-its absence departs from Icon 9.5.  goconx could do it, since it knows
-the line of each instruction; a translated program would need what its
-tracebacks need.  (Both can write a profile of Go's, with
+its absence departs from Icon 9.5.  A translated program would need
+what its tracebacks need.  (Both can write a profile of Go's, with
 `GOCON_CPUPROFILE`, which is of the Go functions and not of the Icon
 lines.)
-
-### The Icon program library is not searched unless `IPATH` names it (both)
-
-*Source: the distribution.*
-
-`link name` finds `name` in the directory of the file that links it,
-that of the main file, the current directory, and the directories of
-`IPATH` and `LPATH`.  gocon has no library of its own to look in
-after them, so a program that links the Icon program library needs
-`IPATH` to name a copy of it.
-
-*Cumulative Release Notes*, "Path searching (new with version 9.4.0 of
-Icon)":
-
-> The Icon program library is now searched automatically, but LPATH and
-> IPATH can still be set to control the search order.
-
-and the manual page of `icont`, of `IPATH` and `LPATH`:
-
-> These variables contain blank- or colon-separated lists of
-> directories to be searched after the current directory and before the
-> standard library.
-
-This departs from Icon 9.4 and later.  It could be removed by carrying
-the library, or by finding an installed one.  (The page in the browser,
-`web`, does carry it.)
 
 ## Optional
 
@@ -607,7 +572,7 @@ colons, as Icon 9.4 and later do.  These are not read:
   program;
 - `ICONX`, the place of Icon's interpreter (gocont's programs look for
   goconx by `GOCONX`, as the README says);
-- `ICONPROFILE` (see profiling, above).
+- `ICONPROFILE`, by a translated program (see profiling, above).
 
 Appendix F of the book (p. 317):
 
@@ -624,9 +589,60 @@ and (p. 318):
 The manual page of `icont` lists them all under "Execution
 environment", with `ICONCORE` ("If set, a core dump is produced for
 error termination"), `ICONX` and `QLSIZE`, which the book does not
-have.  Apart from `ICONPROFILE`, they set the sizes of Icon's storage
-or concern Icon's interpreter and the system's core dumps, which are
-the implementation's.  This does not contradict the definition.
+have.  Apart from `ICONPROFILE`, which goconx reads, they set the
+sizes of Icon's storage or concern Icon's interpreter and the system's
+core dumps, which are the implementation's.  This does not contradict the definition.
+
+### No Icon program library of gocon's own (both)
+
+*Source: the distribution.*
+
+`link name` finds `name` in the directory of the file that links it,
+that of the main file, the current directory, and the directories of
+`IPATH` and `LPATH`.  gocon is installed with no library, so there is
+nothing to look in after them, and a program that links the Icon
+program library needs `IPATH` or `LPATH` to name a copy of it.
+
+*Cumulative Release Notes*, "Path searching (new with version 9.4.0 of
+Icon)":
+
+> The Icon program library is now searched automatically, but LPATH and
+> IPATH can still be set to control the search order.
+
+and the manual page of `icont`, of `IPATH` and `LPATH`:
+
+> These variables contain blank- or colon-separated lists of
+> directories to be searched after the current directory and before the
+> standard library.
+
+The search is as Icon's, but for its last place: where the standard
+library is, and whether there is one, is the installation's, and
+gocon's has none.  The program library is a collection of programs in
+Icon, not part of the language that the book defines.  This does not
+contradict the definition.
+(The page in the browser, `web`, does carry the library.)
+
+### The profile's timer (goconx)
+
+*Source: the distribution.*
+
+goconx's profile counts a tick each millisecond of the time the program
+runs, and gives it to the line last reached.  Icon's timer counts the
+processor's time (`setitimer` with `ITIMER_VIRTUAL`, as its source
+`src/runtime/profile.r` has it), so a program that waits gets ticks
+under goconx and not under Icon, and the number of ticks for a line
+depends on the machine and the speed of each implementation.
+
+The release notes, of execution profiling:
+
+> For each line of the program that is executed, the profiler reports
+> the number of visits and also the number of timer ticks attributed to
+> the line.
+
+and the manual page of `icont` says that it "reports timer ticks and
+visit counts for each line executed", saying nothing of what the timer
+measures or its rate.  Ticks are a measure of time on one machine;
+they do not contradict the definition.
 
 ## Checked, and not different
 

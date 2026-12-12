@@ -36,7 +36,7 @@ type graphics struct {
 // on the display d.
 func New(d Display) *ext.Package {
 	g := &graphics{display: d, last: defaultFont(), lastLeading: defaultFont().height(), woken: make(chan struct{}, 1)}
-	p := &ext.Package{Name: "gocon-graphics", Funcs: g.funcs(), Keywords: g.keywords()}
+	p := &ext.Package{Name: "gocon-graphics", Funcs: g.funcs(), Keywords: g.keywords(), Features: []string{"graphics"}}
 	return p
 }
 

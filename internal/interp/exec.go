@@ -70,6 +70,9 @@ func (m *machine) exec() (done bool) {
 			m.push(m.stack[n-1])
 		case opLine:
 			m.line = in.n
+			if profile != nil {
+				profile.visit(m.pc-1, m.file, m.line)
+			}
 		case opFile:
 			m.file = in.s
 
@@ -337,10 +340,15 @@ func (m *machine) exec() (done bool) {
 				m.trace(rt.Level, m.fr.proc.name+"; "+coName(rt.Current())+" : "+rt.TraceImage(m.stack[n-2])+
 					" @ "+coName(rt.Deref(m.stack[n-1])))
 			}
-			if v, ok := rt.Transmit(rt.Deref(m.stack[n-2]), rt.Deref(m.stack[n-1])); ok {
+			c := rt.Deref(m.stack[n-1])
+			ended := rt.Ended(c) // (it fails again, which is traced as its failure was)
+			if v, ok := rt.Transmit(rt.Deref(m.stack[n-2]), c); ok {
 				m.stack[n-2] = v
 				m.stack = m.stack[:n-1]
 			} else {
+				if f, ok := rt.Note(c).(failure); ended && ok && tracing() {
+					traceAt(f.file, f.line, f.level, f.proc+"; "+coName(c)+" failed to "+coName(rt.Current()))
+				}
 				m.fail()
 			}
 		case opCoret: // the co-expression has a result
@@ -352,6 +360,9 @@ func (m *machine) exec() (done bool) {
 				return true
 			}
 		case opCofail:
+			if m.co {
+				rt.SetNote(rt.Current(), failure{m.file, m.line, rt.Level, m.fr.proc.name})
+			}
 			if m.co && tracing() {
 				m.trace(rt.Level, m.fr.proc.name+"; "+coName(rt.Current())+" failed to "+coName(rt.Source()))
 			}

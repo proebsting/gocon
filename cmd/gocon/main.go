@@ -56,7 +56,9 @@ func main() {
 	if err != nil {
 		quit(err)
 	}
-	interp.Exec(strings.TrimSuffix(in.Path, ".icn"), &ucode.Program{Files: files}, args, true)
+	// (as Icon's icon command, which links with profiling if $ICONPROFILE is set)
+	prog := &ucode.Program{Files: files, Profile: os.Getenv("ICONPROFILE") != ""}
+	interp.Exec(strings.TrimSuffix(in.Path, ".icn"), prog, args, true)
 }
 
 func quit(err error) {

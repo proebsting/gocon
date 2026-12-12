@@ -4,6 +4,7 @@ import (
 	"iter"
 	"os"
 	"runtime"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -70,12 +71,26 @@ func Features() iter.Seq[V] {
 		if runtime.GOOS == "darwin" {
 			fs = append(fs, "Macintosh")
 		}
-		for _, f := range append(fs, "ASCII", "co-expressions", "environment variables", "keyboard functions",
-			"large integers", "pipes", "system function") {
+		fs = append(fs, "ASCII", "co-expressions", "environment variables", "keyboard functions",
+			"large integers", "pipes", "system function")
+		for _, f := range append(fs, added...) {
 			if !yield(Str(f)) {
 				return
 			}
 		}
+	}
+}
+
+// added has the features that extensions add (see Feature).
+var added []string
+
+// Feature adds f to &features, after Icon's own, if it is not there.
+// An extension adds its features as the program is given it; the
+// translator adds those of the extensions of the Icon system, so that
+// the preprocessor defines their symbols.
+func Feature(f string) {
+	if !slices.Contains(added, f) {
+		added = append(added, f)
 	}
 }
 

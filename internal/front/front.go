@@ -91,6 +91,14 @@ func translated(in Input, args ...string) (files map[string][]byte, said []byte,
 	if jcont := os.Getenv("JCONT"); jcont != "" && slices.Contains(args, "ast_json") {
 		words, args = []string{jcont, "-s", "-A"}, []string{base}
 	}
+	// The extensions of the Icon system add their features, as graphics.
+	for _, path := range ext.System() {
+		if p, err := ext.Load(path); err == nil {
+			for _, f := range p.Features {
+				rt.Feature(f)
+			}
+		}
+	}
 	if len(words) == 0 {
 		// inside this process
 		files := map[string][]byte{base: src}

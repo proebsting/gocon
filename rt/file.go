@@ -398,6 +398,8 @@ func Getenv(name V) (V, bool) {
 // Exit is exit(i).
 func Exit(status V) V {
 	flushAll()
+	termination()
+	flushAll()
 	for _, f := range atExit {
 		f()
 	}
@@ -477,6 +479,11 @@ func Stop(args ...V) V {
 	flushAll()
 	if embedded != nil {
 		leave(1)
+	}
+	termination()
+	flushAll()
+	for _, f := range atExit {
+		f()
 	}
 	os.Exit(1)
 	return Null

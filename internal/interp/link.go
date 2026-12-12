@@ -359,6 +359,10 @@ func Exec(name string, prog *ucode.Program, args []string, undeclared bool) {
 		trace = n
 	}
 	rt.Trace = rt.Int(trace)
+	rt.Dumps = true // (each call has a frame)
+	if prog.Profile {
+		startProfile(p)
+	}
 	p.Run(args)
 }
 

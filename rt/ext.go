@@ -38,6 +38,9 @@ func Use(p *ext.Package) error {
 		funcs[name] = extProc(name, f)
 		extended.funcs = append(extended.funcs, name)
 	}
+	for _, f := range p.Features {
+		Feature(f)
+	}
 	for name, k := range p.Keywords {
 		if extended.keywords == nil {
 			extended.keywords = map[string]ext.Keyword{}

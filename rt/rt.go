@@ -83,12 +83,14 @@ func Run(main func()) {
 		}
 	}
 	defer func() {
+		r := recover()
+		if r != nil {
+			die(r)
+		}
 		flushAll()
+		termination()
 		for _, f := range atExit {
 			f()
-		}
-		if r := recover(); r != nil {
-			die(r)
 		}
 	}()
 	main()
@@ -108,10 +110,12 @@ func die(r any) {
 		leave(1)
 	}
 	flushAll()
+	fmt.Fprintf(os.Stderr, "\n%s\n", e)
+	termination()
+	flushAll()
 	for _, f := range atExit {
 		f()
 	}
-	fmt.Fprintf(os.Stderr, "\n%s\n", e)
 	os.Exit(1) // as Icon does
 }
 

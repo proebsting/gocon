@@ -135,11 +135,14 @@ type Keyword struct {
 	Set func(Value) error
 }
 
-// A Package is an extension.
+// A Package is an extension.  Features are what it adds to &features,
+// as "graphics": a program that has it is translated with the symbol
+// that the preprocessor defines for each, as _GRAPHICS.
 type Package struct {
 	Name     string
 	Funcs    map[string]Func
 	Keywords map[string]Keyword
+	Features []string
 }
 
 // An Error is a run-time error of Icon, which a function or an Object

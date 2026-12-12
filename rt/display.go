@@ -121,8 +121,15 @@ func Display(i, f V) V {
 	if !i.IsNull() {
 		n = min(max(toInt(i), 0), n)
 	}
+	put(toFile(f, Errout), []V{Str(displayed(n, curCo.image()+"\n\n"))}, "")
+	return Null
+}
+
+// displayed returns what display writes of the last n calls under way,
+// after head, which names the co-expression.
+func displayed(n int, head string) string {
 	var b strings.Builder
-	b.WriteString(curCo.image() + "\n\n")
+	b.WriteString(head)
 	for k := len(frames) - 1; k >= len(frames)-n; k-- {
 		fr := frames[k]
 		fr.fill()
@@ -158,8 +165,7 @@ func Display(i, f V) V {
 	for _, name := range names {
 		fmt.Fprintf(&b, "   %s = %s\n", name, report(values[name]))
 	}
-	put(toFile(f, Errout), []V{Str(b.String())}, "")
-	return Null
+	return b.String()
 }
 
 // report returns v as display and the message of a run-time error show

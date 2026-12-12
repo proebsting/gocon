@@ -135,8 +135,9 @@ that follow.
 | `-N` | do not put the place of goconx in the program |
 | `-V` | say what version this is |
 
-`-f s` is accepted, and all procedures are always kept; `-p` is
-accepted, and there is no profiling.
+| `-p` | have `$ICONPROFILE`, when the program runs, name a file for its profile; this is so if `$ICONPROFILE` is set when gocont links |
+
+`-f s` is accepted, and all procedures are always kept.
 
     goconx file [arg ...]
 
@@ -179,6 +180,7 @@ what and where:
 | `JCONT` | a `jcont` command of Jcon to run for the syntax tree, in place of gocon's own copy of the translator |
 | `JTRAN` | a command to run as the translator, as a process of its own, in place of the copy inside the command: as `/dir/goconx /dir/jtran.u1` (see `internal/jtran/regen`) |
 | `TRACE` | what `&trace` is when an interpreted program begins |
+| `ICONPROFILE` | for an interpreted program: the file for its profile (see `gocont -p`; `gocon` profiles when it is set) |
 | `GOCONX` | the goconx that a program made by gocont is to run |
 | `GOCONEXT` | directories, which colons separate, of extensions that every program has (see [doc/EXTENSIONS.md](doc/EXTENSIONS.md)), before the directory `ext` beside the commands |
 | `GOCON_GRAPHICS_DUMP` | a directory in which the helper for graphics writes each window, as a PNG file, when it is closed |
@@ -238,10 +240,9 @@ Not there:
   without it, so that a call of it is run-time error 106; there are no
   external values
 - the dump at the end of a program: `&dump` can be assigned, but
-  nothing is dumped
-- execution profiling (Icon 9.5.1's `-p` and `ICONPROFILE`)
-- a search of the Icon program library of its own: `link` finds the
-  library only where `IPATH` names it
+  nothing is dumped (the interpreter dumps)
+- execution profiling, Icon 9.5.1's `-p` and `ICONPROFILE` (the
+  interpreter profiles)
 - `name`, called by way of a procedure value (`f := name; f(x)`), has no
   variable to name
 - the graphics keywords, without the extension for graphics: the
@@ -276,8 +277,12 @@ Different:
 - `system` returns the exit status of the command (Icon 9 on some
   systems returns the wait status, which is 256 times that).
 - `&version` and `&features` are gocon's, and the preprocessor's
-  predefined symbols are made from `&features`, as Icon's are.  With
-  the graphics extension, `&features` does not say `graphics`.
+  predefined symbols are made from `&features`, as Icon's are.  An
+  extension adds its features: with the graphics extension installed,
+  `_GRAPHICS` is defined, and `&features` says `graphics` under goconx,
+  and in a translated program that uses the extension.
+- gocon has no Icon program library of its own: `link` finds the
+  library only where `IPATH` or `LPATH` names it.
 - The keyboard functions (`getch`, `getche`, `kbhit`) use the `stty`
   command to read the terminal a character at a time.
 - String invocation (`"p"(x)`) calls any procedure, function or
@@ -467,6 +472,12 @@ operation is in the source:
       {1 + &null} from line 10 in e.icn
 
 - `name` called by way of a procedure value
+- the termination dump: if `&dump` is not zero when the program ends,
+  the variables are written as `display(1)` writes them
+- execution profiling: a program that `gocont -p` linked, or that
+  `gocon` runs, writes to the file `$ICONPROFILE` names, for each line
+  that was reached, how many times it was and how many ticks of a
+  millisecond timer it took, as Icon 9.5 does
 
 The traceback is what Icon 9 writes, but for this: a program may have
 10,000 calls of procedures under way, in the main co-expression and in

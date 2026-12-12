@@ -158,8 +158,9 @@ func Linked(files []File, source func(name, from string) (File, bool, error)) ([
 // it, in binary; this one has the ucode as it was, and goconx links it
 // each time it loads it, which takes a hundredth of a second.
 type Program struct {
-	Files []File
-	Trace int // what &trace is when the program begins
+	Files   []File
+	Trace   int  // what &trace is when the program begins
+	Profile bool // whether $ICONPROFILE names a file for a profile of it
 }
 
 // follows is the last line of the script: the program is after it.
@@ -179,6 +180,9 @@ func (p *Program) Bytes(goconx string) []byte {
 	b.WriteString("exec goconx $0 ${1+\"$@\"}\n\n")
 	b.WriteString(follows)
 	fmt.Fprintf(&b, "trace %d\n", p.Trace)
+	if p.Profile {
+		b.WriteString("profile\n")
+	}
 	for _, f := range p.Files {
 		fmt.Fprintf(&b, "file %d %d %s\n", len(f.U1), len(f.U2), f.Name)
 		b.Write(f.U1)
@@ -208,6 +212,8 @@ func ReadProgram(path string) (*Program, error) {
 			if p.Trace, err = strconv.Atoi(arg); err != nil {
 				return nil, bad
 			}
+		case "profile":
+			p.Profile = true
 		case "file":
 			f := strings.SplitN(arg, " ", 3)
 			if len(f) != 3 {

@@ -34,6 +34,7 @@ type Coexp struct {
 	frames    []*Frame // its calls under way, while another runs
 	in        V        // what it is handed with control,
 	inOK      bool     // or false if an activation of its failed
+	note      any      // what an interpreter keeps with it (see SetNote)
 
 	handle weak.Pointer[coHandle]
 	idle   bool          // it waits to be activated for its next result

@@ -17,6 +17,7 @@ import (
 //	command counter-helper
 //	function Counter
 //	keyword window assignable
+//	feature graphics
 //
 // The command is looked for in the directory of the manifest, then in
 // that of the command that is running, and then as the shell would
@@ -36,6 +37,9 @@ func Manifest(p *Package, command string) string {
 		} else {
 			fmt.Fprintf(&b, "keyword %s\n", name)
 		}
+	}
+	for _, f := range p.Features {
+		fmt.Fprintf(&b, "feature %s\n", f)
 	}
 	return b.String()
 }
@@ -121,6 +125,8 @@ func Load(path string) (*Package, error) {
 				}
 			}
 			p.Keywords[name] = k
+		case len(f) >= 2 && f[0] == "feature":
+			p.Features = append(p.Features, strings.Join(f[1:], " "))
 		default:
 			return nil, fmt.Errorf("%s: not understood: %s", path, line)
 		}

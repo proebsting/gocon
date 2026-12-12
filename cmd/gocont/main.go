@@ -24,7 +24,8 @@
 //	-N       do not put the place of goconx in the program
 //	-V       say what version this is
 //	-f s     (all procedures are kept, so strings can always call them)
-//	-p       (there is no profiling)
+//	-p       have $ICONPROFILE, when the program runs, name a file for a
+//	         profile of it; this is so if $ICONPROFILE is set now
 //
 // Jcon's translator, which is inside gocont, makes the ucode (see
 // internal/front), and package interp links it.
@@ -64,6 +65,7 @@ func main() {
 	var compileOnly, undeclared, preprocess, noPath bool
 	var out string
 	verbose, trace := 1, 0
+	profile := false
 	for _, o := range opts {
 		switch o.Letter {
 		case 'c':
@@ -78,7 +80,7 @@ func main() {
 		case 'o':
 			out = o.Operand
 		case 'p':
-			fmt.Fprintln(os.Stderr, "gocont: -p: there is no profiling")
+			profile = true
 		case 's':
 			verbose = 0
 		case 't':
@@ -202,7 +204,7 @@ func main() {
 	if err != nil {
 		quit("%v", err)
 	}
-	prog := &ucode.Program{Files: files, Trace: trace}
+	prog := &ucode.Program{Files: files, Trace: trace, Profile: profile || os.Getenv("ICONPROFILE") != ""}
 	linked, err := interp.Link(out, files)
 	if err != nil {
 		quit("%v", err)
