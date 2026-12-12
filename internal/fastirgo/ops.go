@@ -3,7 +3,6 @@ package fastirgo
 import (
 	"fmt"
 	"strconv"
-	"strings"
 )
 
 // What each operator is in Go.  The operands are temporaries, which may
@@ -16,8 +15,9 @@ import (
 //
 //	value   an expression that always has a result
 //	maybe   an expression that has a result and whether there is one
-//	test    a test, expr, whose result is result: a comparison of a and b
-//	        (ab gives them), or a test of a variable, whose result is it
+//	test    a test, expr (or its negation, if not), whose result is
+//	        result: a comparison of a and b (ab gives them), or a test of
+//	        a variable, whose result is it
 //	do      a statement, expr, after which the result is result
 //	gen     an expression that is a sequence of results (iter.Seq)
 //	assign  x := v
@@ -26,9 +26,12 @@ import (
 type operator struct {
 	kind   string
 	expr   string
-	ab     string // of a comparison: the operands, which the test and the result name a and b
-	result string //
+	ab     string  // of a comparison: the operands, which the test and the result name a and b
+	not    bool    // of a test: it succeeds if expr is false
+	result string  // of a test or a do
+	first  firstIs // of a test or a do: whether the result is the first operand
 
+	value  bool // its result is a value, never a variable
 	spills bool // it puts its operands in the frame itself, if it fails with an error
 	pure   bool // it only gives a value: it cannot raise an error
 }
@@ -40,7 +43,7 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 	r := func(i int) string { return tmp(args[i]) }     // as it is
 	d := func(i int) string { return valueOf(args[i]) } // its value
 	value := func(f string, operands ...string) operator {
-		return operator{kind: "value", expr: call(f, operands...)}
+		return operator{kind: "value", expr: call(f, operands...), value: true}
 	}
 	maybe := func(f string, operands ...string) operator {
 		return operator{kind: "maybe", expr: call(f, operands...)}
@@ -61,9 +64,9 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 	case ".1":
 		return value("run.Deref", r(0)), nil
 	case "/1":
-		return operator{kind: "test", expr: call("run.IsNull", r(0)), result: r(0)}, nil
+		return operator{kind: "test", expr: call("run.IsNull", r(0)), result: r(0), first: asIs}, nil
 	case `\1`:
-		return operator{kind: "test", expr: "!" + call("run.IsNull", r(0)), result: r(0)}, nil
+		return operator{kind: "test", expr: call("run.IsNull", r(0)), not: true, result: r(0), first: asIs}, nil
 	case "?1":
 		if rval {
 			return maybe("rt.Rand", d(0)), nil
@@ -72,7 +75,7 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 	case "@1":
 		return maybe("f.Activate", d(0)), nil
 	case "#1": // the limit of a limitation
-		return operator{kind: "do", expr: call("run.CheckLimit", d(0)), result: d(0)}, nil
+		return operator{kind: "do", expr: call("run.CheckLimit", d(0)), result: d(0), first: itsValue}, nil
 	case "!1":
 		if rval {
 			return gen("rt.Bang", d(0)), nil
@@ -86,7 +89,7 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 	case ":=2":
 		return operator{kind: "assign"}, nil
 	case ":=:2":
-		return operator{kind: "test", expr: call("rt.Swap", r(0), r(1)), result: r(0)}, nil
+		return operator{kind: "test", expr: call("rt.Swap", r(0), r(1)), result: r(0), first: asIs}, nil
 	case "<-2":
 		return gen("run.RevAssign", r(0), d(1)), nil
 	case "<->2":
@@ -122,18 +125,28 @@ func op(name string, arity int, rval bool, args []int, k int, tmp, valueOf func(
 		return maybe("rt.SectionLenOf", r(0), d(1), call("rt.Neg", d(2))), nil
 	}
 	if arity == 2 {
-		if f, ok := values2[name]; ok {
-			if strings.HasPrefix(f, "run.") {
-				return operator{kind: "value", expr: call(f, "f", d(0), d(1)), spills: true}, nil
+		if v, ok := values2[name]; ok {
+			if v.frame {
+				return operator{kind: "value", expr: call(v.f, "f", d(0), d(1)), value: true, spills: true}, nil
 			}
-			return value(f, d(0), d(1)), nil
+			return value(v.f, d(0), d(1)), nil
 		}
 		if c, ok := comparisons[name]; ok {
-			return operator{kind: "test", expr: call(c.test, "a", "b"), ab: d(0) + ", " + d(1), result: c.result}, nil
+			return operator{kind: "test", expr: call(c.test, "a", "b"), ab: d(0) + ", " + d(1), result: c.result, value: true}, nil
 		}
 	}
 	return operator{}, fmt.Errorf("no operator %s of %d operands", name, arity)
 }
+
+// firstIs says whether an operator's result is its first operand: as it
+// is, or its value.
+type firstIs int
+
+const (
+	notFirst firstIs = iota
+	asIs
+	itsValue
+)
 
 // call returns the Go of a call of f with the operands.
 func call(f string, operands ...string) string {
@@ -147,10 +160,17 @@ func call(f string, operands ...string) string {
 	return s + ")"
 }
 
-// the operators of two values that always have a result
-var values2 = map[string]string{
-	"+": "run.Add", "-": "run.Sub", "*": "run.Mul", "/": "run.Div", "%": "run.Mod", "^": "rt.Pow",
-	"||": "rt.Cat", "|||": "rt.LCat", "++": "rt.Union", "--": "rt.Diff", "**": "rt.Inter",
+// the operators of two values that always have a result: the function,
+// and whether it is given the frame, to put its operands in for a
+// traceback (as the arithmetic, which is done in place, does)
+var values2 = map[string]struct {
+	f     string
+	frame bool
+}{
+	"+": {"run.Add", true}, "-": {"run.Sub", true}, "*": {"run.Mul", true}, "/": {"run.Div", true},
+	"%": {"run.Mod", true}, "^": {"rt.Pow", false},
+	"||": {"rt.Cat", false}, "|||": {"rt.LCat", false}, "++": {"rt.Union", false},
+	"--": {"rt.Diff", false}, "**": {"rt.Inter", false},
 }
 
 // the comparisons: the test, and the result, which is the right operand

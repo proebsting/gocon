@@ -37,9 +37,9 @@ type function struct {
 	names   map[byte]bool // what of v, s and g its world's code names (see mentions)
 
 	// Where its Go variables are declared (see place)
-	locals []string // in it
-	shared []string // at its top, if it is a world's, for all the functions of the world
-	copies []string // at its top, if it is a co-expression's, as copies of its creator's
+	locals []goVar // in it
+	shared []goVar // at its top, if it is a world's, for all the functions of the world
+	copies []goVar // at its top, if it is a co-expression's, as copies of its creator's
 }
 
 // functions finds the function of each instruction (p.fn) and the
@@ -51,61 +51,68 @@ func (p *procedure) functions() error {
 		p.fn[k] = -1
 	}
 	p.funcs = nil
-	index := map[string]int{}
+	type key struct {
+		kind byte
+		id   string
+	}
+	index := map[key]int{}
 	fn := func(kind byte, id string) int {
-		key := string(kind) + id
-		i, ok := index[key]
+		i, ok := index[key{kind, id}]
 		if !ok {
 			i = len(p.funcs)
-			index[key] = i
+			index[key{kind, id}] = i
 			p.funcs = append(p.funcs, &function{kind: kind, id: id, at: -1, world: -1, targets: map[int]bool{}, names: map[byte]bool{}})
 		}
 		return i
 	}
 	fn('P', "")
 
-	// A state is an instruction and the functions under way.
-	type state struct {
-		pc    int
-		chain string // the functions, as "0 3 5"
+	// The functions under way are a chain: the innermost, in the chain
+	// of those outside it (none: -1).  Each chain is made once, so that
+	// a chain is its number.
+	type link struct{ outer, fn int }
+	var links []link
+	chains := map[link]int{}
+	inside := func(outer, f int) int {
+		l := link{outer, f}
+		c, ok := chains[l]
+		if !ok {
+			c = len(links)
+			chains[l] = c
+			links = append(links, l)
+		}
+		return c
 	}
+
+	// A state is an instruction and the functions under way.
+	type state struct{ pc, chain int }
 	seen := map[state]bool{}
 	var work []state
-	add := func(pc int, chain []int) {
-		s := state{pc, fmt.Sprint(chain)}
+	add := func(pc int, chain int) {
+		s := state{pc, chain}
 		if !seen[s] {
 			seen[s] = true
 			work = append(work, s)
 		}
 	}
-	parse := func(s string) []int {
-		var c []int
-		for _, f := range strings.Fields(strings.Trim(s, "[]")) {
-			var i int
-			fmt.Sscan(f, &i)
-			c = append(c, i)
-		}
-		return c
-	}
-	with := func(c []int, i int) []int { return append(slices.Clip(c), i) }
 	type joinAt struct {
 		join  string
-		chain string
+		chain int
 	}
 	delivered := map[joinAt][]int{} // where the Delivers to a join go on
 	waiting := map[joinAt][]state{} // the ResumeJoins that have been seen
 	var problems []string
 
-	add(p.label(p.d.CodeStart), []int{0})
+	add(p.label(p.d.CodeStart), inside(-1, 0))
 	for len(work) > 0 {
 		s := work[len(work)-1]
 		work = work[:len(work)-1]
-		k, chain := s.pc, parse(s.chain)
+		k, chain := s.pc, s.chain
 		if k >= n {
 			problems = append(problems, "the code ends")
 			continue
 		}
-		top := chain[len(chain)-1]
+		top := links[chain].fn
 		in := &p.insns[k]
 		if p.fn[k] < 0 {
 			p.fn[k] = top
@@ -117,7 +124,7 @@ func (p *procedure) functions() error {
 			if p.isResumed(in) {
 				g := fn('S', in.Site.ID)
 				p.funcs[g].at = k
-				add(k+1, with(chain, g))
+				add(k+1, inside(chain, g))
 			} else {
 				add(k+1, chain)
 			}
@@ -135,35 +142,35 @@ func (p *procedure) functions() error {
 				continue
 			}
 			add(k+1, chain)
-			add(p.failure(k), chain[:len(chain)-1])
+			add(p.failure(k), links[chain].outer)
 		case "Cut":
 			c := chain
-			for len(c) > 1 && p.cuts(in, p.funcs[c[len(c)-1]]) {
-				c = c[:len(c)-1]
+			for links[c].outer >= 0 && p.cuts(in, p.funcs[links[c].fn]) {
+				c = links[c].outer
 			}
-			for _, f := range c {
-				if p.cuts(in, p.funcs[f]) {
+			for f := c; f >= 0; f = links[f].outer {
+				if p.cuts(in, p.funcs[links[f].fn]) {
 					problems = append(problems, fmt.Sprintf("instruction %d cuts what is not innermost", k))
 				}
 			}
 			add(k+1, c)
 		case "Deliver":
-			at := joinAt{in.Join.ID, fmt.Sprint(chain)}
+			at := joinAt{in.Join.ID, chain}
 			if r := p.label(in.ResumeLabel); !slices.Contains(delivered[at], r) {
 				delivered[at] = append(delivered[at], r)
 				for _, w := range waiting[at] {
 					delete(seen, w)
-					add(w.pc, parse(w.chain))
+					add(w.pc, w.chain)
 				}
 			}
-			add(p.label(&in.Join.SuccessLabel), with(chain, fn('J', in.Join.ID)))
+			add(p.label(&in.Join.SuccessLabel), inside(chain, fn('J', in.Join.ID)))
 		case "ResumeJoin":
 			if p.funcs[top].kind != 'J' || p.funcs[top].id != in.Join.ID {
 				problems = append(problems, fmt.Sprintf("instruction %d resumes a join that is not the innermost", k))
 				continue
 			}
-			outer := chain[:len(chain)-1]
-			at := joinAt{in.Join.ID, fmt.Sprint(outer)}
+			outer := links[chain].outer
+			at := joinAt{in.Join.ID, outer}
 			waiting[at] = append(waiting[at], s)
 			for _, r := range delivered[at] {
 				add(r, outer)
@@ -185,7 +192,7 @@ func (p *procedure) functions() error {
 			l := p.label(in.CoexpLabel)
 			c := fn('C', fmt.Sprint(l))
 			p.funcs[c].at = k
-			add(l, []int{c})
+			add(l, inside(-1, c))
 			add(k+1, chain)
 		default:
 			if in.FailLabel != nil {
