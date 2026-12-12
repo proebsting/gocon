@@ -1,0 +1,6 @@
+# a loop over a built-in generator, with arithmetic
+procedure main()
+   s := 0
+   every i := 1 to 20000000 do s +:= i % 7
+   write(s)
+end

@@ -1,0 +1,8 @@
+# string scanning
+procedure main()
+   s := repl("the quick brown fox jumps over the lazy dog ", 20)
+   n := 0
+   every 1 to 30000 do
+      s ? while tab(upto(&letters)) do { tab(many(&letters)); n +:= 1 }
+   write(n)
+end
