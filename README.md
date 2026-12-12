@@ -221,9 +221,10 @@ All of Icon 9 but what the next section lists:
 
 [doc/DIFFERENCES.md](doc/DIFFERENCES.md) has every known difference, of
 the translated programs and of the interpreter, with what the
-definition of the language (the book of Icon) says of each: whether it
-departs from the language, or the language leaves it optional or to the
-implementation.  In brief:
+definition of the language (the book of Icon, and the documents of the
+Icon 9.5 distribution) says of each: whether it departs from the
+language, or the language leaves it optional or to the implementation.
+In brief:
 
 Not there:
 
@@ -238,6 +239,9 @@ Not there:
   external values
 - the dump at the end of a program: `&dump` can be assigned, but
   nothing is dumped
+- execution profiling (Icon 9.5.1's `-p` and `ICONPROFILE`)
+- a search of the Icon program library of its own: `link` finds the
+  library only where `IPATH` names it
 - `name`, called by way of a procedure value (`f := name; f(x)`), has no
   variable to name
 - the graphics keywords, without the extension for graphics: the
@@ -280,8 +284,6 @@ Different:
   operator, whether or not the program declares it `invocable`.  Icon
   9.5 calls a procedure that way only if it is, and is otherwise
   run-time error 106.
-- `gocon` reports an identifier that is not declared, as `icont -u`
-  reports it, though no option asks for that; the program is still run.
 - A translated program whose calls go too deep is ended by Go, with
   Go's message, and not with Icon's run-time error 301.
 

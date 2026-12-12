@@ -1,8 +1,8 @@
 # How gocon differs from Icon 9
 
 This is every difference between gocon and Icon 9 that is known.  Each
-is put in one of three classes, and for the last two the language's
-definition is quoted, to show why the difference is allowed or not:
+is put in one of three classes, and the language's definition is
+quoted for each, to show why the difference is allowed or not:
 
 - **Essential**: the language defines the behaviour and gocon departs
   from it.  These contradict the definition.  Each says why gocon has
@@ -25,10 +25,14 @@ fastirgo) are not part of the distribution and are not covered here.
 
 ## The references
 
-Icon has no formal standard.  The definition used here is the book of
-the language, which describes "the standard implementation", that of
-the University of Arizona, and which says in its own appendices what
-varies:
+Icon has no formal standard.  Its definition here is two things: the
+book of the language, and what the documents of the Icon 9.5
+distribution add to it.  What the distribution says of the language
+counts as part of it, unless it says that it depends on the platform.
+Each difference says which of the two it rests on.
+
+**The book**, which describes "the standard implementation", that of
+the University of Arizona, and says in its own appendices what varies:
 
 > Ralph E. Griswold and Madge T. Griswold, *The Icon Programming
 > Language*, third edition, Peer-to-Peer Communications, 1996.  Public
@@ -39,11 +43,21 @@ Its parts cited most are Appendix C (Preprocessing), Appendix D
 Appendix F (Environment Variables) and Appendix H (Platform-Specific
 Differences).  Page numbers are the book's printed ones.
 
-Two documents of the Icon 9.5 distribution are cited too, for what the
-book does not cover: *Loading C Functions in Icon* (`doc/cfuncs.htm`)
-and *Icon External Values* (`doc/extlvals.htm`).  The behaviour of
-Icon 9 is that of `icont` 9.5.25a, which gives the expected output of
-gocon's tests.
+**The distribution**: the documents in `doc` of Icon's sources
+(github.com/gtownsend/icon, of which `_ipl` here is a copy), which say
+what changed after the book and how the commands behave:
+
+- *Cumulative Release Notes for Icon* (`relnotes.htm`, last updated
+  November 19, 2024), which has "cumulative earlier amendments of the
+  Icon language and graphics books" and the features added in 9.3 to
+  9.5;
+- the manual pages of `icont` and `icon` (`icont.txt`, `icon.txt`);
+- *Loading C Functions in Icon* (`cfuncs.htm`), *Icon External Values*
+  (`extlvals.htm`), *Porting the Icon Implementation* (`port.htm`) and
+  the *Frequently Asked Questions* (`faq.htm`).
+
+The behaviour of Icon 9 is that of `icont` 9.5.25a, which gives the
+expected output of gocon's tests.
 
 Appendix H says how far implementations are expected to agree (p. 323):
 
@@ -64,31 +78,34 @@ This document is that information for gocon.
 
 ## Summary
 
-| Difference | Class | Translated | goconx |
-|---|---|:-:|:-:|
-| No tracing | essential | yes | no |
-| No file, line or traceback in the message of a run-time error | essential | yes | no |
-| `name` called by way of a procedure value has no variable | essential | yes | no |
-| No termination dump (`&dump`) | essential | yes | yes |
-| A co-expression activated after it has failed is not traced | essential | no tracing at all | yes |
-| `&features` does not say `graphics` when the graphics extension is there | essential | yes | yes |
-| No dynamic loading (`loadfunc`), external values or `cfuncs` | optional | yes | yes |
-| Graphics only with the extension; without it, no graphics functions or `&window` | optional | yes | yes |
-| String invocation calls any procedure, as `icont -f` | optional | yes | yes |
-| `gocon` reports undeclared identifiers, as `icont -u` | optional | yes | yes |
-| The keyboard functions use `stty` | system defined | yes | yes |
-| The order of the elements of tables and sets | system defined | yes | yes |
-| `&allocated`, `&collections`, `&regions`, `&storage` report Go's heap | system defined | yes | yes |
-| Co-expressions are goroutines, and are reclaimed later | system defined | yes | yes |
-| `system` gives the exit status | system defined | yes | yes |
-| `&version` and `&features` are gocon's | system defined | yes | yes |
-| How deep calls may go, and what happens beyond | system defined | yes | yes |
-| `&progname` is the name of the ucode file | system defined | no | yes |
-| `BLKSIZE`, `STRSIZE`, `COEXPSIZE`, `MSTKSIZE`, `NOERRBUF` are not read | system defined | yes | yes |
+| Difference | Class | Source | Translated | goconx |
+|---|---|---|:-:|:-:|
+| No tracing | essential | book | yes | no |
+| No file, line or traceback in the message of a run-time error | essential | book | yes | no |
+| `name` called by way of a procedure value has no variable | essential | book | yes | no |
+| No termination dump (`&dump`) | essential | book | yes | yes |
+| A co-expression activated after it has failed is not traced | essential | book | no tracing at all | yes |
+| `&features` does not say `graphics` when the graphics extension is there | essential | book | yes | yes |
+| No execution profiling (`-p`, `ICONPROFILE`) | essential | distribution | yes | yes |
+| The Icon program library is not searched unless `IPATH` names it | essential | distribution | yes | yes |
+| No dynamic loading (`loadfunc`), external values or `cfuncs` | optional | book; distribution for the last two | yes | yes |
+| Graphics only with the extension; without it, no graphics functions or `&window` | optional | book | yes | yes |
+| String invocation calls any procedure, as `icont -f` | optional | book, distribution | yes | yes |
+| The keyboard functions use `stty` | system defined | book | yes | yes |
+| The order of the elements of tables and sets | system defined | book | yes | yes |
+| `&allocated`, `&collections`, `&regions`, `&storage` report Go's heap | system defined | book | yes | yes |
+| Co-expressions are goroutines, and are reclaimed later | system defined | book, distribution | yes | yes |
+| `system` gives the exit status | system defined | book | yes | yes |
+| `&version` and `&features` are gocon's | system defined | book | yes | yes |
+| How deep calls may go, and what happens beyond | system defined | book, distribution | yes | yes |
+| `&progname` is the name of the ucode file | system defined | book | no | yes |
+| Some environment variables of Icon's are not read | system defined | book, distribution | yes | yes |
 
 ## Essential
 
 ### No tracing (translated)
+
+*Source: the book.*
 
 Assigning to `&trace` is allowed, but a translated program writes no
 trace messages.  goconx writes Icon's.
@@ -115,6 +132,8 @@ expected output under goconx.
 
 ### No file, line or traceback in the message of a run-time error (translated)
 
+*Source: the book.*
+
 A translated program that a run-time error ends writes the error's
 number, its text and the offending value, but not the file and line,
 nor the traceback.  goconx writes all of it, as Icon does.
@@ -131,6 +150,8 @@ where in the source each operation is, nor the calls under way.
 
 ### `name` called by way of a procedure value has no variable (translated)
 
+*Source: the book.*
+
 `name(x)` works in a translated program when it is called by name.
 Called by way of a value (`f := name; f(x)`), it is given the value of
 `x` and not the variable, and fails with run-time error 111.  goconx
@@ -146,6 +167,8 @@ only as the program runs.  Icon's test `ilib` does this (in the
 library's `movecorr`) and ends with error 111 when translated.
 
 ### No termination dump (both)
+
+*Source: the book.*
 
 Assigning to `&dump` is allowed, but nothing is written when the
 program ends.
@@ -164,6 +187,8 @@ needs.
 
 ### A co-expression activated after it has failed is not traced (goconx)
 
+*Source: the book.*
+
 Activating a co-expression that has failed fails again.  Icon traces
 the second failure as it traced the first (`main; co-expression_2
 failed to co-expression_1`); goconx writes nothing for it.
@@ -177,6 +202,8 @@ This contradicts the definition, and could be removed.  (`doc/FINDINGS.md`
 records it among the interpreter's findings.)
 
 ### `&features` does not say `graphics` (both)
+
+*Source: the book.*
 
 With the graphics extension (`doc/GRAPHICS.md`), a program has Icon's
 graphics, but `&features` does not generate `graphics`, and so the
@@ -193,9 +220,65 @@ Graphics itself is optional (see below); saying that it is absent when
 it is there contradicts this.  It could be removed: `&features` is a
 fixed list in `rt`, which an extension does not add to.
 
+### No execution profiling (both)
+
+*Source: the distribution.*
+
+`gocont` accepts `-p`, and nothing is profiled; `ICONPROFILE` is not
+read.  Icon writes, for each line that is carried out, how often it was
+and how many ticks of the timer it took.
+
+*Cumulative Release Notes*, "Execution profiling (new with version
+9.5.1 of Icon)":
+
+> An execution profile can be produced by setting the environment
+> variable ICONPROFILE at execution time to specify an output file. For
+> a separately built program, profiling must also be enabled during
+> linking.
+
+and the manual page of `icont`:
+
+> -p  Enable execution-time profiling; implied if ICONPROFILE is set
+> and not empty.
+
+The distribution does not say that this depends on the platform, so
+its absence departs from Icon 9.5.  goconx could do it, since it knows
+the line of each instruction; a translated program would need what its
+tracebacks need.  (Both can write a profile of Go's, with
+`GOCON_CPUPROFILE`, which is of the Go functions and not of the Icon
+lines.)
+
+### The Icon program library is not searched unless `IPATH` names it (both)
+
+*Source: the distribution.*
+
+`link name` finds `name` in the directory of the file that links it,
+that of the main file, the current directory, and the directories of
+`IPATH` and `LPATH`.  gocon has no library of its own to look in
+after them, so a program that links the Icon program library needs
+`IPATH` to name a copy of it.
+
+*Cumulative Release Notes*, "Path searching (new with version 9.4.0 of
+Icon)":
+
+> The Icon program library is now searched automatically, but LPATH and
+> IPATH can still be set to control the search order.
+
+and the manual page of `icont`, of `IPATH` and `LPATH`:
+
+> These variables contain blank- or colon-separated lists of
+> directories to be searched after the current directory and before the
+> standard library.
+
+This departs from Icon 9.4 and later.  It could be removed by carrying
+the library, or by finding an installed one.  (The page in the browser,
+`web`, does carry it.)
+
 ## Optional
 
 ### No dynamic loading: `loadfunc`, external values, `cfuncs` (both)
+
+*Source: the book for dynamic loading; the distribution for external values and `cfuncs`.*
 
 gocon has no dynamic loading.  `loadfunc` is not defined: it is an
 undeclared identifier, whose value is `&null`, and calling it is
@@ -215,15 +298,28 @@ and Chapter 13, "Dynamic Loading" (p. 166):
 > Dynamic loading is not supported on all platforms, and the C
 > functions must be specifically tailored for use with Icon.
 
-External values are made only by C functions that `loadfunc` loads, so
-they go with it.  *Icon External Values* (`doc/extlvals.htm`):
+Arizona's own build makes it an option, in *Porting the Icon
+Implementation* (`port.htm`):
+
+> Icon's optional dynamic loading facility allows Icon programs to call
+> specially written user C code via the built-in loadfunc procedure.
+
+External values are new with Icon 9.5.0, and are made only by C
+functions that `loadfunc` loads, so they go with it.  *Cumulative
+Release Notes*, "External values":
+
+> External code incorporated by loadfunc() can now create and return
+> to Icon code opaque values that can be stored and passed on
+> subsequent calls.
+
+and *Icon External Values* (`extlvals.htm`):
 
 > External values provide a way for dynamically loaded C functions to
 > create and return opaque data structures to an Icon program.
 
 `cfuncs` is not part of the language: it is a directory of the Icon
 program library, of C functions for `loadfunc`.  *Loading C Functions in
-Icon* (`doc/cfuncs.htm`):
+Icon* (`cfuncs.htm`):
 
 > These functions are available automatically to an Icon program that
 > includes link cfunc.
@@ -233,6 +329,8 @@ This does not contradict the definition.  Icon's tests `cfuncs` and
 program new functions and types instead (see Extensions in the README).
 
 ### Graphics only with the extension (both)
+
+*Source: the book.*
 
 Without the graphics extension there are no graphics functions and no
 `&window`; the keywords of events (`&lpress` and the like) have their
@@ -250,6 +348,8 @@ This does not contradict the definition.
 
 ### String invocation calls any procedure (both)
 
+*Source: the book and the distribution.*
+
 `"p"(x)` calls the procedure `p` whether or not the program declares it
 `invocable`.  Icon 9 removes the procedures that nothing names, and
 calling one by its string name is then run-time error 106.
@@ -265,28 +365,28 @@ but Appendix E gives `icont` an option that keeps them (p. 315):
 
 > -f Enable full string invocation.
 
+and the manual page of `icont` says what the option does:
+
+> -f s  Enable full string invocation by preserving unreferenced
+> procedures during linking.
+
+The distribution's *Frequently Asked Questions*, D2, says why the
+procedures are removed at all:
+
+> (Why does the linker remove unreferenced procedures? Because that
+> greatly reduces the memory requirements of programs that use the
+> library. There was a time when this mattered.)
+
 gocon behaves as `icont -f` always does.  This does not contradict the
 definition: it is a documented option of the translator, and a program
 that is right under Icon 9 does the same under gocon.  Only a program
 that depends on the error behaves differently.
 
-### `gocon` reports undeclared identifiers (both)
-
-The command `gocon`, which runs a program at once, writes a warning for
-each identifier that is not declared, as `icont -u` does, though no
-option asks for it; the program is run all the same.  `goconc` and
-`gocont` write them only when given `-u`, as `icont` does.
-
-Appendix E (p. 315):
-
-> -u Issue warning messages for undeclared identifiers.
-
-This does not contradict the definition: it is a documented option of
-the translator, and it does not change what the program does.
-
 ## System defined
 
 ### The keyboard functions use `stty` (both)
+
+*Source: the book.*
 
 `getch`, `getche` and `kbhit` are there, and read the terminal a
 character at a time by way of the `stty` command.
@@ -300,6 +400,8 @@ This does not contradict the definition.  `&features` generates
 `_KEYBOARD_FUNCTIONS`.
 
 ### The order of the elements of tables and sets (both)
+
+*Source: the book.*
 
 The elements of a table or a set come in the order in which they were
 inserted.  Icon 9 has them in an order that follows from its hashing.
@@ -327,6 +429,8 @@ under goconx only in the order of a set's image (`simage`).
 
 ### `&allocated`, `&collections`, `&regions`, `&storage` (both)
 
+*Source: the book.*
+
 These report Go's heap, as the block region; the static and string
 regions are empty.
 
@@ -349,6 +453,8 @@ of `&regions`.
 
 ### Co-expressions are goroutines (both)
 
+*Source: the book and the distribution.*
+
 A co-expression is a goroutine from the time it is first activated.
 One that the program drops before its last result is ended when Go's
 collector finds that nothing refers to it, which is some time after.
@@ -369,9 +475,18 @@ and "Forcing Garbage Collection" (p. 168):
 > garbage collection occurs automatically when there is not enough
 > space available to satisfy an allocation request.
 
+The distribution lists, among Icon 9's "Limitations, bugs, and
+problems" (*Cumulative Release Notes*), a case that gocon does reclaim:
+
+> If an expression such as x := create expr is used in a loop, and x
+> is not a global variable, uncollectable co-expressions accumulate
+> with each iteration.
+
 This does not contradict the definition.
 
 ### `system` gives the exit status (both)
+
+*Source: the book.*
 
 `system(s)` gives the exit status of the command: 3 for `exit 3`.
 `icont` 9.5.25a on macOS gives the wait status, 256 times that (768).
@@ -389,6 +504,8 @@ and Appendix H, "Executing Commands" (p. 325):
 gocon gives what the book says; Icon 9 on some platforms does not.
 
 ### `&version` and `&features` are gocon's (both)
+
+*Source: the book.*
 
 `&version` names gocon, and `&features` generates gocon's features: the
 system, `ASCII`, `co-expressions`, `environment variables`, `keyboard
@@ -414,6 +531,8 @@ Appendix C, "Predefined Symbols" (p. 271):
 This does not contradict the definition (but see `graphics`, above).
 
 ### How deep calls may go (both)
+
+*Source: the book and the distribution.*
 
 goconx has room for 10,000 calls of procedures under way, in the main
 co-expression and in each other one.  The call that is one too many is
@@ -444,12 +563,21 @@ and Chapter 16, "Error Conversion" (p. 189):
 > arithmetic overflow and underflow, stack overflow, and errors during
 > program initialization.
 
+The distribution's *Cumulative Release Notes*, under "Limitations,
+bugs, and problems":
+
+> Stack overflow checking uses a heuristic that is not always
+> effective. Stack overflow in a co-expression is especially likely to
+> escape detection and cause a mysterious program malfunction.
+
 How deep calls may go is the implementation's.  Under goconx the
 overflow is Icon's error.  In a translated program it ends the program
 as Icon's does, and as in Icon the program cannot catch it, but its
 message is not Icon's.  This does not contradict the definition.
 
 ### `&progname` under goconx
+
+*Source: the book.*
 
 Under goconx, `&progname` is the name of the ucode file as it was given
 (`prog.ux`, or `./prog.ux`); `gocon prog.icn` gives `prog`.  A
@@ -464,22 +592,41 @@ contradict the definition.  Icon's test `kwds` writes `&progname`, which
 differs under goconx in this way when the test is run by the path of
 its file.
 
-### Environment variables (both)
+### Some environment variables of Icon's are not read (both)
+
+*Source: the book and the distribution.*
 
 goconx reads `TRACE`, for the first value of `&trace`, and `gocon`,
-`goconc` and `gocont` read `IPATH` and `LPATH`, as Appendix F has
-them.  `BLKSIZE`, `STRSIZE`, `COEXPSIZE`, `MSTKSIZE` and `NOERRBUF` are
-not read: the sizes they set are of Icon's regions and stacks, which
-gocon does not have.
+`goconc` and `gocont` read `IPATH` and `LPATH`, separated by blanks or
+colons, as Icon 9.4 and later do.  These are not read:
 
-Appendix F (p. 317):
+- `BLKSIZE`, `STRSIZE`, `QLSIZE`, `COEXPSIZE` and `MSTKSIZE`, which set
+  the sizes of Icon's regions and stacks, which gocon does not have;
+- `NOERRBUF`, which makes `&errout` unbuffered;
+- `ICONCORE`, which asks for a core dump when a run-time error ends a
+  program;
+- `ICONX`, the place of Icon's interpreter (gocont's programs look for
+  goconx by `GOCONX`, as the README says);
+- `ICONPROFILE` (see profiling, above).
+
+Appendix F of the book (p. 317):
 
 > Since environment variables are used by Icon primarily to set
 > run-time parameters such as storage region sizes, the absence of
 > environment variables usually does not, in itself, directly affect
 > Icon programs.
 
-This does not contradict the definition.
+and (p. 318):
+
+> See user manuals for information about platform-specific environment
+> variables.
+
+The manual page of `icont` lists them all under "Execution
+environment", with `ICONCORE` ("If set, a core dump is produced for
+error termination"), `ICONX` and `QLSIZE`, which the book does not
+have.  Apart from `ICONPROFILE`, they set the sizes of Icon's storage
+or concern Icon's interpreter and the system's core dumps, which are
+the implementation's.  This does not contradict the definition.
 
 ## Checked, and not different
 
@@ -497,11 +644,38 @@ compared with `icont` 9.5.25a, they are not:
   for an undeclared identifier.
 - A program that a run-time error ends exits with status 1 under
   `icont`, goconx and a translated program.
+- The command `gocon` reports undeclared identifiers, as Icon's command
+  `icon` does: its manual page says "undeclared identifiers are
+  diagnosed. This mirrors the behavior of the icont command when run
+  with -s and -u options."  `goconc` and `gocont` report them only with
+  `-u`, as `icont` does.
+
+These features of Icon 9.3 to 9.5, which the distribution adds to the
+book, are in gocon and do what `icont` does:
+
+- Reading a directory (9.3.2): opening a directory as a file and
+  reading the names of its files, `.` and `..` among them.
+- Reading foreign text files (9.3.1): `read` takes CR+LF, CR and LF
+  each as the end of a line.
+- Scriptable source files (9.4.1): a first line `#!/usr/bin/env icon`
+  is a comment; `gocon` is a command such as `icon`, with `-P` for a
+  program given as an argument, and a file that begins
+  `#!/usr/bin/env gocon` is a command.
+- Path searching (9.4.0): `IPATH` and `LPATH` may be separated by
+  colons (but see the library, above).
+- The release notes' "Clarification": a comparison that converts its
+  right operand gives the converted value (`2.5 < 3` gives `3.0`).
+- The release notes' limitations of the language, which gocon has too:
+  characters are 8 bits, with no Unicode (`*"é"` is 2 in a UTF-8
+  source); and large integers cannot be used with `i to j`, with `seq`
+  or as integer-valued keywords (each is run-time error 101).
 
 ## How this was found
 
 Each difference was seen in Icon's test suite (`test/suite`), in Jcon's,
-or in programs run under `icont` 9.5.25a and gocon side by side.  Of
+or in programs run under `icont` 9.5.25a and gocon side by side; and
+each feature that the distribution's release notes add to the book was
+tried so.  Of
 Icon's suite, 81 of the 89 programs give the expected output when
 translated, and 85 under goconx; the others are explained above
 (`cfuncs`, `extlvals`, `kwds`, `ilib`, and, translated, the four that
