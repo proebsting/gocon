@@ -585,6 +585,8 @@ to take its pages from GitHub Actions.
   user's, or `$include` one.
 - The message of a run-time error has the line and the traceback, and
   the line is marked.  `&trace` works.
+- `&time` is the time since the program began, not CPU time, which
+  WebAssembly cannot give.
 
 `cmd/goconweb` is the command that is built for it, and
 `internal/sandbox` what it rests on: Icon programs translated and run

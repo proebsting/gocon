@@ -7,7 +7,6 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-	"time"
 )
 
 // This file is for a Go program that has an Icon program inside it, as
@@ -138,7 +137,7 @@ func Fresh() {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
 	collects, forced = 0, int(m.NumGC)
-	started = time.Now()
+	started = cpuTime()
 }
 
 // memWriter writes a file of Memory.

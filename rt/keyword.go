@@ -14,7 +14,8 @@ import (
 // that uses &level counts them in each of its procedures.
 var Level int
 
-var started = time.Now()
+// started is the CPU time used when the program began: see Time.
+var started = cpuTime()
 
 // Version is &version.
 var Version = Str("Gocon Version 0.1")
@@ -58,8 +59,10 @@ func Date() V     { return Str(time.Now().Format("2006/01/02")) }
 func Clock() V    { return Str(time.Now().Format("15:04:05")) }
 func Dateline() V { return Str(time.Now().Format("Monday, January 2, 2006  3:04 pm")) }
 
-// Time is &time: the milliseconds since the program started.
-func Time() V { return Int(int(time.Since(started).Milliseconds())) }
+// Time is &time: the milliseconds of CPU time that the program has
+// used.  Go's garbage collector runs beside the program, on other
+// processors, and its time is counted too.
+func Time() V { return Int(int((cpuTime() - started).Milliseconds())) }
 
 // Features is &features.
 func Features() iter.Seq[V] {

@@ -1,0 +1,19 @@
+#  &time is the CPU time the program has used, in milliseconds: it
+#  starts near zero, grows while the program computes, and does not
+#  grow while the program waits in delay().
+
+procedure main()
+   local t, n
+   t := &time
+   write(if 0 <= t < 10000 then "starts near zero" else "starts at " || t)
+
+   t := &time
+   n := 0
+   while &time = t & (n +:= 1) < 100000000
+   write(if &time > t then "grows with computation" else "does not grow")
+
+   t := &time
+   delay(500)
+   t := &time - t
+   write(if t < 250 then "does not grow in delay" else "grows by " || t || " in delay")
+end
