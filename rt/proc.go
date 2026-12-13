@@ -146,19 +146,18 @@ func named(s string, n int) (*Proc, bool) {
 // it is a value, which may also be an integer, selecting an argument, or
 // a string that names a procedure.
 //
-// The first argument may be a variable, since what is called may be
-// name: see Proc.variables.
+// The arguments may be variables, since what is called may be name or
+// an assignment: see Proc.variables.
 func Call(f V, args ...V) iter.Seq[V] {
 	p, i := callable(f, len(args))
 	return called(p, i, args)
 }
 
-// CallNamed is Call where the first argument is the value of the
-// variable that the program calls name: if what is called is name(v),
-// that is its result.
+// CallNamed is Call where the first argument is a variable that the
+// program calls name: if what is called is name(v), that is its result.
 func CallNamed(f V, name string, args ...V) iter.Seq[V] {
 	p, i := callable(f, len(args))
-	if p != nil && p.variables {
+	if p != nil && p == funcs["name"] {
 		return one(Str(name))
 	}
 	return called(p, i, args)
@@ -405,30 +404,36 @@ func init() {
 	same := func(a, b V) V { return b }
 	op("===", 2, test(Same, same))
 	op("~===", 2, test(Differ, same))
-	op("[]", 2, m2(Index))
 	op("...", 3, func(a []V) iter.Seq[V] {
 		if a[2].IsNull() {
 			return To(a[0], a[1])
 		}
 		return ToBy(a[0], a[1], a[2])
 	})
-	op("[:]", 3, func(a []V) iter.Seq[V] { return Result(Section(a[0], a[1], a[2])) })
-	op("[+:]", 3, func(a []V) iter.Seq[V] { return Result(SectionLen(a[0], a[1], a[2])) })
-	op("[-:]", 3, func(a []V) iter.Seq[V] { return Result(SectionLen(a[0], a[1], Neg(a[2]))) })
-	op("!", 2, func(a []V) iter.Seq[V] { return Apply(a[0], a[1]) })
-	op("@", 2, m2(Transmit))
-	op("@", 1, m1(Activate))
+	// The assignments, and the operations whose results are variables,
+	// are given their arguments as variables.  (As in Icon 9, "[+:]",
+	// "[-:]", "@" and "!" of two operands are not among the operators.)
+	vop := func(name string, n int, call func(a []V) iter.Seq[V]) {
+		op(name, n, call)
+		operators[opKey{name, n}].variables = true
+	}
+	vop(":=", 2, func(a []V) iter.Seq[V] { return Result(a[0], Assign(a[0], Deref(a[1]))) })
+	vop(":=:", 2, func(a []V) iter.Seq[V] { return Result(a[0], Swap(a[0], a[1])) })
+	vop("<-", 2, func(a []V) iter.Seq[V] { return RevAssign(a[0], Deref(a[1])) })
+	vop("<->", 2, func(a []V) iter.Seq[V] { return RevSwap(a[0], a[1]) })
+	vop("[]", 2, func(a []V) iter.Seq[V] { return Result(IndexOf(a[0], Deref(a[1]))) })
+	vop("[:]", 3, func(a []V) iter.Seq[V] { return Result(SectionOf(a[0], Deref(a[1]), Deref(a[2]))) })
+	vop("!", 1, func(a []V) iter.Seq[V] { return BangOf(a[0]) })
+	vop("?", 1, func(a []V) iter.Seq[V] { return Result(RandOf(a[0])) })
+	vop("/", 1, func(a []V) iter.Seq[V] { return Result(a[0], Deref(a[0]).IsNull()) })
+	vop(`\`, 1, func(a []V) iter.Seq[V] { return Result(a[0], !Deref(a[0]).IsNull()) })
 	op("^", 1, v1(Refresh))
 	op(".", 1, v1(func(x V) V { return x }))
 	op("-", 1, v1(Neg))
 	op("+", 1, v1(Num))
 	op("*", 1, v1(Size))
 	op("~", 1, v1(Compl))
-	op("!", 1, g1(Bang))
-	op("?", 1, m1(Rand))
 	op("=", 1, g1(TabMatchGen))
-	op("/", 1, func(a []V) iter.Seq[V] { return Result(a[0], a[0].IsNull()) })
-	op(`\`, 1, func(a []V) iter.Seq[V] { return Result(a[0], !a[0].IsNull()) })
 }
 
 // ---- the functions on bits, and of mathematics

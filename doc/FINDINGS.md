@@ -40,6 +40,23 @@ What is left is the calling convention of generators
 that suspends, and what the translator does not know: it takes every
 variable to be of any type.
 
+### A call of a value is given variables (December 2026)
+
+What a call such as `p(x, y)` calls may be an operator that needs its
+operands as variables: `proc(":=", 2)` assigns to `x`, and
+`proc("[]", 2)(L, 2) := 7` assigns to an element of `L`.  So when the
+translator cannot tell what is called, each argument that is a
+variable is passed as one, `rt.Ref(&x)`, and the run-time system
+fetches the values for whatever is not such an operator.  This also
+means the callee gets the values that the variables have when the call
+is made, as in Icon.
+
+The price is that a local passed that way lives on Go's heap, which
+costs an allocation for each call of its procedure.  deal is 5% slower
+(1.14 to 1.20 seconds), because its procedure `display` passes locals
+to `write`, which the program assigns to and so is called as a value.
+The other benchmarks are unchanged.
+
 ## The interpreter (goconx)
 
 ### Where its time goes (December 2026)

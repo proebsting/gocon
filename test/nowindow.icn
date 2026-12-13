@@ -1,0 +1,17 @@
+#  &window without graphics: as in Icon 9 built without them, the
+#  keyword is known, and every use of it fails, as &x and &row do.
+
+procedure main()
+   local x
+   write(image(&window) | "&window fails")
+   write(type(&window) | "type fails")
+   write(image(&window := 3) | "assignment fails")
+   write(image(&window := &null) | "assignment of null fails")
+   every write(image(&window <- 4) | "reversible assignment fails")
+   write(name(&window) | "name fails")
+   &window :=: (x := 5)
+   write("x is ", image(x))
+   write(image(\&window) | "\\&window fails")
+   write(image(/&window) | "/&window fails")
+   write(image(&x) | "&x fails", " ", image(&row) | "&row fails")
+end

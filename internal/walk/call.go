@@ -154,7 +154,10 @@ func (f *frame) invoke(e *call, fn rt.V, args []rt.V, yield func(rt.V) bool) boo
 	if p == nameFunc && len(args) > 0 {
 		return f.name(e, args[0], yield)
 	}
-	values := derefs(args)
+	values := args
+	if !p.Variables() { // as the assignments are not
+		values = derefs(args)
+	}
 	if q, ours := p.Impl().(*proc); ours {
 		return q.call(values, yield, f, e.at)
 	}

@@ -326,7 +326,10 @@ func (f *Frame) Call(k, level int) (int, Sig) {
 	}
 	args := make([]rt.V, n)
 	for j, x := range in.Args[1:] {
-		args[j] = Deref(f.T[x])
+		args[j] = f.T[x]
+		if !p.Variables() { // as the assignments are not
+			args[j] = Deref(args[j])
+		}
 	}
 	if p == nameFunc && n > 0 { // name(v), which is given the variable
 		if s, ok := f.nameOf(f.T[in.Args[1]]); ok {

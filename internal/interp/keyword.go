@@ -57,7 +57,7 @@ func (m *machine) keyword(name string) {
 		m.generate(rt.ErrorText(), 0)
 	case "errorvalue":
 		m.generate(rt.ErrorValue(), 0)
-	case "interval", "x", "y", "row", "col", "control", "meta", "shift":
+	case "window", "interval", "x", "y", "row", "col", "control", "meta", "shift":
 		m.fail() // (for want of a window)
 	default:
 		rt.Runerr(rt.Int(500), rt.Str("&"+name))

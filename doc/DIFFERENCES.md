@@ -81,7 +81,7 @@ This document is that information for gocon.
 | Difference | Class | Source | Translated | goconx |
 |---|---|---|:-:|:-:|
 | No dynamic loading (`loadfunc`), external values or `cfuncs` | optional | book; distribution for the last two | yes | yes |
-| Graphics only with the extension; without it, no graphics functions or `&window` | optional | book | yes | yes |
+| Graphics only with the extension; without it, no graphics functions, and `&window` fails | optional | book | yes | yes |
 | String invocation calls any procedure, as `icont -f` | optional | book, distribution | yes | yes |
 | The keyboard functions use `stty` | system defined | book | yes | yes |
 | The order of the elements of tables and sets | system defined | book | yes | yes |
@@ -164,9 +164,10 @@ program new functions and types instead (see Extensions in the README).
 
 *Source: the book.*
 
-Without the graphics extension there are no graphics functions and no
-`&window`; the keywords of events (`&lpress` and the like) have their
-values, and those that need a window (`&x`, `&interval`, ...) fail.
+Without the graphics extension there are no graphics functions; the
+keywords of events (`&lpress` and the like) have their values, and
+those that need a window (`&window`, `&x`, `&interval`, ...) fail, as
+in an Icon built without graphics.
 With it, a program has Icon's graphics, with the differences that
 `doc/GRAPHICS.md` gives.
 

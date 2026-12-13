@@ -69,6 +69,10 @@ func Callee(f V, n int) (*Proc, int) { return callable(f, n) }
 // Impl returns what NewProcOf was given for p, or nil.
 func (p *Proc) Impl() any { return p.impl }
 
+// Variables reports whether p is given its arguments as variables, as
+// the assignments are.
+func (p *Proc) Variables() bool { return p.variables }
+
 // Name returns the name of p.
 func (p *Proc) Name() string { return p.name }
 

@@ -27,8 +27,10 @@ func (m *machine) invoke(n int) {
 		m.stack = append(m.stack[:base], rt.NameIn(args[0], m.nameOf))
 		return
 	}
-	for i := range args {
-		args[i] = rt.Deref(args[i])
+	if !p.Variables() { // as the assignments are not
+		for i := range args {
+			args[i] = rt.Deref(args[i])
+		}
 	}
 	if proc, ok := p.Impl().(*procedure); ok {
 		m.call(proc, base, args)

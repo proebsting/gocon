@@ -975,6 +975,8 @@ func (g *gen) setMode(n *ast.Node, m mode) {
 				if a != nil {
 					if i == 0 && n.Fn != nil && g.isDynamic(n) {
 						g.setMode(a, mName) // what is called may be name (see call)
+					} else if n.Fn != nil && g.isDynamic(n) {
+						g.setMode(a, mVar) // or an assignment
 					} else {
 						g.setMode(a, m)
 					}
@@ -1618,15 +1620,15 @@ func (g *gen) kind(n *ast.Node) kind {
 func (g *gen) kind1(n *ast.Node) kind {
 	switch n.Type {
 	case "Key":
-		switch n.Name {
-		case "fail", "interval", "x", "y", "row", "col", "control", "meta", "shift":
-			return kNone // (the last eight for want of a window)
-		}
 		if assignable, ok := g.extKeys[n.Name]; ok { // an extension has it
 			if assignable {
 				return kOne
 			}
 			return kMaybe
+		}
+		switch n.Name {
+		case "fail", "window", "interval", "x", "y", "row", "col", "control", "meta", "shift":
+			return kNone // (the last nine for want of a window)
 		}
 		switch n.Name {
 		case "features", "collections", "regions", "storage", "allocated", "errornumber", "errortext", "errorvalue":
@@ -2199,7 +2201,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 			return
 		}
 		switch n.Name {
-		case "fail", "interval", "x", "y", "row", "col", "control", "meta", "shift":
+		case "fail", "window", "interval", "x", "y", "row", "col", "control", "meta", "shift":
 		case "features":
 			g.rangeOver(n, "rt.Features()", k)
 		case "collections", "regions", "storage", "allocated":
@@ -2701,7 +2703,9 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 func (g *gen) assign(n *ast.Node, k func(val)) {
 	fn := arith[strings.TrimSuffix(n.Op, ":=")] // "" for := and for <-
 	cmp, isCmp := cmpAssign(n.Op)
-	if left := unparen(n.Left); left.Type == "Key" && !g.extKeys[left.Name] {
+	if left := unparen(n.Left); left.Type == "Key" && g.kind(left) == kNone {
+		return // a keyword that always fails, as &window without graphics
+	} else if left.Type == "Key" && !g.extKeys[left.Name] {
 		cur := val{s: keyword(left.Name), atom: true}
 		set := "rt.Set" + strings.TrimPrefix(keywords[left.Name], "rt.")
 		if !keywordSet[left.Name] || isCmp {
@@ -3206,12 +3210,21 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		}
 		g.dynamic = true
 		g.operands(n, append([]*ast.Node{n.Fn}, args...), func(v []val) {
-			// What is called may be name, which is given the first
-			// argument as a variable.  If that is an identifier, its
-			// value is passed, with its name; otherwise it is the
-			// variable itself (see setMode).
-			if len(args) > 0 && v[1].lv && v[1].icon != "" {
-				named := append([]val{v[0], {s: fmt.Sprintf("%q", v[1].icon), atom: true}}, v[1:]...)
+			// What is called may be name or an assignment, which are
+			// given their arguments as variables (see setMode).  The
+			// others are given their values by rt.Call.  If the first
+			// is an identifier, it is passed with its name, for name.
+			name := ""
+			if len(args) > 0 && v[1].lv {
+				name = v[1].icon
+			}
+			for i := 1; i < len(v); i++ {
+				if v[i].lv {
+					v[i] = val{s: "rt.Ref(&" + v[i].s + ")", atom: true}
+				}
+			}
+			if name != "" {
+				named := append([]val{v[0], {s: fmt.Sprintf("%q", name), atom: true}}, v[1:]...)
 				g.dynamicCall(n, call("rt.CallNamed", named...).s, k)
 				return
 			}

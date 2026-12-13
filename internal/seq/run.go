@@ -586,7 +586,10 @@ func (f *frame) callOf(in *insn, pc, level int) (int, sig, bool) {
 		a = make([]rt.V, m)
 	}
 	for k, x := range in.args[1:] {
-		a[k] = deref(t[x])
+		a[k] = t[x]
+		if !p.Variables() { // as the assignments are not
+			a[k] = deref(a[k])
+		}
 	}
 	clear(a[n:])
 	if p == nameFunc && n > 0 { // name(v), which is given the variable

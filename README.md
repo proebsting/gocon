@@ -174,7 +174,7 @@ has a `main` of its own cannot be linked.
 What cannot be translated to Go stops goconc, with a message that says
 what and where:
 
-    prog.icn:12:8: not yet supported: &window
+    prog.icn:12:8: not yet supported: assignment to &null with :=
 
 | Environment variable | What it does |
 |----------------------|--------------|
@@ -239,8 +239,8 @@ Not there:
   external values
 - the graphics keywords, without the extension for graphics: the
   events (`&lpress` and the like) have their values, and those that
-  need a window (`&x`, `&interval`, ...) fail, as in an Icon built
-  without graphics; `&window` is not there
+  need a window (`&window`, `&x`, `&interval`, ...) fail, as in an
+  Icon built without graphics
 
 Different:
 

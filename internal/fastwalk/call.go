@@ -228,8 +228,10 @@ func (f *frame) invoke(e *call, fn rt.V, args []rt.V, yield func(rt.V) bool) boo
 	if p == nameFunc && len(args) > 0 {
 		return f.name(e, args[0], yield)
 	}
-	for i, a := range args {
-		args[i] = rt.Deref(a)
+	if !p.Variables() { // as the assignments are not
+		for i, a := range args {
+			args[i] = rt.Deref(a)
+		}
 	}
 	if q, ours := p.Impl().(*proc); ours {
 		return q.call(args, yield, f, e.at)
