@@ -246,6 +246,12 @@ It was left out: a translated program's traceback has the calls and
 not the operation (doc/DIFFERENCES.md).  goconx has the operands on its
 own stack, and writes the line at no cost to the operations.
 
+The cost of each call was kept, for every program.  A program that
+uses none of `&trace`, `&dump` and `&level` could do without
+`rt.Begin` and `Leave`, and lose only the calls in the traceback of an
+error, and so run as fast as before; that was decided against
+(December 2026): every translated program has the same tracebacks.
+
 ## The run-time system
 
 ### What the interpreter needed of it (December 2026)
