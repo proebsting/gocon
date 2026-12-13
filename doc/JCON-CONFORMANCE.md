@@ -7,6 +7,11 @@ published about Jcon.  No program was run for it, and Jcon's sources
 were not read.  Where the published record is silent, this says so
 rather than guessing.
 
+A later section, [What the conformance suite found](#what-the-conformance-suite-found-december-2026),
+gives the results of running gocon's conformance checks
+([`conform/`](../conform/README.md)) against Jcon.  It tests some of
+what the record says, and answers some of what the record leaves open.
+
 ## What was read
 
 - **Jcon's documentation**, on the web at
@@ -163,6 +168,108 @@ lines of new tests".  The repository's README says the 2026 work was
 tested with Icon 9.5.25a "using the automated test suite".  Neither
 says what fraction of the standard suite is included or passes.
 
+## What the conformance suite found (December 2026)
+
+The checks of [`conform/`](../conform/README.md) were run against Jcon
+as built from [github.com/proebsting/jcon](https://github.com/proebsting/jcon)
+at commit `ef8cd16` (December 11, 2026), whose `&version` is "Jcon
+Version 2.2.git, September 4, 2014".  They were run twice: with
+`jcont`'s default options (`conform/impl/jcon`), and with `-f d`
+(`conform/impl/jcon-fd`).  `icont` 9.5.25a was run beside it.  Each
+check cites the text of the book or the release notes that it tests;
+the results are JSON Lines, one per check.
+
+| Checks (272 in all) | icont | Jcon, default | Jcon, `-f d` |
+|---|---:|---:|---:|
+| Required, passed | 187 | 179 | 183 |
+| Required, failed or absent | 2 | 10 | 6 |
+| Optional, present | 31 | 75 | 75 |
+| Optional, absent | 48 | 4 | 4 |
+| System defined, reported | 4 | 4 | 4 |
+
+### Required checks that Jcon fails
+
+| Check | Default | `-f d` | What happened | In Jcon's documents? |
+|---|---|---|---|---|
+| `error.converts`, `error.decrements`, `error.number` | fail | pass | With `&error` set, a run-time error is not converted to failure: the program ends, writing "Attempted error conversion not possible". | Yes |
+| `trace.counts-down` | fail | pass | `&trace := 2` is not decremented by calls: it is still 2 afterwards. | Yes |
+| `variable.local` | fail | fail | `variable("x")` for a local `x` gives `&null`, not the local. | Yes |
+| `display.local` | fail | fail | `display` does not show the local variables. | Yes |
+| `function.chdir` | absent | absent | There is no function `chdir`. | Yes |
+| `keyword.progname-assign` | fail | fail | Assigning a string to `&progname` is run-time error 111. | Yes |
+| `error.109` | fail | fail | `write([])` is run-time error 103 ("string expected"), not 109 ("string or file expected", Appendix G, p. 321). | No |
+| `error.301` | fail | fail | Recursion without end does not give run-time error 301 (Appendix G, p. 322).  The program writes "Runtime malfunction: Java exception" and exits with status 1. | No |
+
+The first eight rows confirm what Jcon's documents say.  The last two
+are new.  The error 109 difference is small: the error is caught, with
+the number of a neighbouring error.  The error 301 difference matters
+more: deep recursion is not a run-time error that the program can see,
+or that `&error` can convert, and its message is a malfunction, not
+Icon's.
+
+### What Jcon does that its documents say it doesn't
+
+`proc.assignment` passes, with either option: `proc(":=", 2)(x, 2)`
+assigns 2 to `x`.  Jcon's own list of differences
+([`doc/diffs.md`](https://github.com/proebsting/jcon/blob/master/doc/diffs.md))
+still says that "Procedures returned by `proc(s,i)` always dereference
+their arguments", so that `proc(":=", 2)` cannot alter its argument.
+That is no longer so in the build tested; the documents are behind the
+code.  The row of the table above that lists it describes the
+documents, not the behaviour.
+
+### What Jcon passes that icont fails
+
+Both of icont's failures are wrap-around sections
+(`section.string.plus-past-end`, `section.string.minus-before-start`).
+Jcon makes those sections fail, as the book says.  This confirms
+"Conforming, though Version 9 differs" above.
+
+### Optional features
+
+- **Graphics.**  47 of the 48 graphics functions exist, and all 19
+  graphics keywords; `QueryPointer` is absent.  (The checks test only
+  that they exist, not what they draw.)
+- **Keyboard functions.**  `getch`, `getche` and `kbhit` are not
+  defined at all, rather than defined but failing, and `&features` does
+  not claim them.  This settles the question left open above: they are
+  absent in the documented way.
+- **Dynamic loading.**  `loadfunc` exists, and `&features` reports
+  "dynamic loading".  It does not report "external values".
+- Co-expressions, large integers, pipes, `system` and environment
+  variables are present, and work in the simple cases checked.
+- Every feature that `&features` claims is present, and none that is
+  present goes unclaimed: `&features` tells the truth.
+
+### The Version 9.5 amendments
+
+Jcon passes the checks of reading a directory's names (9.3.2), of
+reading CR and CR+LF line ends (9.3.1), and of the comparison
+"Clarification" of the release notes.  So of the four points listed
+under "What the record does not cover", three hold for Jcon.  The
+fourth, `IPATH` and `LPATH`, is not checked.
+
+### System defined values
+
+| | icont | Jcon |
+|---|---|---|
+| `&version` | Icon Version 9.5.25a, September 7, 2025 | Jcon Version 2.2.git, September 4, 2014 |
+| `string(1.0 / 3)` | `0.3333333333` | `0.3333333333333333` |
+| `system("exit 3")` | 768 (the raw status from `wait`) | 3 |
+| `&features` | ... `external values`, `keyboard functions` ... | ... `Java`, `graphics` ... |
+
+### What the suite did not test
+
+Several points of the appraisal are not covered by a check:
+
+- `link` with a path;
+- the storage keywords: the checks ask only that each gives an
+  integer, which zero is, and `icont` gives zero for `&allocated` too;
+- `&time` as CPU time;
+- the layout of the traceback, which is system defined (see
+  [CONFORMANCE.md](CONFORMANCE.md)), so "abridged" is not tested;
+- `seek` on the standard files, and processes' standard files.
+
 ## Appraisal
 
 Jcon's own description, "essentially complete", is fair for the
@@ -186,14 +293,23 @@ behaviour, in rough order of how likely a program is to notice:
 4. `link` takes no paths.
 5. The storage keywords give zeros.
 6. `&progname` cannot be assigned.
-7. Operators from `proc` don't assign.
+7. Operators from `proc` don't assign.  (The documents say so, but the
+   build tested assigns: see the test results above.)
 
 Each is documented, and most are small.  The first two touch the
 diagnostic facilities that Chapter 16 defines as part of the language.
 The first changes what a program does, not just what it reports.
 
+The conformance suite confirms items 1, 2, 3 and 6, contradicts item 7,
+and adds two the record does not mention: deep recursion is a Java
+exception rather than run-time error 301, and `write` of a list is
+error 103 rather than 109.  It does not test item 4, and it cannot
+tell item 5 from `icont`, which also gives zero for `&allocated`.
+
 Beyond that, the record is fifteen to twenty years older than Icon
-9.5's amendments, and silent on most of them.  A claim that Jcon
-conforms to Icon 9.5, rather than to the book, would need evidence
-that has not been published: a run of Icon's own test suite against
-`icont` 9.5, with each difference classified as above.
+9.5's amendments, and silent on most of them.  The suite fills part of
+that gap: Jcon passes the three amendments it checks (directories,
+line ends, the comparison clarification).  A fuller claim that Jcon
+conforms to Icon 9.5, rather than to the book, would still need a run
+of Icon's own test suite against `icont` 9.5, with each difference
+classified as above.
