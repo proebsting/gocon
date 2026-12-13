@@ -1,0 +1,17 @@
+#
+#  link names a module by its complete path, as the book's example
+#  does.  The harness puts the module in modules/ beside the program,
+#  prepared for linking, and makes @DIR@ the directory of the program.
+#
+#@ link.absolute-path required link with a module's complete path links that module
+#^ link.absolute-path book 177 Chapter 15, Libraries, Using Procedure Libraries
+#" link.absolute-path If the location of a library module is known, its complete path can be specified, as in link "/usr/icon/ipl/gprocs/graphics"
+#= library files/linked.icn modules/linked.icn
+#= compile-fail fail
+#= no-result fail
+
+link "@DIR@/modules/linked"
+
+procedure main()
+   conform_eq("link.absolute-path", image(conform_linked()) | "fails", "\"linked\"")
+end

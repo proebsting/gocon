@@ -258,14 +258,29 @@ fourth, `IPATH` and `LPATH`, is not checked.
 | `system("exit 3")` | 768 (the raw status from `wait`) | 3 |
 | `&features` | ... `external values`, `keyboard functions` ... | ... `Java`, `graphics` ... |
 
+### Later checks: `link` with a path, and `&time`
+
+Five checks were added after the run above, and run against the same
+builds (`conform/checks/link/` and `conform/checks/cputime.icn`).
+
+| Check | icont | Jcon, either option |
+|---|---|---|
+| `link.relative-path`: `link "modules/linked"` | pass | fail: it builds, but the program stops with `java.lang.NoClassDefFoundError: l$modules/linked` |
+| `link.absolute-path`: `link` with the module's complete path (Chapter 15, p. 177) | pass | fail: `jcont` reports `cannot find "…/modules/linked" for linking` |
+| `time.from-start`, `time.advances`, `time.cpu` | pass | pass |
+
+The first two confirm item 4 of the appraisal below.  The module was
+prepared with `jcont -c`, as Jcon prepares a library.  The last three
+show that `&time` is CPU time on this host: it did not grow while the
+program waited in `delay(1000)`.  That confirms Jcon's release note
+that it now "properly reports CPU time".
+
 ### What the suite did not test
 
 Several points of the appraisal are not covered by a check:
 
-- `link` with a path;
 - the storage keywords: the checks ask only that each gives an
   integer, which zero is, and `icont` gives zero for `&allocated` too;
-- `&time` as CPU time;
 - the layout of the traceback, which is system defined (see
   [CONFORMANCE.md](CONFORMANCE.md)), so "abridged" is not tested;
 - `seek` on the standard files, and processes' standard files.
@@ -300,11 +315,12 @@ Each is documented, and most are small.  The first two touch the
 diagnostic facilities that Chapter 16 defines as part of the language.
 The first changes what a program does, not just what it reports.
 
-The conformance suite confirms items 1, 2, 3 and 6, contradicts item 7,
-and adds two the record does not mention: deep recursion is a Java
-exception rather than run-time error 301, and `write` of a list is
-error 103 rather than 109.  It does not test item 4, and it cannot
-tell item 5 from `icont`, which also gives zero for `&allocated`.
+The conformance suite confirms items 1, 2, 3, 4 and 6, contradicts
+item 7, and adds two the record does not mention: deep recursion is a
+Java exception rather than run-time error 301, and `write` of a list
+is error 103 rather than 109.  It cannot tell item 5 from `icont`,
+which also gives zero for `&allocated`.  It also shows that the
+`&time` difference of the record is gone.
 
 Beyond that, the record is fifteen to twenty years older than Icon
 9.5's amendments, and silent on most of them.  The suite fills part of

@@ -1,0 +1,43 @@
+#
+#  &time is CPU time since the program began: it starts small, it grows
+#  while the program computes, and it does not grow while the program
+#  waits in delay().
+#
+#@ time.from-start required &time is the time since the program began: at the start it is at least 0 and under 10 seconds
+#^ time.from-start book 311 Appendix D, Keywords, &time
+#" time.from-start The value of &time is the number of milliseconds of CPU time since the beginning of program execution.
+#@ time.advances required &time grows while the program computes
+#^ time.advances book 311 Appendix D, Keywords, &time
+#" time.advances The value of &time is the number of milliseconds of CPU time since the beginning of program execution.
+#@ time.cpu required &time grows by less than half of a delay of one second, since waiting is not CPU time
+#^ time.cpu book 311 Appendix D, Keywords, &time
+#" time.cpu The value of &time is the number of milliseconds of CPU time since the beginning of program execution.
+#^ time.cpu book 170 Chapter 13, Other Features, Date and Time
+#" time.cpu The value of &time is the elapsed CPU time in milliseconds, measured from the beginning of program execution. The function delay(i) delays program execution for i milliseconds.
+
+procedure main()
+   local t, n
+
+   t := &time
+   if 0 <= t < 10000 then
+      conform_result("time.from-start", "pass", t)
+   else
+      conform_result("time.from-start", "fail", t, "0 to 9999")
+
+   # compute until &time changes, or for a long while
+   t := &time
+   n := 0
+   while &time = t & (n +:= 1) < 100000000
+   if &time > t then
+      conform_result("time.advances", "pass", "after " || n || " steps")
+   else
+      conform_result("time.advances", "fail", "unchanged after " || n || " steps", "larger")
+
+   t := &time
+   delay(1000)
+   t := &time - t
+   if t < 500 then
+      conform_result("time.cpu", "pass", t)
+   else
+      conform_result("time.cpu", "fail", t, "under 500")
+end

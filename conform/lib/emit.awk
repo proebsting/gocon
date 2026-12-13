@@ -18,6 +18,9 @@
 #    #= no-result status      the status of a check that the program
 #                             gave no result for (default "error")
 #
+#  ("#= library SRC DEST" lines are for conform/run, which puts the
+#  modules in place before the build.)
+#
 #  STDOUT has the lines the program wrote with conform_result.  For each
 #  declared check, one line is written: the program's, with the
 #  harness's fields put before its own, or one the harness makes, with a

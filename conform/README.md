@@ -49,13 +49,15 @@ time limit), so it runs on Linux and macOS.
 | `invocation.icn` | string invocation, and the operators that `proc` gives |
 | `variables.icn` | `variable`, `display` and `name` with local variables |
 | `progname.icn`, `error-conversion.icn`, `trace.icn` | assigning `&progname`; `&error`; `&trace` counting down |
+| `cputime.icn` | `&time` starts near zero, grows while the program computes, and does not grow while it waits in `delay` |
+| `link/` | `link` with a relative path and with a complete path, to a module in `files/` |
 | `features.icn` | `&features` tells the truth about the features that are functions; `&features`, `&version` and how reals print, as information |
 | `optional/` | co-expressions, large integers, pipes, `system`, environment variables |
 | `amendments/` | the features that the 9.5 release notes add to the book: reading a directory (9.3.2), and CR and CR+LF line ends (9.3.1) |
 | `errors/` | 31 run-time errors of Appendix G, each caused by a simple expression (`icont` 9.5 gives each the expected number) |
 
 Not checked yet:
-- `link` with a path;
+- `IPATH` and `LPATH`;
 - tables and sets, whose order the book leaves unpredictable;
 - graphics beyond the existence of its functions and keywords;
 - the remaining run-time errors.
@@ -124,6 +126,7 @@ these, and the program cannot change them:
     #= runerr id number
     #= compile-fail status
     #= no-result status
+    #= library SRC DEST
 
 - `#@` declares a check: its id, its class, and what it checks.
 - `#^` cites a document: a key of `lib/documents.txt` (`book`,
@@ -141,13 +144,24 @@ these, and the program cannot change them:
 - `#= no-result` gives the status of a check that the program never
   reported (default `error`).  For example, a check whose feature
   makes the program stop.
+- `#= library` puts a module that the program links where it can be
+  found: it copies `SRC`, a file under `conform/` (by custom in
+  `files/`), to `DEST` under the program's directory, and has the
+  adapter prepare it for linking.  If that fails, the program could
+  not be built.
+- `@DIR@` anywhere in the check becomes the absolute path of the
+  directory where the program is built, for a check that needs a
+  complete path.
 
 Every check the program reports must be declared, and every declared
 check gets a line: if the program does not report it, the harness
 writes one with a `note`.
 
 To use another implementation, write an adapter like those in `impl`:
-it sets `IMPL` and `CONFIG` and defines `build SRC EXE`.
+it sets `IMPL` and `CONFIG` and defines `build SRC EXE`.  If the
+implementation links modules that are translated in advance, as
+`icont` and Jcon do, it also defines `library SRC`, which prepares the
+module `SRC` in the current directory, as `icont -c` does.
 
 ## For other platforms
 
@@ -155,7 +169,8 @@ The check programs, `lib/conform.icn`, `lib/documents.txt` and the
 result format don't depend on the shell.  Another harness, for
 Windows say, needs to:
 
-1. append `lib/conform.icn` to each check;
+1. append `lib/conform.icn` to each check, put in place the modules of
+   its `#= library` lines, and replace `@DIR@`;
 2. build and run it;
 3. read the declarations;
 4. write the lines as above.

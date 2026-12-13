@@ -2,4 +2,6 @@
 # JCONT names it, if it is not jcont on the search path.
 IMPL=jcon
 CONFIG=default
+# library prepares a module for linking, as a zip file beside it
 build() { "${JCONT:-jcont}" -s -o "$2" "$1"; }
+library() { "${JCONT:-jcont}" -s -c "$1"; }

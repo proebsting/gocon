@@ -2,4 +2,6 @@
 # is not icont on the search path.
 IMPL=icont
 CONFIG=default
+# library prepares a module for linking, as ucode beside it
 build() { "${ICONT:-icont}" -s -o "$2" "$1"; }
+library() { "${ICONT:-icont}" -s -c "$1"; }

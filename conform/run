@@ -37,10 +37,14 @@ esac
 
 # The adapter sets IMPL and CONFIG, and defines build SRC EXE, which
 # translates the program SRC to an executable EXE and fails if it
-# cannot.  It may define run EXE too; the default runs EXE itself.
+# cannot.  It may define run EXE too; the default runs EXE itself.  It
+# may define library SRC, run in the directory of SRC, which prepares
+# that module for linking; the default does nothing, for an
+# implementation that links source.
 IMPL=
 CONFIG=default
 run() { "$1"; }
+library() { :; }
 . "$adapter"
 [ -n "$IMPL" ] || { echo "conform/run: $adapter does not set IMPL" >&2; exit 2; }
 
@@ -56,6 +60,18 @@ fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/conform.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
 
+# modules CHECK DIR: put in DIR the modules that the check's "#= library
+# SRC DEST" lines name (SRC under conform/, DEST under DIR), each
+# prepared for linking
+modules() {
+    sed -n 's/^#= library  *//p' "$1" >"$2/modules.txt"
+    while read -r src dest; do
+        mkdir -p "$2/$(dirname "$dest")" &&
+            cp "$here/$src" "$2/$dest" &&
+            (cd "$2/$(dirname "$dest")" && library "$(basename "$dest")") || return 1
+    done <"$2/modules.txt"
+}
+
 n=0
 for check; do
     n=$((n + 1))
@@ -66,14 +82,15 @@ for check; do
     dir=$work/$n
     mkdir -p "$dir"
     # the program is the check with the library after it, so that the
-    # check's own lines keep their numbers
-    cat "$check" "$here/lib/conform.icn" >"$dir/$name.icn"
+    # check's own lines keep their numbers; @DIR@ in the check is the
+    # directory in which it is built
+    sed "s|@DIR@|$dir|g" "$check" | cat - "$here/lib/conform.icn" >"$dir/$name.icn"
     stdin=/dev/null
     data=$(sed -n 's/^#= stdin  *//p' "$check")
     if [ -n "$data" ]; then
         stdin=$(dirname "$check")/$data
     fi
-    if (cd "$dir" && build "$name.icn" "$dir/$name.exe") >"$dir/build.txt" 2>&1 &&
+    if { modules "$check" "$dir" && (cd "$dir" && build "$name.icn" "$dir/$name.exe"); } >"$dir/build.txt" 2>&1 &&
         [ -f "$dir/$name.exe" ]; then
         built=yes
         # (lib/runexe reads the adapter again, for its run, under the

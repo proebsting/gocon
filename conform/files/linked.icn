@@ -1,0 +1,8 @@
+#
+#  A module that the checks of link (checks/link) link by a path.  It is
+#  not a check: see "#= library" in conform/README.md.
+#
+
+procedure conform_linked()
+   return "linked"
+end
