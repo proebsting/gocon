@@ -1,0 +1,15 @@
+#
+#  The run-time error 108, list expected: the program stops with it.
+#
+#@ error.108 required put(1, 2) is run-time error 108, list expected
+#^ error.108 book 321 Appendix G, Error Messages, Run-Time Errors
+#" error.108 108 list expected
+#= runerr error.108 108
+
+record r(a)
+
+procedure main()
+   local x, y
+   put(1, 2)
+   conform_result("error.108", "fail", "no error", "error 108")
+end

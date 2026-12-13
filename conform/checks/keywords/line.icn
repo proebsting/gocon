@@ -1,0 +1,12 @@
+#
+#  The keyword &line exists: the program that uses it can be built and run.
+#
+#@ keyword.line required the keyword &line exists
+#^ keyword.line book 309 Appendix D, Keywords, &line
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := image(&line) | "fails"
+   conform_result("keyword.line", "pass", x)
+end

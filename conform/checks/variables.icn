@@ -1,0 +1,54 @@
+#
+#  variables.icn -- variable() and display() see the local variables of
+#  the procedure, and name() gives a variable's name.
+#
+#@ variable.local required variable("v") is the local v, not a global
+#^ variable.local book 294 Appendix D, Functions, variable(s)
+#" variable.local Produces the variable for the identifier or keyword named s, but it fails if there is no such variable. Local identifiers override global identifiers.
+#@ variable.keyword required variable("&pos") is the keyword &pos
+#^ variable.keyword book 294 Appendix D, Functions, variable(s)
+#" variable.keyword Produces the variable for the identifier or keyword named s
+#@ display.local required display() writes the local variables of the procedure
+#^ display.local book 279 Appendix D, Functions, display(i, f)
+#" display.local display(i, f) writes the image of the current co-expression and the values of the local variables in the current procedure call.
+#@ name.local required name(v) is "v" for a local v
+#^ name.local book 286 Appendix D, Functions, name(v)
+
+global v
+
+procedure main()
+   local f, s, line
+   v := "global"
+   conform_eq("variable.local", locally(), "\"set\"")
+   conform_eq("variable.keyword", image(variable("&pos")) | "fails", "1")
+   s := "fails"
+   if f := open("display.txt", "w") then {
+      shown(f)
+      close(f)
+      if f := open("display.txt") then {
+         while line := read(f) do
+            if find("loc1", line) & find("4242", line) then
+               s := "shown"
+         close(f)
+         }
+      }
+   conform_eq("display.local", s, "shown")
+   conform_eq("name.local", named(), "\"loc2\"")
+end
+
+procedure locally()
+   local v
+   variable("v") := "set"
+   return image(v)
+end
+
+procedure shown(f)
+   local loc1
+   loc1 := 4242
+   display(1, f)
+end
+
+procedure named()
+   local loc2
+   return image(name(loc2)) | "fails"
+end

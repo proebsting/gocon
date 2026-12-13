@@ -1,0 +1,15 @@
+#
+#  The run-time error 118, co-expression expected: the program stops with it.
+#
+#@ error.118 required @1 is run-time error 118, co-expression expected
+#^ error.118 book 321 Appendix G, Error Messages, Run-Time Errors
+#" error.118 118 co-expression expected
+#= runerr error.118 118
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := @1
+   conform_result("error.118", "fail", "no error", "error 118")
+end

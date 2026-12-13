@@ -1,0 +1,12 @@
+#
+#  The keyword &e exists: the program that uses it can be built and run.
+#
+#@ keyword.e required the keyword &e exists
+#^ keyword.e book 307 Appendix D, Keywords, &e
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := image(&e) | "fails"
+   conform_result("keyword.e", "pass", x)
+end

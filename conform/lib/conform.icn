@@ -1,0 +1,85 @@
+#
+#  conform.icn -- what a check program uses to report its results.
+#
+#  The harness appends this file to each check program before it builds
+#  it, so a check needs no link or $include, which an implementation
+#  might handle differently.  It uses only the plainest Icon: no
+#  co-expressions, no error conversion, no string invocation, no large
+#  integers; each of those is something under test.
+#
+#  Each procedure writes one line to standard output: a JSON object with
+#  the check's "id" first, then "status", and then "got" and "expected"
+#  if they are given.  The harness adds the rest (see ../README.md).
+#
+
+# conform_eq reports whether got, a string, is expected: "pass" if it is
+# and "fail" if not.  Write an expression that may fail as
+#     image(e) | "fails"
+procedure conform_eq(id, got, expected)
+   if got === expected then
+      conform_result(id, "pass", got, expected)
+   else
+      conform_result(id, "fail", got, expected)
+end
+
+# conform_present reports whether the built-in function name exists:
+# "pass" if it does, and "absent" if not.  proc(s, 0) gives "the
+# built-in function named s" (the book, Appendix D), and nothing else.
+procedure conform_present(id, name)
+   if proc(name, 0) then
+      conform_result(id, "pass")
+   else
+      conform_result(id, "absent")
+end
+
+# conform_operator reports whether proc gives the operator op of n
+# operands: "pass" if it does, and "fail" if not.
+procedure conform_operator(id, op, n)
+   if proc(op, n) then
+      conform_result(id, "pass")
+   else
+      conform_result(id, "fail")
+end
+
+# conform_info reports a value that the language leaves to the
+# implementation: status "info", with the value as "got".
+procedure conform_info(id, got)
+   conform_result(id, "info", got)
+end
+
+# conform_pass reports that the check passed.
+procedure conform_pass(id)
+   conform_result(id, "pass")
+end
+
+# conform_result writes the line.
+procedure conform_result(id, status, got, expected)
+   writes("{\"id\":", conform_json(id), ",\"status\":", conform_json(status))
+   if \got then
+      writes(",\"got\":", conform_json(got))
+   if \expected then
+      writes(",\"expected\":", conform_json(expected))
+   write("}")
+end
+
+# conform_json returns s as a JSON string.  A byte that is not printable
+# ASCII is written as \u00XX, so that the line is valid JSON whatever the
+# implementation's characters are.
+procedure conform_json(s)
+   local r, c, i
+   s := string(s) | image(s)
+   r := "\""
+   every c := !s do {
+      i := ord(c)
+      if c == "\"" then
+         r ||:= "\\\""
+      else if c == "\\" then
+         r ||:= "\\\\"
+      else if i < 32 | i > 126 then
+         r ||:= "\\u00" || "0123456789abcdef"[i / 16 + 1] ||
+            "0123456789abcdef"[i % 16 + 1]
+      else
+         r ||:= c
+      }
+   return r || "\""
+end

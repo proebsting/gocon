@@ -1,0 +1,5 @@
+# Adapter for Jcon's jcont, with its default options (see conform/run).
+# JCONT names it, if it is not jcont on the search path.
+IMPL=jcon
+CONFIG=default
+build() { "${JCONT:-jcont}" -s -o "$2" "$1"; }

@@ -1,0 +1,6 @@
+# Adapter for Jcon's jcont with -f d, which enables tracing and error
+# conversion (see conform/run).  JCONT names it, if it is not jcont on
+# the search path.
+IMPL=jcon
+CONFIG='-f d'
+build() { "${JCONT:-jcont}" -s -f d -o "$2" "$1"; }

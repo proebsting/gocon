@@ -1,0 +1,12 @@
+#
+#  The keyword &cset exists: the program that uses it can be built and run.
+#
+#@ keyword.cset required the keyword &cset exists
+#^ keyword.cset book 306 Appendix D, Keywords, &cset
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := image(&cset) | "fails"
+   conform_result("keyword.cset", "pass", x)
+end

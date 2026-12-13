@@ -1,0 +1,15 @@
+#
+#  The run-time error 102, numeric expected: the program stops with it.
+#
+#@ error.102 required "a" + 1 is run-time error 102, numeric expected
+#^ error.102 book 321 Appendix G, Error Messages, Run-Time Errors
+#" error.102 102 numeric expected
+#= runerr error.102 102
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := "a" + 1
+   conform_result("error.102", "fail", "no error", "error 102")
+end

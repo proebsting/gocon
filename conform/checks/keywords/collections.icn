@@ -1,0 +1,12 @@
+#
+#  The keyword &collections exists: the program that uses it can be built and run.
+#
+#@ keyword.collections required the keyword &collections exists
+#^ keyword.collections book 306 Appendix D, Keywords, &collections
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := image(&collections) | "fails"
+   conform_result("keyword.collections", "pass", x)
+end

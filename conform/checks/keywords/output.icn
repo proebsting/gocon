@@ -1,0 +1,12 @@
+#
+#  The keyword &output exists: the program that uses it can be built and run.
+#
+#@ keyword.output required the keyword &output exists
+#^ keyword.output book 309 Appendix D, Keywords, &output
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := type(&output) | "fails"
+   conform_result("keyword.output", "pass", x)
+end

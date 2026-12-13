@@ -1,0 +1,15 @@
+#
+#  The run-time error 205, invalid value: the program stops with it.
+#
+#@ error.205 required char(300) is run-time error 205, invalid value
+#^ error.205 book 322 Appendix G, Error Messages, Run-Time Errors
+#" error.205 205 invalid value
+#= runerr error.205 205
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := char(300)
+   conform_result("error.205", "fail", "no error", "error 205")
+end

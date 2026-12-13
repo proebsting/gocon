@@ -1,0 +1,12 @@
+#
+#  large-integers.icn -- integers of any size.  They are optional;
+#  without them, integer overflow is an error that ends the program.
+#
+#@ optional.large-integers optional 2 ^ 100 is 1267650600228229401496703205376
+#^ optional.large-integers book 325 Appendix H, Language Features, Large-Integer Arithmetic
+#" optional.large-integers If large-integer arithmetic is not supported, integer overflow results in error termination.
+#= no-result absent
+
+procedure main()
+   conform_eq("optional.large-integers", string(2 ^ 100), "1267650600228229401496703205376")
+end

@@ -1,0 +1,16 @@
+#
+#  The keyword &col of graphics exists: a program that uses it can be
+#  built.  It is not evaluated, since a check cannot assume a display.
+#
+#@ keyword.col optional the keyword &col of graphics exists
+#^ keyword.col gbook - the keywords of graphics
+#^ keyword.col book 326 Appendix H, Language Features, Graphics Facilities
+#" keyword.col Not all platforms support Icon's graphic facilities.
+#= compile-fail absent
+
+procedure main()
+   local x
+   if \&null then
+      x := &col
+   conform_pass("keyword.col")
+end

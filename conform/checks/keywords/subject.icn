@@ -1,0 +1,12 @@
+#
+#  The keyword &subject exists: the program that uses it can be built and run.
+#
+#@ keyword.subject required the keyword &subject exists
+#^ keyword.subject book 310 Appendix D, Keywords, &subject
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := image(&subject) | "fails"
+   conform_result("keyword.subject", "pass", x)
+end

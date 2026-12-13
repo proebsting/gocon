@@ -1,0 +1,37 @@
+#
+#  invocation.icn -- string invocation, and the operators that proc gives.
+#
+#@ invoke.operator required "+"(1, 2) is 3: an operator can be called by its name
+#^ invoke.operator book 165 Chapter 13, Other Features, String Invocation
+#" invoke.operator Similarly, operators can be invoked like procedures by using their string names.
+#@ invoke.unary required "-"(5) is -5: a unary operator is chosen by its one argument
+#^ invoke.unary book 165 Chapter 13, Other Features, String Invocation
+#" invoke.unary In string invocation, unary operators (which have operator symbols in prefix position) are distinguished from binary operators (which have operator symbols in infix position) by the number of arguments given.
+#@ invoke.function required "type"(1) is "integer": a function can be called by its name
+#^ invoke.function book 164 Chapter 13, Other Features, String Invocation
+#" invoke.function For example, "write"(s) has the same effect as write(s).
+#@ invoke.procedure required "conform_eq" can be called by its name, since the program refers to it
+#^ invoke.procedure book 165 Chapter 13, Other Features, String Invocation
+#" invoke.procedure Procedures can be invoked by their string names in the same way as functions.
+#@ proc.operator required proc("+", 2) gives the operator, which adds
+#^ proc.operator book 287 Appendix D, Functions, proc(s, i)
+#" proc.operator proc(s, i) produces the procedure, function, or operator corresponding to s, but fails if s is not the name of one.
+#@ proc.assignment required proc(":=", 2) gives assignment, which assigns to the variable it is given
+#^ proc.assignment book 287 Appendix D, Functions, proc(s, i)
+#" proc.assignment proc(s, i) produces the procedure, function, or operator corresponding to s, but fails if s is not the name of one.
+
+procedure main()
+   local x, p
+   conform_eq("invoke.operator", image("+"(1, 2)) | "fails", "3")
+   conform_eq("invoke.unary", image("-"(5)) | "fails", "-5")
+   conform_eq("invoke.function", image("type"(1)) | "fails", "\"integer\"")
+   "conform_eq"("invoke.procedure", "called", "called")
+   conform_eq("proc.operator", image(proc("+", 2)(3, 4)) | "fails", "7")
+   x := 1
+   if p := proc(":=", 2) then {
+      p(x, 2)
+      conform_eq("proc.assignment", image(x), "2")
+      }
+   else
+      conform_result("proc.assignment", "fail", "proc(\":=\", 2) fails", "2")
+end

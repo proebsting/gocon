@@ -1,0 +1,15 @@
+#
+#  The run-time error 120, two csets or two sets expected: the program stops with it.
+#
+#@ error.120 required set() ++ "a" is run-time error 120, two csets or two sets expected
+#^ error.120 book 321 Appendix G, Error Messages, Run-Time Errors
+#" error.120 120 two csets or two sets expected
+#= runerr error.120 120
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := set() ++ "a"
+   conform_result("error.120", "fail", "no error", "error 120")
+end

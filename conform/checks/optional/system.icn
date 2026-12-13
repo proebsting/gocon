@@ -1,0 +1,19 @@
+#
+#  system.icn -- system(s) runs a command and gives its exit status.  It
+#  is optional; without it, there is no function system, and calling it
+#  is an error.
+#
+#@ optional.system optional system("exit 0") is 0
+#^ optional.system book 325 Appendix H, Language Features, Executing Commands
+#" optional.system The system() function is supported on most, but not all, implementations of Icon that run in command-line environments.
+#^ optional.system book 293 Appendix D, Functions, system(s)
+#" optional.system system(s) calls the C library function system to execute s and produces the resulting integer exit status.
+#@ sysdef.system-status sysdef what system("exit 3") gives
+#^ sysdef.system-status book 325 Appendix H, Language Features, Executing Commands
+#" sysdef.system-status In any event, the use of system() is highly specific to the platform on which Icon runs.
+#= no-result absent
+
+procedure main()
+   conform_eq("optional.system", image(system("exit 0")) | "fails", "0")
+   conform_info("sysdef.system-status", image(system("exit 3")) | "fails")
+end

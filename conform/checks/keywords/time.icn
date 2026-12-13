@@ -1,0 +1,12 @@
+#
+#  The keyword &time exists: the program that uses it can be built and run.
+#
+#@ keyword.time required the keyword &time exists
+#^ keyword.time book 311 Appendix D, Keywords, &time
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := type(&time) | "fails"
+   conform_result("keyword.time", "pass", x)
+end

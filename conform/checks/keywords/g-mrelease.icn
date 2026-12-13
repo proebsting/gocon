@@ -1,0 +1,16 @@
+#
+#  The keyword &mrelease of graphics exists: a program that uses it can be
+#  built.  It is not evaluated, since a check cannot assume a display.
+#
+#@ keyword.mrelease optional the keyword &mrelease of graphics exists
+#^ keyword.mrelease gbook - the keywords of graphics
+#^ keyword.mrelease book 326 Appendix H, Language Features, Graphics Facilities
+#" keyword.mrelease Not all platforms support Icon's graphic facilities.
+#= compile-fail absent
+
+procedure main()
+   local x
+   if \&null then
+      x := &mrelease
+   conform_pass("keyword.mrelease")
+end

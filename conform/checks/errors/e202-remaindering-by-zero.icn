@@ -1,0 +1,15 @@
+#
+#  The run-time error 202, remaindering by zero: the program stops with it.
+#
+#@ error.202 required 1 % 0 is run-time error 202, remaindering by zero
+#^ error.202 book 322 Appendix G, Error Messages, Run-Time Errors
+#" error.202 202 remaindering by zero
+#= runerr error.202 202
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := 1 % 0
+   conform_result("error.202", "fail", "no error", "error 202")
+end

@@ -1,0 +1,15 @@
+#
+#  The run-time error 111, variable expected: the program stops with it.
+#
+#@ error.111 required 1 := 2 is run-time error 111, variable expected
+#^ error.111 book 321 Appendix G, Error Messages, Run-Time Errors
+#" error.111 111 variable expected
+#= runerr error.111 111
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := 1 := 2
+   conform_result("error.111", "fail", "no error", "error 111")
+end

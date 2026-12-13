@@ -1,0 +1,16 @@
+#
+#  The keyword &ldrag of graphics exists: a program that uses it can be
+#  built.  It is not evaluated, since a check cannot assume a display.
+#
+#@ keyword.ldrag optional the keyword &ldrag of graphics exists
+#^ keyword.ldrag gbook - the keywords of graphics
+#^ keyword.ldrag book 326 Appendix H, Language Features, Graphics Facilities
+#" keyword.ldrag Not all platforms support Icon's graphic facilities.
+#= compile-fail absent
+
+procedure main()
+   local x
+   if \&null then
+      x := &ldrag
+   conform_pass("keyword.ldrag")
+end

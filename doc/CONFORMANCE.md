@@ -168,6 +168,10 @@ it, and it may add to `&features`.
 
 ## A procedure
 
+[`conform/`](../conform/README.md) automates the parts of this that
+can be automated: checks of presence and of known edge cases, each
+with its class and citations, whose results are JSON Lines.
+
 1. **List the features.**  The list is Appendix D, the release notes'
    features, and the graphics book if graphics is claimed.
 2. **Find the defining text for each feature and classify it** as

@@ -1,0 +1,15 @@
+#
+#  The run-time error 104, cset expected: the program stops with it.
+#
+#@ error.104 required upto([], "a") is run-time error 104, cset expected
+#^ error.104 book 321 Appendix G, Error Messages, Run-Time Errors
+#" error.104 104 cset expected
+#= runerr error.104 104
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := upto([], "a")
+   conform_result("error.104", "fail", "no error", "error 104")
+end

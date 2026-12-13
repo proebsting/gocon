@@ -1,0 +1,12 @@
+#
+#  The keyword &dateline exists: the program that uses it can be built and run.
+#
+#@ keyword.dateline required the keyword &dateline exists
+#^ keyword.dateline book 307 Appendix D, Keywords, &dateline
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := type(&dateline) | "fails"
+   conform_result("keyword.dateline", "pass", x)
+end

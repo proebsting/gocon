@@ -1,0 +1,12 @@
+#
+#  The keyword &level exists: the program that uses it can be built and run.
+#
+#@ keyword.level required the keyword &level exists
+#^ keyword.level book 309 Appendix D, Keywords, &level
+#= compile-fail fail
+
+procedure main()
+   local x
+   x := image(&level) | "fails"
+   conform_result("keyword.level", "pass", x)
+end

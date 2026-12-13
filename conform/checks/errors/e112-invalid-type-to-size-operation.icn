@@ -1,0 +1,15 @@
+#
+#  The run-time error 112, invalid type to size operation: the program stops with it.
+#
+#@ error.112 required *&null is run-time error 112, invalid type to size operation
+#^ error.112 book 321 Appendix G, Error Messages, Run-Time Errors
+#" error.112 112 invalid type to size operation
+#= runerr error.112 112
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := *&null
+   conform_result("error.112", "fail", "no error", "error 112")
+end

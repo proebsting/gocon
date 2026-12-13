@@ -1,0 +1,19 @@
+#
+#  trace.icn -- &trace counts down, one for each trace message: a call
+#  of a procedure and its return are two.  (The messages go to standard
+#  error, which the harness does not look at.)
+#
+#@ trace.counts-down required &trace is decremented for each message: 2 becomes 0 after a call and its return
+#^ trace.counts-down book 311 Appendix D, Keywords, &trace
+#" trace.counts-down If the value of &trace is nonzero, a trace message is produced when a co-expression is activated or a procedure is called, returns, suspends, or is resumed. &trace is decremented for each message produced.
+#^ trace.counts-down book 192 Chapter 16, Errors and Diagnostic Facilities, Tracing
+
+procedure main()
+   &trace := 2
+   traced()
+   conform_eq("trace.counts-down", image(&trace), "0")
+end
+
+procedure traced()
+   return
+end

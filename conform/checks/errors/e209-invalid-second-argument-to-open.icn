@@ -1,0 +1,15 @@
+#
+#  The run-time error 209, invalid second argument to open: the program stops with it.
+#
+#@ error.209 required open("x", "q") is run-time error 209, invalid second argument to open
+#^ error.209 book 322 Appendix G, Error Messages, Run-Time Errors
+#" error.209 209 invalid second argument to open
+#= runerr error.209 209
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := open("x", "q")
+   conform_result("error.209", "fail", "no error", "error 209")
+end

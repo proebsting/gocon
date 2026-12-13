@@ -1,0 +1,16 @@
+#
+#  The keyword &lpress of graphics exists: a program that uses it can be
+#  built.  It is not evaluated, since a check cannot assume a display.
+#
+#@ keyword.lpress optional the keyword &lpress of graphics exists
+#^ keyword.lpress gbook - the keywords of graphics
+#^ keyword.lpress book 326 Appendix H, Language Features, Graphics Facilities
+#" keyword.lpress Not all platforms support Icon's graphic facilities.
+#= compile-fail absent
+
+procedure main()
+   local x
+   if \&null then
+      x := &lpress
+   conform_pass("keyword.lpress")
+end

@@ -1,0 +1,41 @@
+#
+#  sections.icn -- sections and subscripts out of range fail, as the
+#  book's Appendix D says, and those in range give what it says.
+#
+#@ section.string.plus-past-end required "abc"[-3+:5] fails: the section runs past the end
+#^ section.string.plus-past-end book 304 Appendix D, Other Operations, x1[i1+:i2]
+#" section.string.plus-past-end In either case, the subscripting operation fails if a subscript is out of range.
+#@ section.string.minus-before-start required "abc"[2-:3] fails: the section runs before the start
+#^ section.string.minus-before-start book 304 Appendix D, Other Operations, x1[i1-:i2]
+#" section.string.minus-before-start In either case, the subscripting operation fails if a subscript is out of range.
+#@ section.string.range-past-end required "abc"[1:5] fails
+#^ section.string.range-past-end book 304 Appendix D, Other Operations, x1[i1:i2]
+#" section.string.range-past-end In either case, the subscripting operation fails if a subscript is out of range.
+#@ section.string.reversed required "abcd"[3:1] is "ab": the bounds may be given in either order
+#^ section.string.reversed book 57 Chapter 4, Characters, Csets, and Strings, Substrings
+#" section.string.reversed Therefore, line[1:4] and line[4:1] are equivalent.
+#@ section.string.nonpositive required "abcd"[-1:0] is "d": nonpositive positions count from the end
+#^ section.string.nonpositive book 304 Appendix D, Other Operations, x1[i1:i2]
+#" section.string.nonpositive In either case, i1 and i2 may be nonpositive.
+#@ section.list.plus-past-end required [1, 2, 3][2+:5] fails
+#^ section.list.plus-past-end book 304 Appendix D, Other Operations, x1[i1+:i2]
+#" section.list.plus-past-end In either case, the subscripting operation fails if a subscript is out of range.
+#@ section.list.range required [1, 2, 3, 4][2:4] is the list of 2 and 3
+#^ section.list.range book 304 Appendix D, Other Operations, x1[i1:i2]
+#" section.list.range If x1 is a list, x1[i1:i2] produces a list consisting of the values of x1 in the given range.
+#@ subscript.list.past-end required [1, 2, 3][4] fails
+#^ subscript.list.past-end book 74 Chapter 6, Structures, Lists
+#" subscript.list.past-end fails if the position specified does not correspond to a value in the list; that is, if the subscript is out of range.
+
+procedure main()
+   local L
+   conform_eq("section.string.plus-past-end", image("abc"[-3+:5]) | "fails", "fails")
+   conform_eq("section.string.minus-before-start", image("abc"[2-:3]) | "fails", "fails")
+   conform_eq("section.string.range-past-end", image("abc"[1:5]) | "fails", "fails")
+   conform_eq("section.string.reversed", image("abcd"[3:1]) | "fails", "\"ab\"")
+   conform_eq("section.string.nonpositive", image("abcd"[-1:0]) | "fails", "\"d\"")
+   conform_eq("section.list.plus-past-end", image([1, 2, 3][2+:5]) | "fails", "fails")
+   L := [1, 2, 3, 4][2:4] | []
+   conform_eq("section.list.range", image(*L) || ":" || image(L[1]) || "," || image(L[2]) | "fails", "2:2,3")
+   conform_eq("subscript.list.past-end", image([1, 2, 3][4]) | "fails", "fails")
+end

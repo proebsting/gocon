@@ -1,0 +1,249 @@
+#
+#  graphics.icn -- the built-in functions of Icon's graphics are there.
+#  Graphics is optional; these are only looked for, not called, since a
+#  check cannot assume a display.  The list is Icon 9's built-in
+#  graphics functions for X, less those only for Microsoft Windows.
+#
+#@ graphics.Active optional the built-in graphics function Active exists
+#^ graphics.Active gbook - the built-in graphics functions
+#^ graphics.Active book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Active Not all platforms support Icon's graphic facilities.
+#@ graphics.Alert optional the built-in graphics function Alert exists
+#^ graphics.Alert gbook - the built-in graphics functions
+#^ graphics.Alert book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Alert Not all platforms support Icon's graphic facilities.
+#@ graphics.Bg optional the built-in graphics function Bg exists
+#^ graphics.Bg gbook - the built-in graphics functions
+#^ graphics.Bg book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Bg Not all platforms support Icon's graphic facilities.
+#@ graphics.Clip optional the built-in graphics function Clip exists
+#^ graphics.Clip gbook - the built-in graphics functions
+#^ graphics.Clip book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Clip Not all platforms support Icon's graphic facilities.
+#@ graphics.Clone optional the built-in graphics function Clone exists
+#^ graphics.Clone gbook - the built-in graphics functions
+#^ graphics.Clone book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Clone Not all platforms support Icon's graphic facilities.
+#@ graphics.Color optional the built-in graphics function Color exists
+#^ graphics.Color gbook - the built-in graphics functions
+#^ graphics.Color book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Color Not all platforms support Icon's graphic facilities.
+#@ graphics.ColorValue optional the built-in graphics function ColorValue exists
+#^ graphics.ColorValue gbook - the built-in graphics functions
+#^ graphics.ColorValue book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.ColorValue Not all platforms support Icon's graphic facilities.
+#@ graphics.CopyArea optional the built-in graphics function CopyArea exists
+#^ graphics.CopyArea gbook - the built-in graphics functions
+#^ graphics.CopyArea book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.CopyArea Not all platforms support Icon's graphic facilities.
+#@ graphics.Couple optional the built-in graphics function Couple exists
+#^ graphics.Couple gbook - the built-in graphics functions
+#^ graphics.Couple book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Couple Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawArc optional the built-in graphics function DrawArc exists
+#^ graphics.DrawArc gbook - the built-in graphics functions
+#^ graphics.DrawArc book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawArc Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawCircle optional the built-in graphics function DrawCircle exists
+#^ graphics.DrawCircle gbook - the built-in graphics functions
+#^ graphics.DrawCircle book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawCircle Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawCurve optional the built-in graphics function DrawCurve exists
+#^ graphics.DrawCurve gbook - the built-in graphics functions
+#^ graphics.DrawCurve book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawCurve Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawImage optional the built-in graphics function DrawImage exists
+#^ graphics.DrawImage gbook - the built-in graphics functions
+#^ graphics.DrawImage book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawImage Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawLine optional the built-in graphics function DrawLine exists
+#^ graphics.DrawLine gbook - the built-in graphics functions
+#^ graphics.DrawLine book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawLine Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawPoint optional the built-in graphics function DrawPoint exists
+#^ graphics.DrawPoint gbook - the built-in graphics functions
+#^ graphics.DrawPoint book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawPoint Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawPolygon optional the built-in graphics function DrawPolygon exists
+#^ graphics.DrawPolygon gbook - the built-in graphics functions
+#^ graphics.DrawPolygon book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawPolygon Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawRectangle optional the built-in graphics function DrawRectangle exists
+#^ graphics.DrawRectangle gbook - the built-in graphics functions
+#^ graphics.DrawRectangle book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawRectangle Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawSegment optional the built-in graphics function DrawSegment exists
+#^ graphics.DrawSegment gbook - the built-in graphics functions
+#^ graphics.DrawSegment book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawSegment Not all platforms support Icon's graphic facilities.
+#@ graphics.DrawString optional the built-in graphics function DrawString exists
+#^ graphics.DrawString gbook - the built-in graphics functions
+#^ graphics.DrawString book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.DrawString Not all platforms support Icon's graphic facilities.
+#@ graphics.EraseArea optional the built-in graphics function EraseArea exists
+#^ graphics.EraseArea gbook - the built-in graphics functions
+#^ graphics.EraseArea book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.EraseArea Not all platforms support Icon's graphic facilities.
+#@ graphics.Event optional the built-in graphics function Event exists
+#^ graphics.Event gbook - the built-in graphics functions
+#^ graphics.Event book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Event Not all platforms support Icon's graphic facilities.
+#@ graphics.Fg optional the built-in graphics function Fg exists
+#^ graphics.Fg gbook - the built-in graphics functions
+#^ graphics.Fg book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Fg Not all platforms support Icon's graphic facilities.
+#@ graphics.FillArc optional the built-in graphics function FillArc exists
+#^ graphics.FillArc gbook - the built-in graphics functions
+#^ graphics.FillArc book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.FillArc Not all platforms support Icon's graphic facilities.
+#@ graphics.FillCircle optional the built-in graphics function FillCircle exists
+#^ graphics.FillCircle gbook - the built-in graphics functions
+#^ graphics.FillCircle book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.FillCircle Not all platforms support Icon's graphic facilities.
+#@ graphics.FillPolygon optional the built-in graphics function FillPolygon exists
+#^ graphics.FillPolygon gbook - the built-in graphics functions
+#^ graphics.FillPolygon book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.FillPolygon Not all platforms support Icon's graphic facilities.
+#@ graphics.FillRectangle optional the built-in graphics function FillRectangle exists
+#^ graphics.FillRectangle gbook - the built-in graphics functions
+#^ graphics.FillRectangle book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.FillRectangle Not all platforms support Icon's graphic facilities.
+#@ graphics.Font optional the built-in graphics function Font exists
+#^ graphics.Font gbook - the built-in graphics functions
+#^ graphics.Font book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Font Not all platforms support Icon's graphic facilities.
+#@ graphics.FreeColor optional the built-in graphics function FreeColor exists
+#^ graphics.FreeColor gbook - the built-in graphics functions
+#^ graphics.FreeColor book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.FreeColor Not all platforms support Icon's graphic facilities.
+#@ graphics.GotoRC optional the built-in graphics function GotoRC exists
+#^ graphics.GotoRC gbook - the built-in graphics functions
+#^ graphics.GotoRC book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.GotoRC Not all platforms support Icon's graphic facilities.
+#@ graphics.GotoXY optional the built-in graphics function GotoXY exists
+#^ graphics.GotoXY gbook - the built-in graphics functions
+#^ graphics.GotoXY book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.GotoXY Not all platforms support Icon's graphic facilities.
+#@ graphics.Lower optional the built-in graphics function Lower exists
+#^ graphics.Lower gbook - the built-in graphics functions
+#^ graphics.Lower book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Lower Not all platforms support Icon's graphic facilities.
+#@ graphics.NewColor optional the built-in graphics function NewColor exists
+#^ graphics.NewColor gbook - the built-in graphics functions
+#^ graphics.NewColor book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.NewColor Not all platforms support Icon's graphic facilities.
+#@ graphics.PaletteChars optional the built-in graphics function PaletteChars exists
+#^ graphics.PaletteChars gbook - the built-in graphics functions
+#^ graphics.PaletteChars book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.PaletteChars Not all platforms support Icon's graphic facilities.
+#@ graphics.PaletteColor optional the built-in graphics function PaletteColor exists
+#^ graphics.PaletteColor gbook - the built-in graphics functions
+#^ graphics.PaletteColor book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.PaletteColor Not all platforms support Icon's graphic facilities.
+#@ graphics.PaletteKey optional the built-in graphics function PaletteKey exists
+#^ graphics.PaletteKey gbook - the built-in graphics functions
+#^ graphics.PaletteKey book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.PaletteKey Not all platforms support Icon's graphic facilities.
+#@ graphics.Pattern optional the built-in graphics function Pattern exists
+#^ graphics.Pattern gbook - the built-in graphics functions
+#^ graphics.Pattern book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Pattern Not all platforms support Icon's graphic facilities.
+#@ graphics.Pending optional the built-in graphics function Pending exists
+#^ graphics.Pending gbook - the built-in graphics functions
+#^ graphics.Pending book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Pending Not all platforms support Icon's graphic facilities.
+#@ graphics.Pixel optional the built-in graphics function Pixel exists
+#^ graphics.Pixel gbook - the built-in graphics functions
+#^ graphics.Pixel book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Pixel Not all platforms support Icon's graphic facilities.
+#@ graphics.QueryPointer optional the built-in graphics function QueryPointer exists
+#^ graphics.QueryPointer gbook - the built-in graphics functions
+#^ graphics.QueryPointer book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.QueryPointer Not all platforms support Icon's graphic facilities.
+#@ graphics.Raise optional the built-in graphics function Raise exists
+#^ graphics.Raise gbook - the built-in graphics functions
+#^ graphics.Raise book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Raise Not all platforms support Icon's graphic facilities.
+#@ graphics.ReadImage optional the built-in graphics function ReadImage exists
+#^ graphics.ReadImage gbook - the built-in graphics functions
+#^ graphics.ReadImage book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.ReadImage Not all platforms support Icon's graphic facilities.
+#@ graphics.TextWidth optional the built-in graphics function TextWidth exists
+#^ graphics.TextWidth gbook - the built-in graphics functions
+#^ graphics.TextWidth book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.TextWidth Not all platforms support Icon's graphic facilities.
+#@ graphics.Uncouple optional the built-in graphics function Uncouple exists
+#^ graphics.Uncouple gbook - the built-in graphics functions
+#^ graphics.Uncouple book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.Uncouple Not all platforms support Icon's graphic facilities.
+#@ graphics.WAttrib optional the built-in graphics function WAttrib exists
+#^ graphics.WAttrib gbook - the built-in graphics functions
+#^ graphics.WAttrib book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.WAttrib Not all platforms support Icon's graphic facilities.
+#@ graphics.WDefault optional the built-in graphics function WDefault exists
+#^ graphics.WDefault gbook - the built-in graphics functions
+#^ graphics.WDefault book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.WDefault Not all platforms support Icon's graphic facilities.
+#@ graphics.WFlush optional the built-in graphics function WFlush exists
+#^ graphics.WFlush gbook - the built-in graphics functions
+#^ graphics.WFlush book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.WFlush Not all platforms support Icon's graphic facilities.
+#@ graphics.WSync optional the built-in graphics function WSync exists
+#^ graphics.WSync gbook - the built-in graphics functions
+#^ graphics.WSync book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.WSync Not all platforms support Icon's graphic facilities.
+#@ graphics.WriteImage optional the built-in graphics function WriteImage exists
+#^ graphics.WriteImage gbook - the built-in graphics functions
+#^ graphics.WriteImage book 326 Appendix H, Language Features, Graphics Facilities
+#" graphics.WriteImage Not all platforms support Icon's graphic facilities.
+
+procedure main()
+   conform_present("graphics.Active", "Active")
+   conform_present("graphics.Alert", "Alert")
+   conform_present("graphics.Bg", "Bg")
+   conform_present("graphics.Clip", "Clip")
+   conform_present("graphics.Clone", "Clone")
+   conform_present("graphics.Color", "Color")
+   conform_present("graphics.ColorValue", "ColorValue")
+   conform_present("graphics.CopyArea", "CopyArea")
+   conform_present("graphics.Couple", "Couple")
+   conform_present("graphics.DrawArc", "DrawArc")
+   conform_present("graphics.DrawCircle", "DrawCircle")
+   conform_present("graphics.DrawCurve", "DrawCurve")
+   conform_present("graphics.DrawImage", "DrawImage")
+   conform_present("graphics.DrawLine", "DrawLine")
+   conform_present("graphics.DrawPoint", "DrawPoint")
+   conform_present("graphics.DrawPolygon", "DrawPolygon")
+   conform_present("graphics.DrawRectangle", "DrawRectangle")
+   conform_present("graphics.DrawSegment", "DrawSegment")
+   conform_present("graphics.DrawString", "DrawString")
+   conform_present("graphics.EraseArea", "EraseArea")
+   conform_present("graphics.Event", "Event")
+   conform_present("graphics.Fg", "Fg")
+   conform_present("graphics.FillArc", "FillArc")
+   conform_present("graphics.FillCircle", "FillCircle")
+   conform_present("graphics.FillPolygon", "FillPolygon")
+   conform_present("graphics.FillRectangle", "FillRectangle")
+   conform_present("graphics.Font", "Font")
+   conform_present("graphics.FreeColor", "FreeColor")
+   conform_present("graphics.GotoRC", "GotoRC")
+   conform_present("graphics.GotoXY", "GotoXY")
+   conform_present("graphics.Lower", "Lower")
+   conform_present("graphics.NewColor", "NewColor")
+   conform_present("graphics.PaletteChars", "PaletteChars")
+   conform_present("graphics.PaletteColor", "PaletteColor")
+   conform_present("graphics.PaletteKey", "PaletteKey")
+   conform_present("graphics.Pattern", "Pattern")
+   conform_present("graphics.Pending", "Pending")
+   conform_present("graphics.Pixel", "Pixel")
+   conform_present("graphics.QueryPointer", "QueryPointer")
+   conform_present("graphics.Raise", "Raise")
+   conform_present("graphics.ReadImage", "ReadImage")
+   conform_present("graphics.TextWidth", "TextWidth")
+   conform_present("graphics.Uncouple", "Uncouple")
+   conform_present("graphics.WAttrib", "WAttrib")
+   conform_present("graphics.WDefault", "WDefault")
+   conform_present("graphics.WFlush", "WFlush")
+   conform_present("graphics.WSync", "WSync")
+   conform_present("graphics.WriteImage", "WriteImage")
+end

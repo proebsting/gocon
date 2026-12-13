@@ -1,0 +1,15 @@
+#
+#  The run-time error 114, invalid type to subscript operation: the program stops with it.
+#
+#@ error.114 required &null[1] is run-time error 114, invalid type to subscript operation
+#^ error.114 book 321 Appendix G, Error Messages, Run-Time Errors
+#" error.114 114 invalid type to subscript operation
+#= runerr error.114 114
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := &null[1]
+   conform_result("error.114", "fail", "no error", "error 114")
+end

@@ -1,0 +1,5 @@
+# Adapter for Icon 9's icont (see conform/run).  ICONT names it, if it
+# is not icont on the search path.
+IMPL=icont
+CONFIG=default
+build() { "${ICONT:-icont}" -s -o "$2" "$1"; }

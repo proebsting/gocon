@@ -1,0 +1,19 @@
+#
+#  The run-time error 301, evaluation stack overflow: the program stops with it.
+#
+#@ error.301 required deep() is run-time error 301, evaluation stack overflow
+#^ error.301 book 322 Appendix G, Error Messages, Run-Time Errors
+#" error.301 301 evaluation stack overflow
+#= runerr error.301 301
+
+record r(a)
+
+procedure main()
+   local x, y
+   x := deep()
+   conform_result("error.301", "fail", "no error", "error 301")
+end
+
+procedure deep()
+   return deep()
+end
