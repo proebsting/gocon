@@ -1,0 +1,5 @@
+#  the traceback of an error in a function of lists (get)
+procedure main()
+   local x
+   write(get(x))
+end

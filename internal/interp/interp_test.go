@@ -272,7 +272,8 @@ func TestOverflow(t *testing.T) {
 // $ICONPROFILE, and compares the profile with icont's (profile/visits),
 // but for the ticks of the timer, which depend on the machine.  It then
 // checks that $ICONPROFILE at link time is as -p, and that a program
-// linked without either writes no profile.
+// linked without either writes no profile.  Last, it does the same with
+// profile/wide.icn, whose visits from icont are profile/wide.visits.
 func TestProfile(t *testing.T) {
 	bin := commands(t, "gocont", "goconx")
 	dir, err := filepath.Abs("testdata/profile")
@@ -284,8 +285,9 @@ func TestProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	made := t.TempDir()
+	sources := []string{"main.icn", "other.icn"}
 	link := func(program string, env []string, opts ...string) {
-		args := append(append([]string{"-s"}, opts...), "-o", program, "main.icn", "other.icn")
+		args := append(append(append([]string{"-s"}, opts...), "-o", program), sources...)
 		cmd := exec.Command(filepath.Join(bin, "gocont"), args...)
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(), env...)
@@ -337,6 +339,17 @@ func TestProfile(t *testing.T) {
 	link(program, []string{"ICONPROFILE="})
 	if errout, visits := run(program); visits != "" || strings.Contains(errout, "profiling") {
 		t.Errorf("a program linked without -p wrote a profile:\n%s", errout)
+	}
+
+	sources = []string{"wide.icn"}
+	want, err = os.ReadFile(filepath.Join(dir, "wide.visits"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	program = filepath.Join(made, "wide")
+	link(program, nil, "-p")
+	if _, visits := run(program); visits != string(want) {
+		t.Errorf("the visits are not those of profile/wide.visits:\n%s", firstDifference([]byte(visits), want))
 	}
 }
 

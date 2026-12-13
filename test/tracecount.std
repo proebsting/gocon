@@ -1,0 +1,115 @@
+racecount.icn:    8  | show("start")
+999 start
+racecount.icn:   40  | show failed
+racecount.icn:    9  | one(1)
+racecount.icn:   43  | one returned 1
+racecount.icn:    9  | show("a call that retu...")
+995 a call that returns
+racecount.icn:   40  | show failed
+racecount.icn:   10  | one(0)
+racecount.icn:   44  | one failed
+racecount.icn:   10  | show("a call that fail...")
+991 a call that fails
+racecount.icn:   40  | show failed
+racecount.icn:   11  | gen(3)
+racecount.icn:   48  | gen suspended 1
+racecount.icn:   11  | gen resumed
+racecount.icn:   48  | gen suspended 2
+racecount.icn:   11  | gen resumed
+racecount.icn:   48  | gen suspended 3
+racecount.icn:   11  | gen resumed
+racecount.icn:   49  | gen failed
+racecount.icn:   11  | show("a generator to i...")
+981 a generator to its end
+racecount.icn:   40  | show failed
+racecount.icn:   12  | gen(3)
+racecount.icn:   48  | gen suspended 1
+racecount.icn:   12  | show("a generator left...")
+977 a generator left after one result
+racecount.icn:   40  | show failed
+racecount.icn:   13  | gen(0)
+racecount.icn:   49  | gen failed
+racecount.icn:   13  | show("a generator that...")
+973 a generator that fails at once
+racecount.icn:   40  | show failed
+racecount.icn:   14  | early()
+racecount.icn:   52  | early suspended 1
+racecount.icn:   14  | early resumed
+racecount.icn:   53  | early returned 2
+racecount.icn:   14  | show("a generator that...")
+967 a generator that returns
+racecount.icn:   40  | show failed
+racecount.icn:   15  | show("no procedure")
+965 no procedure
+racecount.icn:   40  | show failed
+3--
+racecount.icn:   16  | show("functions are no...")
+963 functions are not counted
+racecount.icn:   40  | show failed
+racecount.icn:   17  | deep(4)
+racecount.icn:   57  | | deep(3)
+racecount.icn:   57  | | | deep(2)
+racecount.icn:   57  | | | | deep(1)
+racecount.icn:   57  | | | | | deep(0)
+racecount.icn:   58  | | | | | deep returned 0
+racecount.icn:   57  | | | | deep returned 0
+racecount.icn:   57  | | | deep returned 0
+racecount.icn:   57  | | deep returned 0
+racecount.icn:   57  | deep returned 0
+racecount.icn:   17  | show("calls within cal...")
+951 calls within calls
+racecount.icn:   40  | show failed
+racecount.icn:   18  | one(1)
+racecount.icn:   43  | one returned 1
+racecount.icn:   18  | show("a call by way of...")
+947 a call by way of a list
+racecount.icn:   40  | show failed
+racecount.icn:   19  | one(1)
+racecount.icn:   43  | one returned 1
+racecount.icn:   19  | show("a call by way of...")
+943 a call by way of a value
+racecount.icn:   40  | show failed
+racecount.icn:   20  | one(1)
+racecount.icn:   43  | one returned 1
+racecount.icn:   20  | show("a call by way of...")
+939 a call by way of a string
+racecount.icn:   40  | show failed
+racecount.icn:   22  | main; co-expression_1 : &null @ co-expression_2
+racecount.icn:   21  | main; co-expression_2 returned 1 to co-expression_1
+racecount.icn:   22  | show("an activation th...")
+935 an activation that gives a result
+racecount.icn:   40  | show failed
+racecount.icn:   23  | main; co-expression_1 : &null @ co-expression_2
+racecount.icn:   21  | main; co-expression_2 returned 2 to co-expression_1
+racecount.icn:   23  | main; co-expression_1 : &null @ co-expression_2
+racecount.icn:   21  | main; co-expression_2 failed to co-expression_1
+racecount.icn:   23  | show("one that gives t...")
+929 one that gives the last, one that fails
+racecount.icn:   40  | show failed
+racecount.icn:   24  | main; co-expression_1 : &null @ co-expression_2
+racecount.icn:   21  | main; co-expression_2 failed to co-expression_1
+racecount.icn:   24  | show("one that fails a...")
+925 one that fails again
+racecount.icn:   40  | show failed
+racecount.icn:   26  | main; co-expression_1 : &null @ co-expression_3
+racecount.icn:   25  | back()
+racecount.icn:   62  | | back; co-expression_3 : 1 @ co-expression_1
+racecount.icn:   26  | | show("a co-expression ...")
+920 a co-expression that activates &main
+racecount.icn:   40  | | show failed
+racecount.icn:   28  | | main; co-expression_1 : &null @ co-expression_4
+racecount.icn:   27  | | one(1)
+racecount.icn:   43  | | one returned 1
+racecount.icn:   27  | | main; co-expression_4 returned 1 to co-expression_1
+racecount.icn:   28  | | show("a call inside a ...")
+914 a call inside a co-expression
+racecount.icn:   40  | | show failed
+racecount.icn:   30  | | one(1)
+racecount.icn:   43  | | one returned 1
+racecount.icn:   30  | | one(1)
+0 counted down to zero, and no further
+racecount.icn:   32  | | one(1)
+racecount.icn:   43  | | one returned 1
+racecount.icn:   32  | | show("a negative value...")
+-4 a negative value is counted down too
+racecount.icn:   40  | | show failed

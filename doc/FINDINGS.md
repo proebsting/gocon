@@ -203,6 +203,49 @@ its frames are removed and when its procedure returns, fails or
 suspends, and entered again when the procedure is resumed
 (`internal/interp/scan.go`).
 
+### What a traceback costs a translated program (December 2026)
+
+A translated program writes trace messages, the file and line of a
+run-time error, its traceback and the termination dump, as icont does.
+A procedure begins with `rt.Begin` and defers `Leave`, which add the
+call to the traceback of an error that passes it, and each statement
+sets `rt.Line`.  That costs about 25 ns a call: a recursive Fibonacci,
+3.5 million calls, takes 0.12 seconds and not 0.03, about half for the
+defer and half for `Begin`, `Return` and `Fail`, which Go does not put
+in line: what they do for `&trace` and for the limit on calls is in
+functions of their own, and a call of a function alone is most of what
+Go lets a function cost and still be put in line.  `bench/run` was 0 to
+9% slower (deal 1.09 to 1.14, ipxref 0.34 to 0.37, tgrlink 0.49 to
+0.51).
+
+Icon's traceback ends with the operation that raised the error, as
+`{7 + &null} from line 9 in a.icn`.  In a translated program only the
+function of `rt` that does the operation has its operands; the
+conversion that finds the error (`toInt`, `toCset`) is below it and
+knows neither.  So each such function would have to note itself on the
+way out of an error, which in Go is a `defer`.  Measured:
+
+- A deferred call costs about 5 ns where an error is not raised (6.3
+  ns a call, against 1.2 without), and a function that defers cannot
+  be put in line; an iterator that is not put in line makes the
+  closures of the loops over it escape to the heap.
+- With a defer in each function, `bench/run` was 17% to 75% slower
+  (concord 0.12 to 0.21, deal 1.09 to 1.31, tgrlink 0.49 to 0.61).
+- With each function split in three, a test of the operands that
+  cannot raise an error, which goes straight to the body, and a
+  function with the defer for the rest, about 40 functions, the
+  benchmarks were still 4% to 16% slower.  The tests are a second
+  statement of when each function raises an error, easy to get wrong
+  (`Pow` of two integers is an error when the exponent is over 2^24),
+  and a wrong one loses the line silently.  Many tests were too narrow:
+  `center` and `right` of an integer, `++` of csets and a subscript of
+  a variable took the slow way hundreds of thousands of times in
+  ipxref.
+
+It was left out: a translated program's traceback has the calls and
+not the operation (doc/DIFFERENCES.md).  goconx has the operands on its
+own stack, and writes the line at no cost to the operations.
+
 ## The run-time system
 
 ### What the interpreter needed of it (December 2026)

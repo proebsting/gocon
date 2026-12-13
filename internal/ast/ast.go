@@ -34,6 +34,9 @@ type File struct {
 	// &features (see ext.Package), which the program has whether or not
 	// it uses them.  It is not part of the document either.
 	Features []string `json:"-"`
+	// Profile is whether the program is to be profiled when it runs
+	// (goconc -p).  It is not part of the document either.
+	Profile bool `json:"-"`
 }
 
 // An Extension is an extension that a program uses (see package ext):

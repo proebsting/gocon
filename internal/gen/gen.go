@@ -435,6 +435,11 @@ type gen struct {
 
 	// the procedure being translated
 	cur       *proc
+	eachLine  bool // each operation sets rt.Line (see stmt)
+	lineSet   int  // the line that setLine last stored,
+	lineSetAt int  // and len(g.lines) after it
+	profile   bool // the program is profiled: see visit
+	sites     int  // the sites it has so far
 	lines     []string
 	term      bool // the last line written was a return, break or continue
 	loops     []*goLoop
@@ -466,9 +471,6 @@ type gen struct {
 	// The procedures and functions that the program assigns to.  Such a
 	// name is a variable, and a call of it is a call of its value.
 	reassigned map[string]bool
-
-	usesLevel bool // the program uses &level, so the procedures count their calls
-	usesTrace bool // the program uses &trace, so the procedures count it down (see rt.TraceCall)
 
 	// The program mentions &error, so an operation that can raise an
 	// error is written so that it can fail instead (see guard.go).
@@ -507,7 +509,7 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			err = u
 		}
 	}()
-	g := &gen{file: f, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}, src: map[string][]string{}, usedFuncs: map[string]bool{}}
+	g := &gen{file: f, profile: f.Profile, procs: map[string]*proc{}, globals: map[string]bool{}, records: map[string]bool{}, src: map[string][]string{}, usedFuncs: map[string]bool{}}
 	// The extensions that the program uses.  It is given them as it
 	// begins, and the functions of theirs that it names are then the
 	// values of global variables.
@@ -567,9 +569,12 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			p.variadic = len(d.Accumulate) > 0 && string(d.Accumulate) != "null"
 			var find func(n *ast.Node)
 			find = func(n *ast.Node) {
-				g.usesLevel = g.usesLevel || n.Type == "Key" && n.Name == "level"
-				g.usesTrace = g.usesTrace || n.Type == "Key" && n.Name == "trace"
 				g.errConv = g.errConv || n.Type == "Key" && n.Name == "error"
+				if n.Type == "Key" && n.Name == "dump" {
+					// the termination dump shows what display does
+					g.dynamic = true
+					g.usesFrames = true
+				}
 				if n.Type == "Ident" && n.Sem != nil && n.Sem.Scope == "undeclared" {
 					switch n.Name {
 					case "proc":
@@ -726,8 +731,12 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 	if len(m.node.ParamList) > 0 {
 		args = "rt.Args()" + strings.Repeat(", nil", len(m.node.ParamList)-1)
 	}
-	if g.usesTrace {
-		extensions.WriteString("rt.CountTrace = true // (the co-expressions count &trace down)\n")
+	extensions.WriteString("rt.Traces = true // (it traces its co-expressions)\n")
+	if g.profile {
+		fmt.Fprintf(&extensions, "rt.StartProfile(%d) // (goconc -p)\n", g.sites)
+	}
+	if g.usesFrames {
+		extensions.WriteString("rt.Dumps = true // (the calls have frames, for the termination dump)\n")
 	}
 	entry := "main"
 	if pkg != "main" {
@@ -1132,6 +1141,16 @@ func (g *gen) p(format string, args ...any) {
 		strings.HasPrefix(line, "continue")
 }
 
+// setLine writes the store of line in rt.Line, unless the code that
+// comes just before is that store.
+func (g *gen) setLine(line int) {
+	if !g.errConv && g.lineSetAt == len(g.lines) && g.lineSet == line {
+		return
+	}
+	g.p("rt.Line = %d", line)
+	g.lineSet, g.lineSetAt = line, len(g.lines)
+}
+
 func (g *gen) tmp() string {
 	g.ntmp++
 	return fmt.Sprintf("t%d", g.ntmp)
@@ -1257,6 +1276,7 @@ func (g *gen) procedure(p *proc) string {
 		iconParams = append(iconParams, id.Name)
 	}
 	var b strings.Builder
+	fmt.Fprintf(&b, "var %s_info = &rt.ProcInfo{File: %q, Name: %q}\n", p.goName, n.Coord.File, p.name)
 	for _, l := range n.LocalsList {
 		for _, id := range l.IdList {
 			if declared[id.Name] {
@@ -1357,14 +1377,6 @@ func (g *gen) procedure(p *proc) string {
 	} else {
 		fmt.Fprintf(&b, "func %s(%s) (rt.V, bool) {\n", p.goName, sig)
 	}
-	if g.usesLevel {
-		b.WriteString("rt.Level++\ndefer func() { rt.Level-- }()\n")
-	}
-	if g.usesTrace && p.generator {
-		b.WriteString("traced_ := rt.TraceCall() // &trace counts what Icon traces\ndefer traced_.End()\nyield = traced_.Yield(yield)\n")
-	} else if g.usesTrace {
-		b.WriteString("defer rt.TraceCall().End() // &trace counts what Icon traces\n")
-	}
 	if len(locals) > 0 {
 		names := make([]string, len(locals))
 		for i, l := range locals {
@@ -1377,20 +1389,40 @@ func (g *gen) procedure(p *proc) string {
 			}
 		}
 	}
+	// (before the call, so that an error finds the frame, for the dump)
 	if g.usesFrames {
 		fmt.Fprintf(&b, "frame_ := rt.Enter(%s)\ndefer frame_.Leave()\n", g.frameArgs)
 	}
+	// the call: for &level, &trace, and the place of a run-time error
+	// and the traceback (see rt.Activation)
+	args := ""
+	if len(params) > 0 {
+		args = ", " + strings.Join(params, ", ")
+	}
+	fmt.Fprintf(&b, "call_ := rt.Begin(%s_info%s)\n", p.goName, args)
+	fmt.Fprintf(&b, "defer func() { call_.Leave(recover()%s) }()\n", args)
+	if p.generator {
+		b.WriteString("yield = call_.Yield(yield)\n")
+	}
+	b.WriteString(g.siteVisit(n.Coord.File, n.Coord.Line))
 	lines, ends := tidy(g.lines)
 	for _, l := range lines {
 		b.WriteString(l)
 		b.WriteString("\n")
 	}
+	// the end of the procedure, which fails
+	if !ends {
+		fmt.Fprintf(&b, "rt.Line = %d\n", n.EndCoord.Line)
+		b.WriteString(g.siteVisit(n.Coord.File, n.EndCoord.Line))
+		if p.generator {
+			b.WriteString("call_.Fail()\n")
+		} else {
+			b.WriteString("return call_.Fail()\n")
+		}
+	}
 	if p.generator {
 		b.WriteString("}\n}\n")
 	} else {
-		if !ends {
-			b.WriteString("return rt.Null, false\n")
-		}
 		b.WriteString("}\n")
 	}
 	return b.String()
@@ -1488,6 +1520,78 @@ func join(a, b kind) kind {
 
 // unparen returns what is inside the parentheses of (e), which the tree
 // records as a mutual evaluation of one expression.
+// oneLine returns the line that all of n is on, if it is all on one (0
+// if it has none).
+func oneLine(n *ast.Node) (int, bool) {
+	line, one := 0, true
+	var walk func(n *ast.Node)
+	walk = func(n *ast.Node) {
+		if n == nil || !one {
+			return
+		}
+		if n.Coord != nil && n.Coord.Line > 0 {
+			if line != 0 && n.Coord.Line != line {
+				one = false
+			}
+			line = n.Coord.Line
+		}
+		for _, c := range n.Children() {
+			walk(c)
+		}
+	}
+	walk(n)
+	return line, one
+}
+
+// lineOf sets rt.Line to the line of n, where each operation sets it.
+func (g *gen) lineOf(n *ast.Node) {
+	if g.eachLine && n.Coord != nil {
+		g.setLine(n.Coord.Line)
+	}
+}
+
+// at writes what is done just before the operation op, after its
+// operands, ns, which may be nil: rt.Line is set back to op's line if an
+// operand set it to another, and if the program is profiled, op's site
+// is visited, as Icon notes the place of an operation there.
+func (g *gen) at(op *ast.Node, ns ...*ast.Node) {
+	if op == nil || op.Coord == nil {
+		return
+	}
+	if g.eachLine {
+		for _, operand := range ns {
+			if operand == nil {
+				continue
+			}
+			if line, ok := oneLine(operand); !ok || line != 0 && line != op.Coord.Line {
+				g.setLine(op.Coord.Line)
+				break
+			}
+		}
+	}
+	g.visit(op)
+}
+
+// visit writes a visit to the site of n, if the program is profiled (see
+// rt.Visit).
+func (g *gen) visit(n *ast.Node) {
+	if n.Coord != nil {
+		if v := g.siteVisit(n.Coord.File, n.Coord.Line); v != "" {
+			g.p("%s", strings.TrimSuffix(v, "\n"))
+		}
+	}
+}
+
+// siteVisit returns the line of Go that visits a new site of the line in
+// the file, if the program is profiled, and otherwise "".
+func (g *gen) siteVisit(file string, line int) string {
+	if !g.profile {
+		return ""
+	}
+	g.sites++
+	return fmt.Sprintf("rt.Visit(%d, %q, %d)\n", g.sites-1, file, line)
+}
+
 func unparen(n *ast.Node) *ast.Node {
 	for n != nil && n.Type == "Mutual" && len(n.ExprList) == 1 && n.ExprList[0] != nil {
 		n = n.ExprList[0]
@@ -1792,14 +1896,14 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 	case "Stringlit":
 		return strLit(bytesOf(n.Str)), true
 	case "Field":
-		if g.lateMode(n) != mValue {
+		if g.lateMode(n) != mValue || g.profile { // (a profile visits it)
 			break
 		}
 		if r, ok := g.simple(n.Expr); ok {
 			return val{s: fmt.Sprintf("rt.Field(%s, %q)", r.s, n.Field.Name)}, true
 		}
 	case "ListConstructor":
-		if args, ok := g.simples(n.ExprList); ok {
+		if args, ok := g.simples(n.ExprList); ok && !g.profile { // (a profile visits it)
 			return call("rt.NewList", args...), true
 		}
 	case "Csetlit":
@@ -1841,7 +1945,9 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 					return val{s: conv + "(-" + lit, atom: true}, true
 				}
 			}
-			return call(fn, a), true
+			if !g.profile { // (a profile visits it)
+				return call(fn, a), true
+			}
 		}
 	case "Binop":
 		fn := arith[n.Op]
@@ -1850,7 +1956,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 		}
 		a, ok1 := g.simple(n.Left)
 		b, ok2 := g.simple(n.Right)
-		if ok1 && ok2 {
+		if ok1 && ok2 && !g.profile { // (a profile visits it)
 			return call(fn, a, b), true
 		}
 	case "Call":
@@ -1861,7 +1967,7 @@ func (g *gen) simple(n *ast.Node) (val, bool) {
 			break
 		}
 		args, ok := g.simples(n.Args.ExprList)
-		if !ok {
+		if !ok || g.profile { // (a profile visits it)
 			break
 		}
 		if r := g.record(n.Fn); r != "" {
@@ -1932,6 +2038,9 @@ func (c cond) not() string {
 // boolExpr returns a Go expression that is true if n succeeds, for an n
 // whose result is not used and that needs no statements.
 func (g *gen) boolExpr(n *ast.Node) (cond, bool) {
+	if g.profile {
+		return cond{}, false // (a profile visits each operation, as a statement)
+	}
 	n = unparen(n)
 	switch n.Type {
 	case "Binop":
@@ -2025,11 +2134,12 @@ func (g *gen) bounded(n *ast.Node, k func(val)) {
 
 // operands evaluates the expressions ns from left to right and passes
 // their values to k.  A nil expression is an omitted argument.
-func (g *gen) operands(ns []*ast.Node, k func([]val)) {
+func (g *gen) operands(op *ast.Node, ns []*ast.Node, k func([]val)) {
 	vals := make([]val, len(ns))
 	var step func(i int)
 	step = func(i int) {
 		if i == len(ns) {
+			g.at(op, ns...)
 			k(append([]val(nil), vals...))
 			return
 		}
@@ -2072,6 +2182,9 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 	if v, ok := g.simple(n); ok {
 		k(v)
 		return
+	}
+	if g.eachLine && n.Coord != nil {
+		g.setLine(n.Coord.Line)
 	}
 	switch n.Type {
 	case "Ident":
@@ -2122,6 +2235,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 	case "Limitation":
 		// e \ n: the limit is evaluated first
 		g.each(n.Limit, func(limit val) {
+			g.at(n, n.Limit)
 			left := g.tmp()
 			g.p("%s := rt.Limit(%s) // the results still allowed", left, limit.s)
 			g.p("if %s > 0 {", left)
@@ -2145,6 +2259,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 	case "Unop":
 		g.each(n.Operand, func(a val) {
+			g.at(n, n.Operand)
 			switch n.Op {
 			case "-":
 				k(call("rt.Neg", a))
@@ -2213,7 +2328,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		g.call(n, k)
 
 	case "ToBy":
-		g.operands([]*ast.Node{n.FromExpr, n.ToExpr, n.ByExpr}, func(v []val) {
+		g.operands(n, []*ast.Node{n.FromExpr, n.ToExpr, n.ByExpr}, func(v []val) {
 			if g.countLoop(n, v, k) {
 				return
 			}
@@ -2255,6 +2370,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 
 	case "Field":
 		g.each(n.Expr, func(r val) {
+			g.at(n, n.Expr)
 			if g.lateMode(n) == mValue {
 				k(val{s: fmt.Sprintf("rt.Field(%s, %q)", r.s, n.Field.Name)})
 				return
@@ -2267,7 +2383,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		})
 
 	case "ListConstructor":
-		g.operands(n.ExprList, func(v []val) { k(call("rt.NewList", v...)) })
+		g.operands(n, n.ExprList, func(v []val) { k(call("rt.NewList", v...)) })
 
 	case "Sectionop":
 		g.section(n, k)
@@ -2326,6 +2442,7 @@ func (g *gen) each(n *ast.Node, k func(val)) {
 		g.ret(n)
 	case "Fail":
 		g.endScans(g.scansAround(n, nil))
+		g.visit(n)
 		g.returnFail()
 	case "Break", "Next":
 		g.exit(n)
@@ -2484,13 +2601,11 @@ func (g *gen) returnValue(v val) {
 		g.p("%s = %s", res, v.s)
 		g.escape(func() { g.returnValue(val{s: res, atom: true}) })
 	case g.cur.generator:
-		if g.usesTrace {
-			g.p("traced_.Return()")
-		}
+		g.p("call_.Return(%s)", v.s)
 		g.p("yield(%s)", v.s)
 		g.p("return")
 	default:
-		g.p("return %s, true", v.s)
+		g.p("return call_.Return(%s)", v.s)
 	}
 }
 
@@ -2499,9 +2614,10 @@ func (g *gen) returnFail() {
 	case len(g.closures) > 0:
 		g.escape(g.returnFail)
 	case g.cur.generator:
+		g.p("call_.Fail()")
 		g.p("return")
 	default:
-		g.p("return rt.Null, false")
+		g.p("return call_.Fail()")
 	}
 }
 
@@ -2530,10 +2646,10 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 			g.p("}")
 		}
 		if name, ok := g.byAddress(n.Left, m); ok {
-			g.each(n.Right, func(i val) { result("rt.IndexVar", "&"+name, i) })
+			g.operands(n, []*ast.Node{n.Right}, func(v []val) { result("rt.IndexVar", "&"+name, v[0]) })
 			return
 		}
-		g.operands(pair, func(v []val) {
+		g.operands(n, pair, func(v []val) {
 			if m == mValue {
 				result("rt.Index", v[0].s, v[1])
 			} else {
@@ -2550,20 +2666,20 @@ func (g *gen) binop(n *ast.Node, k func(val)) {
 		return
 	}
 	if fn := arith[op]; fn != "" {
-		g.operands(pair, func(v []val) { k(call(fn, v...)) })
+		g.operands(n, pair, func(v []val) { k(call(fn, v...)) })
 		return
 	}
 	if op == "@" {
-		g.operands(pair, func(v []val) { g.maybe(n, call("rt.Transmit", v...).s, k) })
+		g.operands(n, pair, func(v []val) { g.maybe(n, call("rt.Transmit", v...).s, k) })
 		return
 	}
 	if op == "!" {
 		g.dynamic = true
-		g.operands(pair, func(v []val) { g.dynamicCall(n, call("rt.Apply", v...).s, k) })
+		g.operands(n, pair, func(v []val) { g.dynamicCall(n, call("rt.Apply", v...).s, k) })
 		return
 	}
 	if c, ok := compare[op]; ok {
-		g.operands(pair, func(v []val) {
+		g.operands(n, pair, func(v []val) {
 			a, b := v[0], v[1]
 			if g.want(n) {
 				a, b = g.atomize(a), g.atomize(b)
@@ -2592,6 +2708,7 @@ func (g *gen) assign(n *ast.Node, k func(val)) {
 			unsupported(n, "assignment to &%s with %s", left.Name, n.Op)
 		}
 		g.each(n.Right, func(v val) {
+			g.at(n, n.Right)
 			if fn != "" {
 				v = call(fn, cur, v)
 			}
@@ -2618,6 +2735,7 @@ func (g *gen) assign(n *ast.Node, k func(val)) {
 		// x is the name of a variable or an rt.Var
 		x = g.atomize(x)
 		g.each(n.Right, func(v val) {
+			g.at(n, n.Left, n.Right)
 			old := x
 			if !x.lv {
 				old = call("rt.Deref", x)
@@ -2689,6 +2807,7 @@ func (g *gen) scanWith(n *ast.Node, s val, want bool, k func(val)) {
 		g.nscan++
 		name := fmt.Sprintf("scan%d", g.nscan)
 		g.scans[n.ID] = name
+		g.at(n, n.Expr)
 		g.p("%s := rt.Scan(%s)", name, s.s)
 		bk := g.kind(n.Body)
 		switch {
@@ -2866,7 +2985,7 @@ func (g *gen) caseCore(n *ast.Node, branch func(*ast.Node)) {
 		plain := true
 		for _, c := range n.ClauseList {
 			vs, ok := g.caseValues(c.Expr)
-			plain = plain && ok
+			plain = plain && ok && !g.profile // (a profile visits each clause)
 			cases = append(cases, vs)
 		}
 		x = g.atomize(x)
@@ -2886,6 +3005,7 @@ func (g *gen) caseCore(n *ast.Node, branch func(*ast.Node)) {
 				}
 				mark := len(g.loops)
 				g.each(c.Expr, func(v val) {
+					g.visit(c)
 					g.p("if rt.Same(%s, %s) {", x.s, v.s)
 					g.p("%s = %d", sel, i+1)
 					if len(g.loops) > mark {
@@ -2986,10 +3106,10 @@ func (g *gen) section(n *ast.Node, k func(val)) {
 		g.p("}")
 	}
 	if name, ok := g.byAddress(n.Val, m); ok {
-		g.operands([]*ast.Node{n.Left, n.Right}, func(v []val) { result("rt.SectionVar", "&"+name, v) })
+		g.operands(n, []*ast.Node{n.Left, n.Right}, func(v []val) { result("rt.SectionVar", "&"+name, v) })
 		return
 	}
-	g.operands([]*ast.Node{n.Val, n.Left, n.Right}, func(v []val) {
+	g.operands(n, []*ast.Node{n.Val, n.Left, n.Right}, func(v []val) {
 		if m == mValue {
 			result("rt.Section", v[0].s, v[1:])
 		} else {
@@ -3036,7 +3156,7 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		return
 	}
 	if r := g.record(n.Fn); r != "" {
-		g.operands(args, func(v []val) {
+		g.operands(n, args, func(v []val) {
 			k(call("rt.NewRecord", append([]val{{s: r, atom: true}}, v...)...))
 		})
 		return
@@ -3062,7 +3182,7 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		return
 	}
 	if b := g.builtin(n.Fn); b.fn != "" {
-		g.operands(args, func(v []val) {
+		g.operands(n, args, func(v []val) {
 			v = g.fit(v, b.arity)
 			switch g.builtinKind(n, b) {
 			case kOne:
@@ -3085,7 +3205,7 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 			unsupported(n, "the function %s", n.Fn.Name)
 		}
 		g.dynamic = true
-		g.operands(append([]*ast.Node{n.Fn}, args...), func(v []val) {
+		g.operands(n, append([]*ast.Node{n.Fn}, args...), func(v []val) {
 			// What is called may be name, which is given the first
 			// argument as a variable.  If that is an identifier, its
 			// value is passed, with its name; otherwise it is the
@@ -3099,7 +3219,7 @@ func (g *gen) call(n *ast.Node, k func(val)) {
 		})
 		return
 	}
-	g.operands(args, func(v []val) {
+	g.operands(n, args, func(v []val) {
 		if p.variadic {
 			// the last parameter is a list of the arguments from there on
 			fixed := len(p.node.ParamList) - 1
@@ -3377,6 +3497,7 @@ func (g *gen) ifCore(n *ast.Node, branch func(*ast.Node)) {
 	if isOneIf(g.lines[start:]) {
 		g.lines[start-1] = "} else " + g.lines[start]
 		g.lines = append(g.lines[:start], g.lines[start+1:]...)
+		g.lineSetAt = -1 // (what is just before is not what it was)
 	} else {
 		g.p("}")
 	}
@@ -3432,6 +3553,19 @@ func (g *gen) stmt(n *ast.Node) {
 		// what error conversion opens in a statement is closed at its end
 		defer g.closeTo(len(g.pending))
 	}
+	// rt.Line is the line of what the program does, for a run-time
+	// error and &trace.  If the statement is all on one line, that is
+	// set as it begins; otherwise each operation sets it (see each and
+	// operands).  A statement inside this one does as it needs.
+	defer func(saved bool) { g.eachLine = saved }(g.eachLine)
+	if line, ok := oneLine(n); ok {
+		if line > 0 && n.Type != "Compound" {
+			g.setLine(line)
+		}
+		g.eachLine = false
+	} else {
+		g.eachLine = true
+	}
 	switch n.Type {
 	case "NoOp":
 	case "Compound":
@@ -3473,29 +3607,17 @@ func (g *gen) every(n *ast.Node) {
 			for _, name := range scans {
 				g.p("%s.Swap()", name)
 			}
-			if g.usesLevel {
-				if strings.Contains(v.s, "rt.Level") {
-					t := g.tmp()
-					g.p("%s := %s", t, v.s)
-					v = val{s: t, atom: true}
-				}
-				g.p("rt.Level-- // while the caller runs")
-			}
+			g.lineOf(n) // (its own, though its operand may be on another)
+			g.visit(n)
 			if g.usesFrames {
 				g.p("frame_.Out() // while the caller runs")
 			}
 			g.p("if !yield(%s) {", v.s)
-			if g.usesLevel {
-				g.p("rt.Level++")
-			}
 			if g.usesFrames {
 				g.p("frame_.In()")
 			}
 			g.returnFail() // the caller wants no more
 			g.p("}")
-			if g.usesLevel {
-				g.p("rt.Level++")
-			}
 			if g.usesFrames {
 				g.p("frame_.In()")
 			}
@@ -3573,6 +3695,8 @@ func (g *gen) ret(n *ast.Node) {
 			v = g.atomize(v)
 		}
 		g.endScans(scans)
+		g.lineOf(n) // (its own, though its operand may be on another)
+		g.visit(n)
 		g.returnValue(v)
 	}
 	if n.Expr == nil {

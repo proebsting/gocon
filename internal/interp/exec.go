@@ -9,6 +9,9 @@ import (
 // exec carries out instructions until the program or the co-expression
 // ends, when it returns true, or until a run-time error is made a
 // failure by &error, when it returns false and is called again.
+// profiled is whether the program is being profiled (see rt.Visit).
+var profiled bool
+
 func (m *machine) exec() (done bool) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -70,8 +73,8 @@ func (m *machine) exec() (done bool) {
 			m.push(m.stack[n-1])
 		case opLine:
 			m.line = in.n
-			if profile != nil {
-				profile.visit(m.pc-1, m.file, m.line)
+			if profiled {
+				rt.Visit(m.pc-1, m.file, m.line)
 			}
 		case opFile:
 			m.file = in.s

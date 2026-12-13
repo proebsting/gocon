@@ -41,7 +41,7 @@ import (
 )
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: goconc [-suEV] [-o file.go] [-package name] [-v i] file ...")
+	fmt.Fprintln(os.Stderr, "usage: goconc [-psuEV] [-o file.go] [-package name] [-v i] file ...")
 	os.Exit(2)
 }
 
@@ -64,17 +64,20 @@ func main() {
 			break
 		}
 	}
-	opts, files, err := getopt.Parse(args, "o:suv:EV")
+	opts, files, err := getopt.Parse(args, "o:psuv:EV")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "goconc:", err)
 		usage()
 	}
 	var out string
 	var undeclared, preprocess bool
+	profile := os.Getenv("ICONPROFILE") != "" // as icont does
 	for _, o := range opts {
 		switch o.Letter {
 		case 'o':
 			out = o.Operand
+		case 'p':
+			profile = true
 		case 'u':
 			undeclared = true
 		case 'E':
@@ -110,6 +113,7 @@ func main() {
 	if err != nil {
 		quit(err)
 	}
+	tree.Profile = profile
 	if undeclared {
 		for _, line := range gen.Undeclared(tree) {
 			fmt.Fprintln(os.Stderr, line)

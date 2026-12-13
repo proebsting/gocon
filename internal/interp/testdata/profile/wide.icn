@@ -1,0 +1,40 @@
+# A second program for the test of profiling (TestProfile): the visits
+# of fields, case clauses, scanning, sections, unary operators, lists on
+# several lines, limitation, suspension and loops are as icont counts them.
+
+record pt(x, y)
+
+procedure main()
+   local p, l, s, n, i, t
+   p := pt(1, 2)
+   l := []
+   every i := 1 to 200 do {
+      p.x +:= i
+      put(l, -i)
+      case i % 3 of {
+         0: n := *l
+         1: n := l[1]
+         default: n := l[1:2]
+         }
+      s := "abc" || i
+      s ? { tab(upto('0123456789')); n := move(1) }
+      t := [i,
+            i + 1,
+            -i]
+      }
+   while *l > 50 do pull(l)
+   write(p.x, " ", *l, " ", n, " ", t[3])
+   every write(g(3) \ 2)
+   write(!"ab" || "c")
+   i := 0
+   repeat { i +:= 1; if i > 5 then break }
+   write(i)
+end
+
+procedure g(n)
+   local i
+   i := 0
+   while i < n do
+      suspend i +:= 1
+   fail
+end

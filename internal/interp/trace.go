@@ -27,13 +27,7 @@ func tracing() bool {
 func (m *machine) trace(level int, what string) { traceAt(m.file, m.line, level, what) }
 
 // traceAt writes a line for &trace, of the place file and line.
-func traceAt(file string, line, level int, what string) {
-	rt.Flush(rt.Output) // so that what the program wrote before is before
-	if len(file) > 13 {
-		file = file[len(file)-13:]
-	}
-	rt.Write(rt.Errout, rt.Str(fmt.Sprintf("%-13s: %4d  %s%s", file, line, strings.Repeat("| ", level), what)))
-}
+func traceAt(file string, line, level int, what string) { rt.TraceAt(file, line, level, what) }
 
 // A failure is where a co-expression failed, which it keeps (see
 // rt.SetNote): Icon traces each later activation of it as a failure

@@ -149,15 +149,17 @@ ucode, which goconx links each time it loads it.  Goconx also runs a
 `name.u1`, with the ucode files that it links.  It has no translator in
 it.
 
-    goconc [-suEV] [-o file.go] [-package name] file ...
+    goconc [-psuEV] [-o file.go] [-package name] file ...
 
 Goconc writes the Go source to `file.go`, or to standard output.  The
 source is package `main`, and imports `gocon/rt`: for now it must be
 built inside this module, in a directory of its own.  (A directory whose
 name begins with `_` is ignored by Go's `./...` and by git here.)  With
 `-package name` the source is a package of that name, whose function
-`Main` runs the program.  `-u` and `-E` are as for gocont.  There is no
-`-t`: a translated program does not trace.
+`Main` runs the program.  `-p`, `-u` and `-E` are as for gocont: with
+`-p`, or if `$ICONPROFILE` is set when goconc translates, the program
+writes a profile when `$ICONPROFILE` is set as it runs.  There is no
+`-t`; `$TRACE` gives `&trace` its first value.
 
 `link name` in a program adds the declarations of `name.icn`, and of
 what that links.  The file is looked for in the directory of the file
@@ -179,8 +181,8 @@ what and where:
 | `IPATH`, `LPATH` | where `link` looks for files |
 | `JCONT` | a `jcont` command of Jcon to run for the syntax tree, in place of gocon's own copy of the translator |
 | `JTRAN` | a command to run as the translator, as a process of its own, in place of the copy inside the command: as `/dir/goconx /dir/jtran.u1` (see `internal/jtran/regen`) |
-| `TRACE` | what `&trace` is when an interpreted program begins |
-| `ICONPROFILE` | for an interpreted program: the file for its profile (see `gocont -p`; `gocon` profiles when it is set) |
+| `TRACE` | what `&trace` is when a program begins |
+| `ICONPROFILE` | the file for a program's profile (see `gocont -p` and `goconc -p`; `gocon` profiles when it is set) |
 | `GOCONX` | the goconx that a program made by gocont is to run |
 | `GOCONEXT` | directories, which colons separate, of extensions that every program has (see [doc/EXTENSIONS.md](doc/EXTENSIONS.md)), before the directory `ext` beside the commands |
 | `GOCON_GRAPHICS_DUMP` | a directory in which the helper for graphics writes each window, as a PNG file, when it is closed |
@@ -232,17 +234,9 @@ Not there:
 
 - graphics, unless the extension for it is there: see
   [doc/GRAPHICS.md](doc/GRAPHICS.md)
-- tracing: nothing is traced (the interpreter traces: see below), but
-  `&trace` is counted down as Icon's tracing counts it
-- the traceback, and the file and line, in the message of a run-time
-  error that ends a program
 - dynamic loading: `loadfunc` is not defined, as in an Icon built
   without it, so that a call of it is run-time error 106; there are no
   external values
-- the dump at the end of a program: `&dump` can be assigned, but
-  nothing is dumped (the interpreter dumps)
-- execution profiling, Icon 9.5.1's `-p` and `ICONPROFILE` (the
-  interpreter profiles)
 - the graphics keywords, without the extension for graphics: the
   events (`&lpress` and the like) have their values, and those that
   need a window (`&x`, `&interval`, ...) fail, as in an Icon built
@@ -288,24 +282,29 @@ Different:
   operator, whether or not the program declares it `invocable`.  Icon
   9.5 calls a procedure that way only if it is, and is otherwise
   run-time error 106.
-- A translated program whose calls go too deep is ended by Go, with
-  Go's message, and not with Icon's run-time error 301.
+- A call that begins a line of an expression that goes on over several
+  lines is traced with its own line; Icon gives it the line of the
+  operation that uses its result.
+- The traceback of a run-time error in a translated program has the
+  calls under way, but not the last line that Icon and goconx write,
+  the operation that raised the error, as `{7 + &null} from line 9 in
+  a.icn`: keeping each operation's operands in case of an error would
+  slow every program.
 
 ## How well it is tested
 
-- `go test ./...` translates the programs of `test`, builds and vets
-  the Go, runs it, and compares what it writes with what Icon 9 wrote
-  (`name.std`, which `test/newstd` makes).  For a program that has
-  `name.std1` in its place, only the standard output is compared, as
-  for `tracecount`, whose trace messages a translated program does not
-  write.  The same programs are run under goconx, with those of
-  `internal/interp/testdata`, which are of what only goconx does
-  (tracing, tracebacks, the termination dump), and the tests of the
+- `go test ./...` translates the programs of `test` and of
+  `internal/interp/testdata`, builds and vets the Go, runs it, and
+  compares what it writes with what Icon 9 wrote (`name.std`, which
+  `test/newstd` makes).  For a program that has `name.std1` in its
+  place, only the standard output is compared.  The same programs are
+  run under goconx.  Those of `internal/interp/testdata` are of tracing,
+  tracebacks and the termination dump; with them are the tests of the
   differences that were removed: `namevalue`, `tracecount`, `features`
   (with `test/graphics`, an extension that adds the feature
-  `graphics`), `dumpend`, `dumperror`, `corefail` and profiling
-  (`internal/interp/testdata/profile`).  They are meant for any runner
-  of Icon programs.
+  `graphics`), `dumpend`, `dumperror`, `corefail`, `lines` and
+  profiling (`internal/interp/testdata/profile`, whose visits are
+  icont's).  They are meant for any runner of Icon programs.
 - All 60 programs of Jcon's test suite that need no graphics translate.
   59 give the expected output; `substring` gives Icon 9's output where
   Jcon's expected output differs from it (`s[3+:-8]`).  Of Jcon's other
@@ -313,12 +312,11 @@ Different:
   output Icon 9 gives, but for what depends on the machine and for
   `tracing`.
 - Of the 89 programs of the test suite of Icon 9 (`tests/general` of
-  the distribution), 81 give the expected output; `test/suite dir` runs
-  them, for a copy of the distribution in `dir`.  Of the other eight,
-  four differ only in the lines that tracing writes (`coexpr`, `large`,
-  `tracer`, `transmit`), two need functions written in C, loaded by
-  `loadfunc` (`cfuncs`, `extlvals`), `kwds` differs in `&regions`, and
-  `ilib` differs only in the order of a set.
+  the distribution), 85 give the expected output; `test/suite dir` runs
+  them, for a copy of the distribution in `dir`.  Of the other four,
+  two need functions written in C, loaded by `loadfunc` (`cfuncs`,
+  `extlvals`), `kwds` differs in `&regions` and `&progname`, and `ilib`
+  differs only in the order of a set.
 - Jcon's translator is the largest Icon program tried: 13,000 lines,
   which become 33,000 lines of Go.  As gocon translates it, it writes
   the same syntax tree of its own source as it does when Icon 9 runs
@@ -342,6 +340,19 @@ Inside a procedure, an expression that may fail is an `if` around the
 code that uses its result, and a generator is a `for ... range` around
 it: so backtracking is the nesting of loops, and failure is never a
 jump.
+
+A procedure begins with `call_ := rt.Begin(file, name, params...)`,
+which traces the call and counts `&level`, and a deferred
+`call_.Leave`, which gives a run-time error the procedure's part of the
+traceback; its returns are `call_.Return(v)` and `call_.Fail()`, which
+trace them.  A statement on one line begins with `rt.Line = n`; in one
+that spans lines, each operation sets it.  So what tracing and error
+messages need costs a store for each statement, and a defer and some
+bookkeeping for each call: about 25 ns a call, which makes a program
+that does little but call, as a recursive Fibonacci, about four times
+slower, and the benchmarks up to 9% slower.  The operations of `rt`
+do not record themselves for the traceback (see
+doc/DIFFERENCES.md).
 
 A value is an `rt.V`: a small struct that says what kind of value it
 is, and holds an integer or a real itself, a string as the address and
@@ -460,7 +471,7 @@ the ucode and carries it out.  The values, operators, functions and
 co-expressions are those of `rt`, so a program does under goconx what
 its translation does, but for what follows.
 
-It has what the translated programs lack, since ucode says where each
+It has what the translated programs have, since ucode says where each
 operation is in the source:
 
 - tracing: `&trace` writes the lines Icon 9 writes for the calls,
@@ -481,10 +492,10 @@ operation is in the source:
 
 - the termination dump: if `&dump` is not zero when the program ends,
   the variables are written as `display(1)` writes them
-- execution profiling: a program that `gocont -p` linked, or that
-  `gocon` runs, writes to the file `$ICONPROFILE` names, for each line
-  that was reached, how many times it was and how many ticks of a
-  millisecond timer it took, as Icon 9.5 does
+- execution profiling: a program that `gocont -p` linked (or `goconc -p`
+  translated), or that `gocon` runs, writes to the file `$ICONPROFILE`
+  names, for each line that was reached, how many times it was and how
+  many ticks of a millisecond timer it took, as Icon 9.5 does
 
 The traceback is what Icon 9 writes, but for this: a program may have
 10,000 calls of procedures under way, in the main co-expression and in

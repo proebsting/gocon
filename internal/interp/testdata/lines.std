@@ -1,0 +1,28 @@
+lines.icn    :    8  | g(1,2)
+lines.icn    :   21  | g suspended 1
+1
+lines.icn    :    8  | g resumed
+lines.icn    :   21  | g suspended 2
+2
+lines.icn    :    8  | g resumed
+lines.icn    :   23  | g failed
+lines.icn    :   10  | h(3)
+lines.icn    :   26  | h returned 3
+lines.icn    :   11  | h(4)
+lines.icn    :   26  | h returned 4
+8
+lines.icn    :   14  | h(5)
+lines.icn    :   26  | h returned 5
+lines.icn    :   15  | h(6)
+lines.icn    :   26  | h returned 6
+4
+lines.icn    :   17  | k(7)
+
+Run-time error 102
+File lines.icn; Line 33
+numeric expected
+offending value: &null
+Traceback:
+main()
+k(7) from line 17 in lines.icn
+{14 + &null} from line 33 in lines.icn

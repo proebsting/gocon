@@ -25,7 +25,7 @@ func TestPrograms(t *testing.T) {
 	// it gives the line of the "!", and Icon the line before; it writes
 	// no termination dump; and name(s[i]) is not the name of a part of
 	// the variable s.
-	differs := map[string]bool{"applybad": true, "dumpend": true, "dumperror": true, "namevalue": true}
+	differs := map[string]bool{"applybad": true, "dumpend": true, "dumperror": true, "errupto": true, "namevalue": true}
 	n := 0
 	for dir, label := range map[string]string{"../../test": "test", "../interp/testdata": "interp", "../seq/testdata": "seq"} {
 		sources, _ := filepath.Glob(filepath.Join(dir, "*.icn"))

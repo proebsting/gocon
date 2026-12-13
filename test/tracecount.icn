@@ -1,8 +1,7 @@
 # &trace is counted down for each line that Icon's tracing writes, and a
 # program can see that: a call of a procedure, its return or failure,
 # each suspension, each resumption, and the activations, results and
-# failures of co-expressions.  What is written to &errout is not
-# compared (tracecount.std1).
+# failures of co-expressions; and the lines are those Icon writes.
 
 procedure main()
    &trace := 1000

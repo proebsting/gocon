@@ -1,4 +1,4 @@
-package interp
+package rt
 
 import (
 	"cmp"
@@ -8,19 +8,19 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-
-	"gocon/rt"
 )
 
-// Execution profiling, as in Icon 9.5: a program linked with "gocont -p",
-// or while $ICONPROFILE was set, writes a profile to the file that
-// $ICONPROFILE names when it runs.  For each line of the program that
+// Execution profiling, as in Icon 9.5: a program linked with "gocont -p"
+// or translated with "goconc -p", or while $ICONPROFILE was set, writes a
+// profile to the file that $ICONPROFILE names when it runs.  For each line of the program that
 // was reached, the profile has the number of times it was reached and
 // the number of timer ticks while the program was there.
 //
 // A line is reached when a "line" instruction is carried out: Icon
 // counts each of these on its own, and then each line once, so that is
-// done here too.  Icon's timer counts the time the processor gives the
+// done here too.  These are the sites of the profile: in goconx, the
+// "line" instructions, by their pc, and in a translated program, the
+// places where Icon has one (see Visit).  Icon's timer counts the time the processor gives the
 // program; this one counts every millisecond.
 
 // profile is the profile under way, or nil.
@@ -28,24 +28,25 @@ var profile *profiler
 
 type profiler struct {
 	out    *os.File
-	where  []bin          // what each "line" instruction has, by its pc
-	latest atomic.Int64   // the pc of the last one carried out, or -1
+	where  []bin          // what each site has
+	latest atomic.Int64   // the last site reached, or -1
 	stop   chan struct{}  // (to the ticker)
 	ticked sync.WaitGroup //
 }
 
-// A bin has what is counted of a "line" instruction.
+// A bin has what is counted of a site.
 type bin struct {
 	file          string
 	line          int
 	visits, ticks int64
 }
 
-// startProfile begins a profile of p, if $ICONPROFILE names a file.
-func startProfile(p *Program) {
+// StartProfile begins a profile of a program with the given number of
+// sites, if $ICONPROFILE names a file, and reports whether it did.
+func StartProfile(sites int) bool {
 	name := os.Getenv("ICONPROFILE")
 	if name == "" {
-		return
+		return false
 	}
 	fmt.Fprintf(os.Stderr, "[profiling to $ICONPROFILE = %s]\n", name)
 	out, err := os.Create(name)
@@ -53,19 +54,23 @@ func startProfile(p *Program) {
 		fmt.Fprintf(os.Stderr, "error in startup code\n%s: cannot open for profiler output\n", name)
 		os.Exit(1)
 	}
-	profile = &profiler{out: out, where: make([]bin, len(p.code)), stop: make(chan struct{})}
+	profile = &profiler{out: out, where: make([]bin, sites), stop: make(chan struct{})}
 	profile.latest.Store(-1)
 	profile.ticked.Add(1)
 	go profile.tick()
-	rt.AtExit(profile.finish)
+	AtExit(profile.finish)
+	return true
 }
 
-// visit counts the "line" instruction at pc, of the line in the file.
-func (p *profiler) visit(pc int, file string, line int) {
-	b := &p.where[pc]
-	b.file, b.line = file, line
-	b.visits++
-	p.latest.Store(int64(pc))
+// Visit counts a visit to the site, which is of the line in the file, if
+// there is a profile.
+func Visit(site int, file string, line int) {
+	if p := profile; p != nil {
+		b := &p.where[site]
+		b.file, b.line = file, line
+		b.visits++
+		p.latest.Store(int64(site))
+	}
 }
 
 // tick gives each tick of the timer to the line that was last reached.
@@ -78,8 +83,8 @@ func (p *profiler) tick() {
 		case <-p.stop:
 			return
 		case <-t.C:
-			if pc := p.latest.Load(); pc >= 0 {
-				p.where[pc].ticks++
+			if site := p.latest.Load(); site >= 0 {
+				p.where[site].ticks++
 			}
 		}
 	}
@@ -97,7 +102,7 @@ func (p *profiler) finish() {
 			reached = append(reached, b)
 		}
 	}
-	// the files in the order the code first reaches them
+	// the files in the order of their first sites
 	order := map[string]int{}
 	for _, b := range reached {
 		if _, ok := order[b.file]; !ok {

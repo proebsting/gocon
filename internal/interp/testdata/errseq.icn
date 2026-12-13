@@ -1,0 +1,4 @@
+#  the traceback of an error in a function with an argument left out (seq)
+procedure main()
+   write(seq("a"))
+end

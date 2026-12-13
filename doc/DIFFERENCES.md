@@ -80,10 +80,6 @@ This document is that information for gocon.
 
 | Difference | Class | Source | Translated | goconx |
 |---|---|---|:-:|:-:|
-| No trace messages (`&trace` is counted down all the same) | essential | book | yes | no |
-| No file, line or traceback in the message of a run-time error | essential | book | yes | no |
-| No termination dump (`&dump`) | essential | book | yes | no |
-| No execution profiling (`-p`, `ICONPROFILE`) | essential | distribution | yes | no |
 | No dynamic loading (`loadfunc`), external values or `cfuncs` | optional | book; distribution for the last two | yes | yes |
 | Graphics only with the extension; without it, no graphics functions or `&window` | optional | book | yes | yes |
 | String invocation calls any procedure, as `icont -f` | optional | book, distribution | yes | yes |
@@ -97,106 +93,18 @@ This document is that information for gocon.
 | `&progname` is the name of the ucode file | system defined | book | no | yes |
 | Some environment variables of Icon's are not read | system defined | book, distribution | yes | yes |
 | No Icon program library of gocon's own to search after `IPATH` and `LPATH` | system defined | distribution | yes | yes |
-| The profile's timer counts every millisecond, and not processor time | system defined | distribution | no profiling | yes |
+| The profile's timer counts every millisecond, and not processor time | system defined | distribution | yes | yes |
+| The line of a call that begins a line of a longer expression, when it is traced | system defined | book | yes | yes |
+| The traceback of a run-time error does not end with the operation, and the line of `f ! l` | system defined | book | yes | no |
 
 ## Essential
 
-### No trace messages (translated)
-
-*Source: the book.*
-
-A translated program writes no trace messages.  goconx writes Icon's.
-`&trace` is counted down in a translated program all the same, once
-for each message that Icon would write, so a program that reads it
-sees what it would see under Icon (the test `test/tracecount.icn`).
-
-The book, Chapter 16, "Tracing" (p. 192):
-
-> If the value of &trace is nonzero, a diagnostic message is written to
-> standard error output each time a procedure is called, returns,
-> suspends, or is resumed.
-
-and Appendix D, `&trace` (p. 311):
-
-> If the value of &trace is nonzero, a trace message is produced when a
-> co-expression is activated or a procedure is called, returns,
-> suspends, or is resumed.
-
-This contradicts the definition.  The translation writes a procedure
-as a Go function, and a generator as a loop, for the Go to be read
-(see the README); a trace message for each call, return, suspension and
-resumption would need code at each.  It could be added; it has not
-been.  Of Icon's test suite, `coexpr`, `large`, `tracer` and `transmit`
-differ only in their trace messages when translated, and give the
-expected output under goconx.
-
-### No file, line or traceback in the message of a run-time error (translated)
-
-*Source: the book.*
-
-A translated program that a run-time error ends writes the error's
-number, its text and the offending value, but not the file and line,
-nor the traceback.  goconx writes all of it, as Icon does.
-
-The book, Chapter 16, "Run-Time Errors" (p. 188):
-
-> When a run-time error occurs, a diagnostic message is produced with
-> an error number, a brief explanation, where in the program the error
-> occurred, and, when possible, the offending value. Next, a traceback
-> of procedure calls is given, followed by the offending expression.
-
-This contradicts the definition.  The translated Go does not record
-where in the source each operation is, nor the calls under way.
-
-### No termination dump (translated)
-
-*Source: the book.*
-
-Assigning to `&dump` is allowed, but a translated program writes
-nothing when it ends.
-
-The book, Chapter 16, "Post-Mortem Dumps" (p. 196):
-
-> If the keyword &dump has a nonzero value when program execution
-> terminates, whether by normal termination or a run-time error, a
-> listing of the values of variables in the style of display(1) is
-> produced.
-
-and Appendix D, `&dump` (p. 307).  This contradicts the definition.
-goconx writes the dump, as `icont` does, on a normal ending, on `exit`
-and `stop`, and after the message of a run-time error; a translated
-program has its locals as Go variables, and would need what tracing
-needs.
-
-### No execution profiling (translated)
-
-*Source: the distribution.*
-
-`goconc` writes no profile.  Icon writes, for each line that is carried
-out, how often it was and how many ticks of the timer it took.  goconx
-does this as Icon does (`gocont -p`, or `ICONPROFILE` set when `gocont`
-links or when `gocon` runs), with the same lines, the same visits and
-the same message to `&errout`; its ticks are another matter (see the
-timer, below).
-
-*Cumulative Release Notes*, "Execution profiling (new with version
-9.5.1 of Icon)":
-
-> An execution profile can be produced by setting the environment
-> variable ICONPROFILE at execution time to specify an output file. For
-> a separately built program, profiling must also be enabled during
-> linking.
-
-and the manual page of `icont`:
-
-> -p  Enable execution-time profiling; implied if ICONPROFILE is set
-> and not empty.
-
-The distribution does not say that this depends on the platform, so
-its absence departs from Icon 9.5.  A translated program would need
-what its tracebacks need.  (Both can write a profile of Go's, with
-`GOCON_CPUPROFILE`, which is of the Go functions and not of the Icon
-lines.)
+None is known.  The four that a translated program had, that it wrote
+no trace messages, no file, line or traceback with a run-time error, no
+termination dump and no profile, were removed: it does all of these as
+goconx does, and as Icon does (the tests of `internal/interp/testdata`,
+which `test` runs translated too), but for the last line of a
+traceback (see "The operation in a traceback").
 
 ## Optional
 
@@ -463,17 +371,12 @@ This does not contradict the definition.
 
 *Source: the book and the distribution.*
 
-goconx has room for 10,000 calls of procedures under way, in the main
-co-expression and in each other one.  The call that is one too many is
+gocon has room for 10,000 calls of procedures under way, in the main
+co-expression and in each other one, translated and under goconx.  The call that is one too many is
 run-time error 301, `evaluation stack overflow`, as in Icon, and its
 traceback has every call.  Icon has room for about 500, more or fewer
 as `MSTKSIZE` and the calls make it, and may crash on a recursion
 without end in a co-expression.
-
-A translated program's calls are Go's, which may go until Go's stack
-reaches its limit (a gigabyte).  Then Go ends the program with its own
-message (`fatal error: stack overflow`) and exit status 2, and not with
-error 301.
 
 The book, Chapter 13, "Stacks" (p. 168):
 
@@ -499,10 +402,8 @@ bugs, and problems":
 > effective. Stack overflow in a co-expression is especially likely to
 > escape detection and cause a mysterious program malfunction.
 
-How deep calls may go is the implementation's.  Under goconx the
-overflow is Icon's error.  In a translated program it ends the program
-as Icon's does, and as in Icon the program cannot catch it, but its
-message is not Icon's.  This does not contradict the definition.
+How deep calls may go is the implementation's, and the overflow is
+Icon's error.  This does not contradict the definition.
 
 ### `&progname` under goconx
 
@@ -525,7 +426,7 @@ its file.
 
 *Source: the book and the distribution.*
 
-goconx reads `TRACE`, for the first value of `&trace`, and `gocon`,
+A program reads `TRACE`, for the first value of `&trace`, and `gocon`,
 `goconc` and `gocont` read `IPATH` and `LPATH`, separated by blanks or
 colons, as Icon 9.4 and later do.  These are not read:
 
@@ -536,7 +437,6 @@ colons, as Icon 9.4 and later do.  These are not read:
   program;
 - `ICONX`, the place of Icon's interpreter (gocont's programs look for
   goconx by `GOCONX`, as the README says);
-- `ICONPROFILE`, by a translated program (see profiling, above).
 
 Appendix F of the book (p. 317):
 
@@ -586,15 +486,15 @@ Icon, not part of the language that the book defines.  This does not
 contradict the definition.
 (The page in the browser, `web`, does carry the library.)
 
-### The profile's timer (goconx)
+### The profile's timer (both)
 
 *Source: the distribution.*
 
-goconx's profile counts a tick each millisecond of the time the program
+gocon's profile counts a tick each millisecond of the time the program
 runs, and gives it to the line last reached.  Icon's timer counts the
 processor's time (`setitimer` with `ITIMER_VIRTUAL`, as its source
 `src/runtime/profile.r` has it), so a program that waits gets ticks
-under goconx and not under Icon, and the number of ticks for a line
+under gocon and not under Icon, and the number of ticks for a line
 depends on the machine and the speed of each implementation.
 
 The release notes, of execution profiling:
@@ -607,6 +507,63 @@ and the manual page of `icont` says that it "reports timer ticks and
 visit counts for each line executed", saying nothing of what the timer
 measures or its rate.  Ticks are a measure of time on one machine;
 they do not contradict the definition.
+
+### The line of a traced call that begins a line (both)
+
+*Source: the book.*
+
+Where an expression goes on over several lines, and a call begins one
+of the later lines, as in
+
+    x := h(3) +
+         h(4)
+
+Icon traces the call of `h(4)` with the line of the `+`, line 1, and
+gocon with the line of the call, line 2.  Icon's trace of a call takes
+the line of the instruction that follows the call (`ctrace` in
+`src/runtime/rdebug.r` is given the `ipc` after the `invoke`), which
+is the line of the operation that uses the result, where that has a
+line of its own.  Its traceback, its other trace messages and `&line`
+give the line of the call, as gocon does.
+
+The book, Chapter 16, "Tracing" (p. 192), says that a message is
+written "each time a procedure is called", and shows it with "the name
+of the file and the line number"; which line a call has that spans
+lines, or that is part of an expression that does, is not said.
+
+### The operation in a traceback (translated)
+
+*Source: the book.*
+
+The traceback of a run-time error in a translated program has the
+calls under way, as Icon's has, but does not end with the operation
+that raised the error.  Where Icon and goconx write
+
+    Traceback:
+       main()
+       k(7) from line 14 in a.icn
+       {7 + &null} from line 9 in a.icn
+
+a translated program writes the first two of these lines.  The number
+of the error, its message, the offending value, the file and the line
+are as Icon gives them.
+
+Only the operation knows its operands, and in a translated program the
+operation is a call of the run-time system, with nothing above it that
+knows them; goconx has them on its stack.  For the run-time system to
+keep them in case of an error costs every operation of every program:
+a translated program was 17% to 75% slower, or, with each function of
+the run-time system split so that only a call that might raise an
+error keeps them, 4% to 16% slower, in code much harder to read
+(doc/FINDINGS.md).
+
+And where the error is in `f ! l` itself (as `write ! 3`), a translated
+program gives the line of the expression, where Icon gives the line
+noted last before it, which may be that of the procedure's heading;
+goconx does as Icon does.
+
+The book's description of the traceback (Chapter 16, "Run-Time
+Errors", p. 188) has "the offending expression"; its example is Icon's.
 
 ## Checked, and not different
 
@@ -656,7 +613,6 @@ Each difference was seen in Icon's test suite (`test/suite`), in Jcon's,
 or in programs run under `icont` 9.5.25a and gocon side by side; and
 each feature that the distribution's release notes add to the book was
 tried so.  Of
-Icon's suite, 81 of the 89 programs give the expected output when
-translated, and 85 under goconx; the others are explained above
-(`cfuncs`, `extlvals`, `kwds`, `ilib`, and, translated, the four that
-trace).  The book's text was read from the public PDF.
+Icon's suite, 85 of the 89 programs give the expected output, translated
+and under goconx; the others are explained above (`cfuncs`, `extlvals`,
+`kwds`, `ilib`).  The book's text was read from the public PDF.

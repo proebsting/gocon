@@ -1,0 +1,8 @@
+
+Run-time error 116
+File errbang.icn; Line 3
+invalid type to element generator
+offending value: &null
+Traceback:
+main()
+{!&null} from line 3 in errbang.icn

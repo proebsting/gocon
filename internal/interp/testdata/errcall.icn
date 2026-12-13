@@ -1,0 +1,6 @@
+#  the traceback of an error in calling what is not a procedure
+procedure main()
+   local x
+   x := [1]
+   write(x(1, 2))
+end

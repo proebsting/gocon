@@ -35,6 +35,8 @@ type Coexp struct {
 	in        V        // what it is handed with control,
 	inOK      bool     // or false if an activation of its failed
 	note      any      // what an interpreter keeps with it (see SetNote)
+	at        place    // where it is, while another runs (see translated.go)
+	failedAt  place    // where it failed, for the trace of a later activation
 
 	handle weak.Pointer[coHandle]
 	idle   bool          // it waits to be activated for its next result
@@ -62,7 +64,7 @@ type Coexp struct {
 //
 // Only a co-expression that waits to be activated is ended.  One that
 // waits for a co-expression that it activated may yet go on, and may get
-// a handle again from &current or &source; it is looked at again when it
+// a handle again from &running or &source; it is looked at again when it
 // has its next result.  Co-expressions whose variables refer to one
 // another in a circle are never found dropped: each goroutine keeps the
 // handle of the next.
@@ -126,13 +128,14 @@ func reap() {
 // as it is left (it ends its calls and its scanning) is kept from the
 // program: &subject, &pos and &level are as they were.
 func (c *Coexp) end() {
-	subject, pos, level, mine := Subject, Pos, Level, frames
+	subject, pos, level, mine, at := Subject, Pos, Level, frames, here()
 	frames = c.frames
 	c.dying, c.gone = true, make(chan struct{})
 	c.wake <- struct{}{}
 	<-c.gone
 	c.frames, c.saved, c.make = nil, nil, nil
 	Subject, Pos, Level, frames = subject, pos, level, mine
+	at.enter()
 }
 
 // MainCo is &main, the co-expression that is the program.
@@ -147,7 +150,7 @@ func init() { mainCo.activator = mainCo }
 
 var ncoexps = 1 // &main is the first
 
-// Current is &current, and Source is &source.
+// Current is &running, and Source is &source.
 func Current() V { return coexpV(curCo) }
 func Source() V  { return coexpV(curCo.activator) }
 
@@ -156,7 +159,8 @@ func Source() V  { return coexpV(curCo.activator) }
 func Create(locals []V, make func(locals []V) iter.Seq[V]) V {
 	reap()
 	ncoexps++
-	return coexpV(&Coexp{serial: ncoexps, saved: append([]V(nil), locals...), make: make})
+	// (it begins where it is created, in the procedure that creates it)
+	return coexpV(&Coexp{serial: ncoexps, saved: append([]V(nil), locals...), make: make, at: here()})
 }
 
 func toCoexp(c V) *Coexp {
@@ -172,6 +176,8 @@ func toCoexp(c V) *Coexp {
 func (c *Coexp) hand(t *Coexp, v V, ok bool) {
 	t.in, t.inOK = v, ok
 	c.frames, frames = frames, t.frames
+	c.at = here()
+	t.at.enter()
 	curCo = t
 	if t.started {
 		t.wake <- struct{}{}
@@ -207,8 +213,8 @@ func (c *Coexp) run() {
 		if c.orphan && c.handle.Value() == nil {
 			drop(c)
 		}
-		if CountTrace {
-			countTrace() // the result
+		if Traces && tracing() {
+			traceHere(Level, procNow.Name+"; "+c.name()+" returned "+TraceImage(v)+" to "+c.activator.name())
 		}
 		c.hand(c.activator, Deref(v), true)
 		<-c.wake // what it is handed now is dropped: it goes on for its next result
@@ -218,8 +224,9 @@ func (c *Coexp) run() {
 		c.idle = false
 	}
 	c.done = true
-	if CountTrace {
-		countTrace() // the failure
+	c.failedAt = here()
+	if Traces && tracing() {
+		traceHere(Level, procNow.Name+"; "+c.name()+" failed to "+c.activator.name())
 	}
 	c.hand(c.activator, Null, false)
 }
@@ -233,16 +240,17 @@ func Activate(c V) (V, bool) { return Transmit(Null, c) }
 func Transmit(v, c V) (V, bool) {
 	reap()
 	t, self := toCoexp(c), curCo
-	if CountTrace {
-		countTrace() // the activation
+	if Traces && tracing() {
+		traceHere(Level, procNow.Name+"; "+self.name()+" : "+TraceImage(v)+" @ "+t.name())
 	}
 	if t == self {
 		return Deref(v), true
 	}
 	t.activator = self
 	if t.done {
-		if CountTrace {
-			countTrace() // its failure, again
+		// it fails again, which is traced as its failure was
+		if f := t.failedAt; Traces && tracing() {
+			TraceAt(f.proc.File, f.line, Level, f.proc.Name+"; "+t.name()+" failed to "+self.name())
 		}
 		return Null, false
 	}
@@ -259,5 +267,9 @@ func Refresh(c V) V {
 	}
 	return Create(x.saved, x.make)
 }
+
+// name is the image of c less the count of its results, as a trace
+// message names it.
+func (c *Coexp) name() string { return fmt.Sprintf("co-expression_%d", c.serial) }
 
 func (c *Coexp) image() string { return fmt.Sprintf("co-expression_%d(%d)", c.serial, c.count) }

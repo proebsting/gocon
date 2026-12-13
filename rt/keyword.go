@@ -131,69 +131,8 @@ func Storage() iter.Seq[V] {
 	}
 }
 
-// Trace is &trace.  The run-time system writes no trace: a program that
-// gocon translated has none, and an interpreter writes its own.  But
-// each line that Icon would write counts &trace down, which a program
-// can see, so a translated program counts what it does not write: see
-// CountTrace and TraceCall.
+// Trace is &trace: see tracing.
 var Trace = Int(0)
-
-// CountTrace has the run-time system count &trace down for the events
-// of co-expressions that Icon traces: an activation, a result, and a
-// failure.  A translated program that uses &trace sets it; a runner
-// that writes the lines counts them as it writes them.
-var CountTrace bool
-
-// countTrace counts &trace down for an event that Icon traces.
-func countTrace() {
-	if Trace.n != 0 {
-		Trace = Int(Trace.n - 1)
-	}
-}
-
-// A TracedCall counts &trace down for the events of a call of a
-// procedure of a translated program that uses &trace: the call, each
-// suspension and the resumption after it, and the return or failure.
-// TraceCall begins it, as the procedure begins; End is deferred, and a
-// generator's yield is Yield's.
-type TracedCall struct {
-	over bool // it has returned, or its caller has left it: no more is counted
-}
-
-func TraceCall() *TracedCall {
-	countTrace()
-	return &TracedCall{}
-}
-
-// Yield is yield, with the suspension and the resumption counted.
-func (c *TracedCall) Yield(yield func(V) bool) func(V) bool {
-	return func(v V) bool {
-		if c.over {
-			return yield(v) // the value of return (see Return)
-		}
-		countTrace()
-		if !yield(v) {
-			c.over = true // left: Icon traces nothing more of it
-			return false
-		}
-		countTrace()
-		return true
-	}
-}
-
-// Return counts a generator's return, which yields its value: that is
-// not a suspension.
-func (c *TracedCall) Return() {
-	countTrace()
-	c.over = true
-}
-
-// End counts the end of the call, unless that is counted already.
-func (c *TracedCall) End() {
-	if !c.over {
-		countTrace()
-	}
-}
 
 type traceVar struct{}
 

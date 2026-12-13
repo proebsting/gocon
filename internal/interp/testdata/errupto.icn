@@ -1,0 +1,4 @@
+#  the traceback of an error in a function that generates (upto)
+procedure main()
+   every write(upto(&null, "abc"))
+end

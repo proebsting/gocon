@@ -40,6 +40,11 @@ type Error struct {
 	Where  string // "File f; Line n", if the program knows where it is
 	Trace  string // the calls under way, if it knows that
 	Fatal  bool   // &error does not make it a failure, as it does not 301
+
+	// in a translated program (see translated.go): the calls it passed,
+	// and those under way when it was raised, for the termination dump
+	calls  []call
+	frames []*Frame
 }
 
 func (e *Error) Error() string {
@@ -50,6 +55,9 @@ func (e *Error) Error() string {
 	s += e.Msg
 	if e.HasVal {
 		s += "\noffending value: " + report(e.Val)
+	}
+	if e.Trace == "" && len(e.calls) > 0 {
+		return s + e.traceback()
 	}
 	return s + e.Trace
 }
@@ -75,6 +83,9 @@ func Run(main func()) {
 	// Go's usual heap goal, twice what is live, has it collect too often.
 	if os.Getenv("GOGC") == "" {
 		debug.SetGCPercent(400)
+	}
+	if Traces {
+		startTrace() // (a translated program: goconx gives &trace its value itself)
 	}
 	// GOCON_CPUPROFILE names a file to write a CPU profile to.
 	if name := os.Getenv("GOCON_CPUPROFILE"); name != "" {
@@ -111,6 +122,9 @@ func die(r any) {
 	}
 	flushAll()
 	fmt.Fprintf(os.Stderr, "\n%s\n", e)
+	if e.frames != nil {
+		frames = e.frames // (as they were when it was raised)
+	}
 	termination()
 	flushAll()
 	for _, f := range atExit {
