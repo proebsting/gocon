@@ -55,12 +55,15 @@ time limit), so it runs on Linux and macOS.
 | `errors/` | 31 run-time errors of Appendix G, each caused by a simple expression (`icont` 9.5 gives each the expected number) |
 
 Not checked yet:
-- the layout of trace messages and error messages, beyond the error's
-  number;
 - `link` with a path;
 - tables and sets, whose order the book leaves unpredictable;
 - graphics beyond the existence of its functions and keywords;
 - the remaining run-time errors.
+
+Not checked, by design: the layout of trace messages and error
+messages.  The book says what they contain, not how they are laid out
+(see [../doc/CONFORMANCE.md](../doc/CONFORMANCE.md)), so a run-time
+error check looks only for the error's number.
 
 ## The results
 

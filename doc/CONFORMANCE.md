@@ -158,8 +158,9 @@ documented.  The main ones:
   for information about platform-specific environment variables"
   (p. 318).
 - **The layout of trace and error messages.**  The book says what they
-  contain (Chapter 16) and shows them by example.  An implementation
-  that matches `icont`'s layout lets output be compared directly.
+  contain (Chapter 16) and shows them by example, but doesn't require
+  their exact form.  An implementation need not match `icont`'s
+  layout, though one that does lets output be compared directly.
 
 Extensions are allowed.  Appendix H says "Some implementations of Icon
 also contain additional platform-dependent features" (p. 323).  An
