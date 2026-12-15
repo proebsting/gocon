@@ -75,9 +75,10 @@ once, on the same run-time system: see "The interpreter, goconx".
 - Go 1.24 or later, to build gocon and the programs it translates.
 - Nothing else to use it.
 - To work on it: Icon 9 (`icont`), which is the reference that the
-  expected output of the tests comes from; and a copy of icon-in-icon
-  beside this directory (`../icon-in-icon`, with `make` run in it), to
-  make `internal/jtran` again and for the IR of `bench/seq`.
+  expected output of the tests comes from; icon-tests beside this
+  directory (`../icon-tests`), for the tests and the benchmarks; and
+  icon-in-icon beside it too (`../icon-in-icon`, with `make` run in it),
+  to make `internal/jtran` again and for the IR of `bench/seq`.
 
 ## Use
 
@@ -293,24 +294,25 @@ Different:
 
 ## How well it is tested
 
-- `go test ./...` translates the programs of `test` and of
-  `internal/interp/testdata`, builds and vets the Go, runs it, and
-  compares what it writes with what Icon 9 wrote (`name.std`, which
-  `test/newstd` makes).  For a program that has `name.std1` in its
-  place, only the standard output is compared.  The same programs are
-  run under goconx.  Those of `internal/interp/testdata` are of tracing,
-  tracebacks and the termination dump; with them are the tests of the
-  differences that were removed: `namevalue`, `tracecount`, `features`
-  (with `test/graphics`, an extension that adds the feature
-  `graphics`), `dumpend`, `dumperror`, `corefail`, `lines` and
-  profiling (`internal/interp/testdata/profile`, whose visits are
-  icont's).  They are meant for any runner of Icon programs.
-- All 60 programs of Jcon's test suite that need no graphics translate.
-  59 give the expected output; `substring` gives Icon 9's output where
-  Jcon's expected output differs from it (`s[3+:-8]`).  Of Jcon's other
-  test programs, the 21 that translate and that Icon 9 runs give the
-  output Icon 9 gives, but for what depends on the machine and for
-  `tracing`.
+- The tests that any implementation of Icon could be given are a
+  repository of their own, icon-tests, which gocon's tests need beside
+  this directory (`../icon-tests`, or where `$ICON_TESTS` says).  It
+  compares whole programs with what `icont` gives, checks conformance to
+  the book, and times programs.
+- `go test ./...` translates its 190 programs (the groups `language`,
+  `jcon` and `messages` of `correctness`), builds and vets the Go, runs
+  it, and compares what it writes with what Icon 9 wrote.  The same
+  programs are run under goconx.  185 are right translated, but for the
+  last line of tracebacks, and 189 under goconx; the tests name the
+  others and say why (see [doc/DIFFERENCES.md](doc/DIFFERENCES.md)).
+  Most of the group `jcon` is Jcon's test suite.
+- `test` has what is gocon's own: an Icon without graphics, and with an
+  extension that adds the feature `graphics` (`test/graphics`).  The
+  profiling of `internal/interp/testdata/profile` is compared with
+  icont's visits to each line.
+- Of the 192 conformance checks that are required of any Icon and that
+  `icont` passes, gocon passes all, both ways; `icont` and gocon fail the
+  same other two, of sections that run past the end of a value.
 - Of the 89 programs of the test suite of Icon 9 (`tests/general` of
   the distribution), 85 give the expected output; `test/suite dir` runs
   them, for a copy of the distribution in `dir`.  Of the other four,
@@ -328,8 +330,8 @@ Different:
   this for a copy of the Icon distribution in `dir`.  These programs
   have not been run.
 
-`test/newstd name` makes `test/name.std` by running `test/name.icn`
-under `icont`.
+To add a test of the language, add the program to icon-tests: its
+`correctness/README.md` says how.
 
 ## The design, in brief
 
@@ -401,8 +403,9 @@ translation, and that of `rt` the representation of values.
 
 ## Speed
 
-`bench/run` times the benchmark programs of Jcon (`bench/jcon`; most
-are those of Icon), made larger, as translated by gocon and as run by
+`bench/run` times the programs of the performance suite of icon-tests,
+which are Jcon's benchmarks (most are those of Icon), made larger, and
+some small ones, as translated by gocon and as run by
 the interpreter of Icon 9 (`icont`).  CPU seconds on an Apple M1 Pro,
 with Go 1.27 (`tgrlink` and `geddump` are each run 10 times):
 
@@ -424,8 +427,7 @@ says where that was given up, what each exception bought, and what is
 left to gain.
 
 `doc/TIMINGS.md` has the latest times of every runner, the experimental
-ones too, on Jcon's benchmarks and on the small programs of
-`bench/small`, in seconds and as multiples of icont's.  `bench/seq -md
+ones too, on the same programs, in seconds and as multiples of icont's.  `bench/seq -md
 doc/TIMINGS.md` takes them again and writes it.
 
 ## Extensions: functions and types written in Go
@@ -513,12 +515,9 @@ where its time goes, and what its linker changes in the code.
 
 It is tested as gocon is:
 
-- `go test ./...` also runs the programs of `test` under goconx; all
-  22 give what Icon 9 gives.  So do those of
-  `internal/interp/testdata`, which are of tracing and of the messages
-  of errors, tracebacks among them.  Error 301 is tested apart.
-- Of the 60 programs of Jcon's suite, the same 59 give the expected
-  output.
+- `go test ./...` runs the 190 programs of icon-tests under goconx too,
+  and 189 give what Icon 9 gives, those of tracing and of the messages of
+  errors among them.  Error 301 is tested apart.
 - Of the 89 programs of Icon's suite, 85 give the expected output
   (`test/suite -x dir`): the four that trace do, and `ilib` differs
   only in the order of a set.
@@ -620,8 +619,9 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `graphics` | Icon's graphics, an extension, which is a module of its own |
 | `graphics/desktop` | its windows on the screen, with GLFW: a module of its own again, which needs cgo |
 | `ext` | what an extension is written with, and how an Icon system reaches one; `ext/extest` is one for the tests |
-| `test` | Icon programs and the output Icon 9 gives for them |
-| `bench` | the benchmarks: `bench/run` for the translated Go, `bench/seq` for every runner (and `doc/TIMINGS.md`), `bench/small` small programs, `bench/jcon` Jcon's benchmarks |
+| `test` | the tests of translated programs, and scripts that try Icon's own test suite and program library |
+| `internal/icontests` | gives the tests the programs of icon-tests |
+| `bench` | scripts that run the performance suite of icon-tests: `bench/run` for the translated Go, `bench/seq` for every runner (and `doc/TIMINGS.md`) |
 | `doc` | how gocon differs from Icon 9; findings: what was measured, and what was left alone; the latest timings; extensions; graphics |
 | `expt` | experiments that the design rests on |
 
@@ -650,9 +650,9 @@ built on Go's sequences, compares with it.
 
 Gocon is under the MIT licence (`LICENSE`).  `internal/jtran` is
 icon-in-icon's translator, which was Jcon's, in another form, and is
-under Jcon's licence (`internal/jtran/COPYRIGHT`), as are the programs of
-`bench/jcon` and two tests of `internal/seq`
-(`joins.icn` and `cxtrace.icn` in its `testdata`).  The fonts of
+under Jcon's licence (`internal/jtran/COPYRIGHT`), as are
+`internal/seq/DESIGN.md` and two files of `internal/seq/testdata`
+(`joins.json` and `cxtrace.json`).  The fonts of
 graphics are X's: Adobe's, under Adobe's notice, and others in the
 public domain (`graphics/fonts/README.md`).
 

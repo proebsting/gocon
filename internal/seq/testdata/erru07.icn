@@ -1,3 +1,0 @@
-procedure main()
-   "abc" ? write(tab(0) + 1)
-end

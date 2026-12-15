@@ -1,8 +1,0 @@
-
-Run-time error 101
-File errseq.icn; Line 3
-integer expected or out of range
-offending value: "a"
-Traceback:
-main()
-seq("a",&null) from line 3 in errseq.icn

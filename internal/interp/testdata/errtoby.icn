@@ -1,4 +1,0 @@
-#  the traceback of an error in to-by
-procedure main()
-   every write(1 to 3 by 0)
-end

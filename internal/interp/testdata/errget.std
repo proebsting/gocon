@@ -1,8 +1,0 @@
-
-Run-time error 108
-File errget.icn; Line 4
-list expected
-offending value: &null
-Traceback:
-main()
-get(&null) from line 4 in errget.icn

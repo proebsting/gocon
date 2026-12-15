@@ -1,5 +1,0 @@
-procedure main()
-   local s
-   s := "abc"
-   s[10] := "x"
-end

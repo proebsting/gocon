@@ -4,8 +4,7 @@
 // errors.
 //
 // fastirgo makes each procedure a Go function, its Code, in the shape
-// that proto/seq/DESIGN.md in Jcon's repository describes: a generator
-// is given a function, its yield, that runs the code that uses each
+// that internal/seq/DESIGN.md describes: a generator is given a function, its yield, that runs the code that uses each
 // result, and returns whether the generator is to give another.  So an
 // invocation that may be resumed passes a closure, the code from it to
 // its ResumeSites, and what is waiting to be resumed is on Go's stack.

@@ -6,7 +6,7 @@ gocon is and how to use it; this says what was tried, what it showed,
 and what was left alone and why.  Each finding has its date, and says
 how it was measured, so that it can be measured again.
 
-The programs are Jcon's benchmarks (`bench/jcon`) and Jcon's
+The programs are Jcon's benchmarks (`performance/programs` in icon-tests) and Jcon's
 translator, 13,000 lines of Icon, run on its own source.  Times are CPU
 seconds, user and system, on one machine; `icont` is Icon 9.5.25a.
 
@@ -304,7 +304,8 @@ where it had used 3 GB.
 ### The design, and why it fits (December 2026)
 
 Jcon's translator can write its intermediate code (IR) as JSON
-(`jcont -fd -i`).  Its author, in Jcon's `proto/seq/DESIGN.md`, proposed
+(`jcont -fd -i`).  Its author, in
+`internal/seq/DESIGN.md`, proposed
 running it with every generator in the shape of Go's `iter.Seq`: it is
 given a function, yield, that it calls with each result, and it stops
 when yield returns false.  The code that uses a result of an invocation
@@ -381,8 +382,8 @@ made beforehand):
 | geddump (10 runs) | 1.43 | 1.92 | 0.57 | 1.14 | 0.74 |
 
 and small programs, each of one kind of work (fib, the procedure that
-suspends and the recursive generators are in `internal/seq/testdata`,
-made smaller there):
+suspends and the recursive generators are in `performance/programs` in
+icon-tests):
 
 | Program | seq | goconx | Go | icont | seq / goconx |
 |---------|----:|-------:|---:|------:|-------------:|
@@ -551,8 +552,8 @@ was.  On real programs it is in calls, nested runs and `rt`.
 
 ### Closures for the code that uses a generator's results (December 2026)
 
-fastirgo was then rewritten in the shape that Jcon's
-`proto/seq/DESIGN.md` describes, which is how one would write Icon's
+fastirgo was then rewritten in the shape that
+`internal/seq/DESIGN.md` describes, which is how one would write Icon's
 goal-directed evaluation in Go by hand.  A procedure is a Go function.
 An invocation that may be resumed is given a closure, its yield, that
 holds the code that uses each result; its ResumeSite returns true for

@@ -1,6 +1,0 @@
-procedure main()
-   q(&ucase, &letters, &digits, ~&cset)
-end
-procedure q(a, b, c, d)
-   return a + b
-end

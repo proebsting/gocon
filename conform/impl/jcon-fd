@@ -1,8 +1,0 @@
-# Adapter for Jcon's jcont with -f d, which enables tracing and error
-# conversion (see conform/run).  JCONT names it, if it is not jcont on
-# the search path.
-IMPL=jcon
-CONFIG='-f d'
-# library prepares a module for linking, as a zip file beside it
-build() { "${JCONT:-jcont}" -s -f d -o "$2" "$1"; }
-library() { "${JCONT:-jcont}" -s -f d -c "$1"; }

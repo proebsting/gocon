@@ -1,4 +1,0 @@
-procedure main()
-   every 1 to 3 do
-      write(?0, "a" ~== [])
-end

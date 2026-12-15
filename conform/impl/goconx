@@ -1,6 +1,0 @@
-# Adapter for gocon's ucode interpreter: gocont links the program for
-# goconx (see conform/run).  GOCONT names it, if it is not gocont on the
-# search path.
-IMPL=gocon
-CONFIG=goconx
-build() { "${GOCONT:-gocont}" -s -o "$2" "$1"; }

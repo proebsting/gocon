@@ -1,0 +1,4 @@
+# Adapter for the reference compiler of the IR to Go (internal/irgo).
+. "$(dirname "$adapter")/lib.sh"
+CONFIG=irgo
+build() { compiled "$BENCH_BUILD/irgo" "$1" "$2"; }

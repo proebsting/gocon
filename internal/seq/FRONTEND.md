@@ -1,7 +1,7 @@
 # Requests to Jcon's IR generator, from gocon's seq interpreter
 
 gocon has an interpreter of Jcon's IR (`gocon/internal/seq`), built on
-the design in Jcon's `proto/seq/DESIGN.md`.  It reads the JSON that
+the design in `DESIGN.md`, which is Jcon's.  It reads the JSON that
 `jcont -fd -i` writes, and it runs Jcon's test suite and benchmarks on
 gocon's run-time system.  This file asked for changes to the IR that
 would help it.  Revision 1 of the IR's JSON form (December 2026) made

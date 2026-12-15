@@ -21,7 +21,7 @@ import (
 // last: an invocation that is resumed begins its closure, a Deliver its
 // join's function, and a ResumeSite, ResumeJoin or Cut ends some.  The
 // IR is such that each instruction is in one function (see "What cuts
-// and joins are for" in Jcon's proto/seq/DESIGN.md), which this checks.
+// and joins are for" in internal/seq/DESIGN.md), which this checks.
 
 // A function is one Go function of a procedure's code.
 type function struct {

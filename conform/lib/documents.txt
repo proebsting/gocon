@@ -1,4 +1,0 @@
-book	Ralph E. Griswold and Madge T. Griswold, The Icon Programming Language, third edition, Peer-to-Peer Communications, 1996	https://www2.cs.arizona.edu/icon/ftp/doc/lb1up.pdf
-gbook	Ralph E. Griswold, Clinton L. Jeffery and Gregg M. Townsend, Graphics Programming in Icon, Peer-to-Peer Communications, 1998	https://www2.cs.arizona.edu/icon/ftp/doc/gb1up.pdf
-relnotes	Gregg M. Townsend, Cumulative Release Notes for Icon, last updated November 19, 2024	https://github.com/gtownsend/icon/blob/master/doc/relnotes.htm
-icont	The manual page of icont, Icon 9.5	https://github.com/gtownsend/icon/blob/master/doc/icont.txt

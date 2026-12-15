@@ -1,35 +1,33 @@
-// Package test runs the Icon programs of this directory through gocon
-// and compares what they write with what icont's translation wrote
-// (name.std, made by ./newstd), and does the same for the programs of
-// goconx's tests (../internal/interp/testdata).  For a program that has
-// name.std1 in place of name.std, only its standard output is compared:
-// what it writes to &errout is not what the test is of.
+// Package test translates Icon programs to Go, as goconc does, and
+// compares what they write with what icont's translation wrote: those of
+// icon-tests (see internal/icontests), and those of this directory, which
+// are of an Icon without graphics.
 package test
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"gocon/internal/front"
 	"gocon/internal/gen"
+	"gocon/internal/icontests"
 )
 
 func TestPrograms(t *testing.T) {
-	// The programs of this directory, and those of goconx's tests, which
-	// are of tracing, the messages of run-time errors and the
-	// termination dump.
-	dirs := map[string]string{".": "", "../internal/interp/testdata": "interp-"}
 	// Where a translated program is known to differ from Icon, but for
-	// the traceback's operation (see withoutOperation): for "f ! l" Icon
-	// gives the line before.
-	differs := map[string]bool{"interp-applybad": true}
+	// the traceback's operation (see withoutOperation).
+	differs := map[string]string{
+		"jcon/nargs":        "args(open) is -2, and 2 in an Icon without graphics",
+		"messages/applybad": `for "f ! l" Icon gives the line before`,
+		"messages/errt06":   "the traceback of an error in a co-expression does not begin with main()",
+		"messages/errt18":   "an error of the first activation in a co-expression has no file, line or traceback",
+		"messages/tracing":  "a call that begins a line of a longer expression is traced with its own line",
+	}
 	// The generated programs import gocon/rt, so they are built inside
 	// the module; Go ignores a directory whose name begins with "_".
 	build, err := filepath.Abs("_build")
@@ -37,36 +35,23 @@ func TestPrograms(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.RemoveAll(build)
-	n := 0
-	for srcDir, prefix := range dirs {
-		sources, _ := filepath.Glob(filepath.Join(srcDir, "*.icn"))
-		for _, source := range sources {
-			name := strings.TrimSuffix(filepath.Base(source), ".icn")
-			if differs[prefix+name] {
-				continue
+	programs := append(icontests.Programs(t, "language", "jcon", "messages"), icontests.Load(t, "gocon", ".")...)
+	for _, p := range programs {
+		t.Run(p.Group+"/"+p.Name, func(t *testing.T) {
+			if why, ok := differs[p.Group+"/"+p.Name]; ok {
+				t.Skip(why)
 			}
-			n++
-			t.Run(prefix+name, func(t *testing.T) {
-				t.Parallel()
-				translateAndRun(t, srcDir, name, filepath.Join(build, prefix+name))
-			})
-		}
-	}
-	if n == 0 {
-		t.Fatal("no programs")
+			t.Parallel()
+			translateAndRun(t, p, filepath.Join(build, p.Group+"-"+p.Name))
+		})
 	}
 }
 
-// translateAndRun translates srcDir/name.icn, builds it in dir, runs it
-// in srcDir, and compares what it writes with what it is to write.
-func translateAndRun(t *testing.T, srcDir, name, dir string) {
-	base := filepath.Join(srcDir, name)
-	want, stdoutOnly, err := expected(base)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want = withoutOperation(want)
-	tree, src, err := front.Tree(base + ".icn")
+// translateAndRun translates the program p, builds it in the directory
+// dir, runs it, and compares what it writes with what it is to write.
+func translateAndRun(t *testing.T, p icontests.Program, dir string) {
+	where := p.Prepare(t)
+	tree, src, err := front.Tree(filepath.Join(where, p.Name+".icn"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,35 +65,14 @@ func translateAndRun(t *testing.T, srcDir, name, dir string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	exe := filepath.Join(dir, name)
+	exe := filepath.Join(dir, p.Name)
 	if out, err := exec.Command("go", "build", "-o", exe, dir).CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
 	if out, err := exec.Command("go", "vet", dir).CombinedOutput(); err != nil {
 		t.Logf("go vet: %s", out)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, exe)
-	cmd.Dir = srcDir
-	if in, err := os.Open(base + ".dat"); err == nil {
-		defer in.Close()
-		cmd.Stdin = in
-	}
-	// The exit status is not compared: a program may end with stop.
-	var got []byte
-	if stdoutOnly {
-		got, err = cmd.Output()
-	} else {
-		got, err = cmd.CombinedOutput()
-	}
-	if !bytes.Equal(got, want) {
-		if err != nil {
-			t.Errorf("run: %v", err)
-		}
-		os.WriteFile(filepath.Join(dir, name+".out"), got, 0o644)
-		t.Errorf("output differs from %s.std; see %s\n%s", base, dir, got)
-	}
+	icontests.Compare(t, p.Run(t, where, exe), withoutOperation(p.Want))
 }
 
 // TestProfile translates the programs of goconx's test of profiling
@@ -196,16 +160,6 @@ func withoutOperation(out []byte) []byte {
 		i = j - 1
 	}
 	return []byte(strings.Join(kept, ""))
-}
-
-// expected returns what the program name is to write: name.std, or
-// name.std1, which is its standard output alone.
-func expected(name string) (want []byte, stdoutOnly bool, err error) {
-	if want, err := os.ReadFile(name + ".std1"); err == nil {
-		return want, true, nil
-	}
-	want, err = os.ReadFile(name + ".std")
-	return want, false, err
 }
 
 // TestFeatures translates features.icn with the extensions of graphics/

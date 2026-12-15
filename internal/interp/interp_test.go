@@ -2,15 +2,14 @@ package interp_test
 
 import (
 	"bytes"
-	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
+	"gocon/internal/icontests"
 	"gocon/internal/interp"
 	"gocon/internal/ucode"
 )
@@ -27,69 +26,31 @@ func commands(t *testing.T, names ...string) string {
 	return bin
 }
 
-// TestPrograms has gocont translate and link the Icon programs of the
-// directory test, runs what it makes, which goconx carries out, and
-// compares what they write with what icont's translation wrote
-// (name.std): the tests of the translator to Go, with the interpreter
-// in place of the Go.  It then does the same for the programs of
-// testdata (../../test/newstd makes their name.std too).
+// TestPrograms has gocont translate and link the programs of icon-tests
+// (see internal/icontests) and those of ../../test, runs what it makes,
+// which goconx carries out, and compares what they write with what
+// icont's translation wrote.
 func TestPrograms(t *testing.T) {
 	bin := commands(t, "gocont", "goconx")
-	made := t.TempDir()
-	// testdata has programs for what the interpreter does and the Go
-	// that gocon writes does not.
-	var sources []string
-	for _, where := range []string{"../../test", "testdata"} {
-		dir, err := filepath.Abs(where)
-		if err != nil {
-			t.Fatal(err)
-		}
-		found, _ := filepath.Glob(filepath.Join(dir, "*.icn"))
-		if len(found) == 0 {
-			t.Fatalf("no programs in %s", where)
-		}
-		sources = append(sources, found...)
+	// Where goconx is known to differ from Icon.
+	differs := map[string]string{
+		"jcon/nargs": "args(open) is -2, and 2 in an Icon without graphics",
 	}
-	for _, source := range sources {
-		dir := filepath.Dir(source)
-		name := strings.TrimSuffix(filepath.Base(source), ".icn")
-		t.Run(name, func(t *testing.T) {
+	programs := append(icontests.Programs(t, "language", "jcon", "messages"), icontests.Load(t, "gocon", "../../test")...)
+	for _, p := range programs {
+		t.Run(p.Group+"/"+p.Name, func(t *testing.T) {
+			if why, ok := differs[p.Group+"/"+p.Name]; ok {
+				t.Skip(why)
+			}
 			t.Parallel()
-			// name.std1 is the standard output alone (see ../../test)
-			want, err := os.ReadFile(filepath.Join(dir, name+".std1"))
-			stdoutOnly := err == nil
-			if !stdoutOnly {
-				want, err = os.ReadFile(filepath.Join(dir, name+".std"))
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-			defer cancel()
-			program := filepath.Join(made, name)
-			link := exec.Command(filepath.Join(bin, "gocont"), "-s", "-o", program, name+".icn")
+			dir := p.Prepare(t)
+			program := filepath.Join(dir, p.Name)
+			link := exec.Command(filepath.Join(bin, "gocont"), "-s", "-o", program, p.Name+".icn")
 			link.Dir = dir
 			if out, err := link.CombinedOutput(); err != nil {
 				t.Fatalf("gocont: %v\n%s", err, out)
 			}
-			cmd := exec.CommandContext(ctx, program)
-			cmd.Dir = dir
-			if in, err := os.Open(filepath.Join(dir, name+".dat")); err == nil {
-				defer in.Close()
-				cmd.Stdin = in
-			}
-			var got []byte
-			if stdoutOnly {
-				got, _ = cmd.Output()
-			} else {
-				got, _ = cmd.CombinedOutput() // (a program may end with an error: that is in name.std)
-			}
-			if ctx.Err() != nil {
-				t.Fatal("it did not end in a minute")
-			}
-			if !bytes.Equal(got, want) {
-				t.Errorf("what it wrote is not %s.std:\n%s", name, firstDifference(got, want))
-			}
+			icontests.Compare(t, p.Run(t, dir, program), p.Want)
 		})
 	}
 }

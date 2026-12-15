@@ -1,15 +1,15 @@
 # How well Jcon conforms to Icon: an appraisal from its published record
 
 This appraises Jcon, the Java-based implementation of Icon, against
-the language as [CONFORMANCE.md](CONFORMANCE.md) defines it: the book,
+the language as [CONFORMANCE.md](../../icon-tests/doc/CONFORMANCE.md) defines it: the book,
 as amended by the Version 9.5 documents.  It uses only what has been
 published about Jcon.  No program was run for it, and Jcon's sources
 were not read.  Where the published record is silent, this says so
 rather than guessing.
 
 A later section, [What the conformance suite found](#what-the-conformance-suite-found-december-2026),
-gives the results of running gocon's conformance checks
-([`conform/`](../conform/README.md)) against Jcon.  It tests some of
+gives the results of running the conformance checks of icon-tests
+([`conformance/`](../../icon-tests/conformance/README.md)) against Jcon.  It tests some of
 what the record says, and answers some of what the record leaves open.
 
 ## What was read
@@ -59,7 +59,7 @@ list is the main evidence below.
 
 ## The published differences, classified
 
-The classes are those of [CONFORMANCE.md](CONFORMANCE.md).  "Book"
+The classes are those of [CONFORMANCE.md](../../icon-tests/doc/CONFORMANCE.md).  "Book"
 references are to *The Icon Programming Language*, third edition
 ([PDF](https://www2.cs.arizona.edu/icon/ftp/doc/lb1up.pdf)).
 
@@ -91,7 +91,7 @@ does not conform there; with `-f d` it does, as far as the record shows.
 |---|---|---|
 | Co-expressions, large integers, pipes, `system`, environment variables | Present | Conforming, with the caveats under "System defined" below. |
 | Keyboard functions (`getch`, `getche`, `kbhit`) | Absent | Conforming, provided they are absent in the documented way.  Its documents don't say whether they are undefined or defined but failing. |
-| Dynamic loading | `loadfunc` loads Java or Icon procedures from a Zip archive, not C functions | Under [CONFORMANCE.md](CONFORMANCE.md)'s rules, the book's feature (C functions) is absent and Jcon has an extension of the same name.  That is allowed.  The documents don't say what Jcon's `&features` reports for "dynamic loading". |
+| Dynamic loading | `loadfunc` loads Java or Icon procedures from a Zip archive, not C functions | Under [CONFORMANCE.md](../../icon-tests/doc/CONFORMANCE.md)'s rules, the book's feature (C functions) is absent and Jcon has an extension of the same name.  That is allowed.  The documents don't say what Jcon's `&features` reports for "dynamic loading". |
 | External values (9.5.0) | Not mentioned | They go with C loading.  Presumably absent. |
 | Graphics | "nearly complete": no textured drawing, no mutable colors; `Couple` always fails; several attributes cannot be changed | Graphics is optional, and its book lets platforms vary.  The gaps are documented.  `Pattern()` and `NewColor()` always fail rather than being absent, which matches the graphics book's allowance for unsupported features, not the absence of graphics. |
 
@@ -170,12 +170,13 @@ says what fraction of the standard suite is included or passes.
 
 ## What the conformance suite found (December 2026)
 
-The checks of [`conform/`](../conform/README.md) were run against Jcon
+The checks of icon-tests
+([`conformance/`](../../icon-tests/conformance/README.md)), which were then gocon's, were run against Jcon
 as built from [github.com/proebsting/jcon](https://github.com/proebsting/jcon)
 at commit `ef8cd16` (December 11, 2026), whose `&version` is "Jcon
 Version 2.2.git, September 4, 2014".  They were run twice: with
-`jcont`'s default options (`conform/impl/jcon`), and with `-f d`
-(`conform/impl/jcon-fd`).  `icont` 9.5.25a was run beside it.  Each
+`jcont`'s default options (`impl/jcon`), and with `-f d`
+(`impl/jcon-fd`).  `icont` 9.5.25a was run beside it.  Each
 check cites the text of the book or the release notes that it tests;
 the results are JSON Lines, one per check.
 
@@ -261,7 +262,7 @@ fourth, `IPATH` and `LPATH`, is not checked.
 ### Later checks: `link` with a path, and `&time`
 
 Five checks were added after the run above, and run against the same
-builds (`conform/checks/link/` and `conform/checks/cputime.icn`).
+builds (`conformance/checks/link/` and `conformance/checks/cputime.icn`).
 
 | Check | icont | Jcon, either option |
 |---|---|---|
@@ -282,7 +283,7 @@ Several points of the appraisal are not covered by a check:
 - the storage keywords: the checks ask only that each gives an
   integer, which zero is, and `icont` gives zero for `&allocated` too;
 - the layout of the traceback, which is system defined (see
-  [CONFORMANCE.md](CONFORMANCE.md)), so "abridged" is not tested;
+  [CONFORMANCE.md](../../icon-tests/doc/CONFORMANCE.md)), so "abridged" is not tested;
 - `seek` on the standard files, and processes' standard files.
 
 ## Appraisal
@@ -297,7 +298,7 @@ differences, says which it regards as limits of Java, and in one
 place, sections, departs from Version 9 to follow the book.
 
 It is not fully conforming.  By the rules of
-[CONFORMANCE.md](CONFORMANCE.md), these are departures from required
+[CONFORMANCE.md](../../icon-tests/doc/CONFORMANCE.md), these are departures from required
 behaviour, in rough order of how likely a program is to notice:
 
 1. Error conversion (`&error`) and tracing are off unless the program

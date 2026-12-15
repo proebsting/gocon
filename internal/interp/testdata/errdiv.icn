@@ -1,6 +1,0 @@
-#  the traceback of an error in an operator off its fast path (/)
-procedure main()
-   local x
-   x := 0
-   write(1 / x)
-end

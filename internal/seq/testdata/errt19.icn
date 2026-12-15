@@ -1,3 +1,0 @@
-procedure main()
-   runerr(500, "my value")
-end

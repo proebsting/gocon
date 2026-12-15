@@ -1,5 +1,0 @@
-procedure main()
-   local c
-   c := create 1 to 3
-   write(c + 1)
-end

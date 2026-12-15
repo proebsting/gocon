@@ -1,3 +1,0 @@
-procedure main()
-   write(sort(3))
-end

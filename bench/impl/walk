@@ -1,0 +1,4 @@
+# Adapter for the reference interpreter of the syntax tree (internal/walk).
+. "$(dirname "$adapter")/lib.sh"
+CONFIG=walk
+build() { script "$2" "$BENCH_BUILD/walkrun" "$(pwd)/$1"; }

@@ -1,21 +1,22 @@
 #!/bin/sh
 #
-#  internal/seq/testdata/regen [name ...] -- make the IR and the expected
-#  output of the test programs again
+#  internal/seq/testdata/regen [name ...] -- make the IR of the test
+#  programs again
 #
-#  For each program name.icn, name.json is its IR, which icon-in-icon's
-#  iconf writes ($JCONT, or ../icon-in-icon/bin/iconf from gocon's root;
-#  run make there first), and name.std is what it writes when icont has
-#  translated it, which is what the seq interpreter is to write.  joins.icn and cxtrace.icn are Jcon's,
-#  under the licence in COPYRIGHT.
+#  The programs are those of icon-tests (../icon-tests beside gocon, or
+#  $ICON_TESTS).  name.json is the IR of name.icn, which icon-in-icon's
+#  iconf writes ($JCONT, or ../icon-in-icon/bin/iconf beside gocon; run
+#  make there first).  With no names, all those there are are made again.
+#  joins and cxtrace are Jcon's, under the licence in ../COPYRIGHT.
 
 cd "$(dirname "$0")" || exit 1
 JCONT=${JCONT:-$(cd ../../../../icon-in-icon/bin && pwd)/iconf}
-[ $# -gt 0 ] || set -- $(ls *.icn | sed 's/\.icn$//')
+P=${ICON_TESTS:-../../../../icon-tests}/correctness
+[ $# -gt 0 ] || set -- $(ls *.json | sed 's/\.json$//')
 D=$(mktemp -d) || exit 1
 trap 'rm -rf $D' 0
 for name; do
-    $JCONT -fd -i $name.icn >/dev/null 2>&1 || { echo "$name: iconf failed"; continue; }
-    icont -s -o $D/$name $name.icn || continue
-    $D/$name >$name.std 2>&1 </dev/null
+    cp $P/*/$name.icn $D/ || continue
+    (cd $D && $JCONT -fd -i $name.icn >/dev/null 2>&1) || { echo "$name: iconf failed"; continue; }
+    mv $D/$name.json .
 done

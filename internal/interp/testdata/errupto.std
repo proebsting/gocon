@@ -1,8 +1,0 @@
-
-Run-time error 104
-File errupto.icn; Line 3
-cset expected
-offending value: &null
-Traceback:
-main()
-upto(&null,"abc",&null,&null) from line 3 in errupto.icn

@@ -1,197 +1,76 @@
 #!/bin/sh
 #
-#  bench/seq [-n runs] [-md file] [name ...] -- time the experimental interpreters
+#  bench/seq [-n runs] [-md file] [name ...] -- time every way of running a program
 #
-#  Each of the benchmark programs of bench/jcon (as bench/run makes them larger),
-#  and each of the small programs of bench/small, which each try one
-#  thing (calls, a loop, suspension, scanning, recursive generators), is
-#  run by the seq interpreter (internal/seq, on IR that iconf writes), by
-#  the two interpreters of the syntax tree (internal/walk, the reference,
-#  and internal/fastwalk), as compiled to Go from the IR by the two
-#  compilers of it (internal/irgo, the reference, and internal/fastirgo),
-#  by goconx (on ucode that gocont writes), as translated to Go by
-#  gocon, and by icont.  The outputs are compared
-#  with icont's, but for the lines of post.icn that report the
-#  implementation, time and storage.  The CPU seconds (user + system) are
-#  reported, the least of the runs, and each one's as a multiple of
-#  icont's, the standard.  The times of the interpreters of the tree
-#  include translating the program to its tree, which they do as they
-#  begin.
+#  Runs the performance suite of icon-tests (../icon-tests beside gocon,
+#  or $ICON_TESTS) with icont as the standard, for the seq interpreter
+#  (internal/seq, on IR that iconf writes), the two interpreters of the
+#  syntax tree (internal/walk, the reference, and internal/fastwalk), the
+#  two compilers of the IR to Go (internal/irgo, the reference, and
+#  internal/fastirgo), goconx (on ucode that gocont writes) and goconc.
+#  Those that icon-tests does not know have their adapters in
+#  bench/impl.  The times of the interpreters of the tree include
+#  translating the program to its tree, which they do as they begin.
 #
 #  It needs icon-in-icon's iconf for the IR: $JCONT, or
-#  ../icon-in-icon/bin/iconf (run make there first).  The translating is not timed.
+#  ../icon-in-icon/bin/iconf (run make there first).
 #
 #  With -md, the times are written too as a Markdown document, file
 #  (doc/TIMINGS.md is the one the documents refer to), with when and
 #  where they were taken.
 
-MD=
+md=
+n=3
 while :; do
     case $1 in
-    -n)		RUNS=$2; shift 2;;
-    -md)	case $2 in /*) MD=$2;; *) MD=$(pwd)/$2;; esac; shift 2;;
+    -n)		n=$2; shift 2;;
+    -md)	case $2 in /*) md=$2;; *) md=$(pwd)/$2;; esac; shift 2;;
     *)		break;;
     esac
 done
-RUNS=${RUNS:-3}
 cd "$(dirname "$0")" || exit 1
-B=$(pwd)/jcon
-JCONT=${JCONT:-$(cd ../../icon-in-icon/bin && pwd)/iconf}
-SMALL="fib loop susp scan recgen"
-[ $# -gt 0 ] || set -- concord deal ipxref queens rsg tgrlink geddump $SMALL
-
-# program name: the program's source, and what it links
-program() {
-    if [ -r small/$1.icn ]; then
-	cat small/$1.icn
-	return
-    fi
-    grep -v '^link ' $B/$1.icn
-    for l in $(sed -n 's/^link //p' $B/$1.icn | tr ',' ' '); do
-	cat $B/$l.icn
-    done
-}
-
-# copies file n: n copies of file, as _build/seq/data
-copies() {
-    : >_build/seq/data
-    for i in $(seq $2); do cat $1 >>_build/seq/data; done
-}
-
-# args name: makes the input of the program and prints its arguments
-# (as bench/run does)
-args() {
-    case $1 in
-    concord)	copies $B/concord.dat 4;			echo "<_build/seq/data";;
-    deal)	echo "-h 100000";;
-    ipxref)	copies $B/ipxref.dat 64;	echo "<_build/seq/data";;
-    queens)	echo "-n12";;
-    rsg)	sed 's/<poem>2500/<poem>100000/' $B/rsg.dat >_build/seq/data
-		echo "<_build/seq/data";;
-    tgrlink)	echo "$B/tgrlink.dat";;
-    geddump)	echo "$B/geddump.dat";;
-    esac
-}
-
-# repeat name: how often the program is run to be timed
-repeat() {
-    case $1 in
-    tgrlink | geddump)	echo 10;;
-    *)			echo 1;;
-    esac
-}
-
-# cpu command n: the least CPU seconds of $RUNS runs of the command n times
-cpu() {
-    for i in $(seq $RUNS); do
-	{ /usr/bin/time -p sh -c "for i in $(seq -s ' ' $2); do $1 >/dev/null 2>&1; done" ; } 2>&1 |
-	    awk '/^user/ { u = $2 } /^sys/ { s = $2 } END { print u + s }'
-    done | sort -n | head -1
-}
-
-filter() {
-    grep -v -e 'elapsed time' -e '^static' -e '^string' -e '^block' -e '^total' \
-	-e '^Icon Version' -e '^Gocon Version' -e "^$(hostname)" |
-    grep -v -x -e 'UNIX' -e 'Macintosh' \
-	-e 'ASCII' -e 'co-expressions' -e 'dynamic loading' -e 'environment variables' \
-	-e 'external values' -e 'keyboard functions' -e 'large integers' -e 'pipes' \
-	-e 'system function'
-}
-
-rm -rf _build/seq
-mkdir -p _build/seq
-: >_build/seq/times
-for c in goconc gocont goconx; do
-    go build -o _build/seq/$c ../cmd/$c || exit 1
+T=${ICON_TESTS:-../../icon-tests}
+B=$(pwd)/_build
+mkdir -p "$B"
+for c in cmd/goconc cmd/gocont cmd/goconx internal/seq/seqrun internal/walk/walkrun \
+    internal/fastwalk/fastwalkrun internal/irgo/irgo internal/fastirgo/fastirgo
+do
+    go build -o "$B/$(basename $c)" ../$c || exit 1
 done
-go build -o _build/seq/seqrun ../internal/seq/seqrun || exit 1
-go build -o _build/seq/walkrun ../internal/walk/walkrun || exit 1
-go build -o _build/seq/fastwalkrun ../internal/fastwalk/fastwalkrun || exit 1
-go build -o _build/seq/irgo ../internal/irgo/irgo || exit 1
-go build -o _build/seq/fastirgo ../internal/fastirgo/fastirgo || exit 1
+GOCON=$(cd .. && pwd)
+GOCONC=$B/goconc GOCONT=$B/gocont GOCONX=$B/goconx BENCH_BUILD=$B
+BENCH_ICONF=${JCONT:-$(cd ../../icon-in-icon/bin && pwd)/iconf}
+export GOCON GOCONC GOCONT GOCONX BENCH_BUILD BENCH_ICONF
+[ $# -eq 0 ] || set -- -- "$@"
+"$T/performance/run" -n "$n" -md "$B/times.md" icont \
+    impl/seq impl/walk impl/fastwalk impl/irgo impl/fastirgo goconx goconc "$@"
+status=$?
 
-echo "           seconds                                                          times icont's"
-echo "             seq   walk fwalk   irgo firgo goconx     go  icont     seq   walk  fwalk   irgo  firgo goconx     go"
-for p; do
-    d=_build/seq/$p
-    mkdir -p $d/go
-    program $p >$d/$p.icn # (as one source file)
-    a=$(args $p)
-    (cd $d && $JCONT -fd -i $p.icn >/dev/null 2>&1) || { echo "$p: iconf failed"; continue; }
-    _build/seq/goconc -o $d/go/main.go $d/$p.icn || continue
-    go build -o $d/$p.gox ./$d/go || continue
-    for c in irgo fastirgo; do
-	mkdir -p $d/$c
-	_build/seq/$c -o $d/$c/main.go $d/$p.json && go build -o $d/$p.$c ./$d/$c || continue 2
-    done
-    _build/seq/gocont -s -N -o $d/$p.ux $d/$p.icn || continue
-    (cd $d && icont -s -o $p.ixe $p.icn) || continue
-
-    s="_build/seq/seqrun $d/$p.json -- $a"
-    w="_build/seq/walkrun $d/$p.icn $a"
-    fw="_build/seq/fastwalkrun $d/$p.icn $a"
-    ir="$d/$p.irgo $a"
-    fir="$d/$p.fastirgo $a"
-    u="_build/seq/goconx $d/$p.ux $a"
-    OUTPUT=1 sh -c "$d/$p.ixe $a" 2>&1 | filter >$d/i.out
-    note=
-    for x in "$s" "$w" "$fw" "$ir" "$fir" "$u" "$d/$p.gox $a"; do
-	OUTPUT=1 sh -c "$x" 2>&1 | filter >$d/x.out
-	cmp -s $d/i.out $d/x.out || note="$note  (${x%% *}: output differs from icont's)"
-    done
-
-    n=$(repeat $p)
-    [ $n = 1 ] || note="$note  ($n runs)"
-    t="$p $(cpu "$s" $n) $(cpu "$w" $n) $(cpu "$fw" $n) $(cpu "$ir" $n) $(cpu "$fir" $n) $(cpu "$u" $n) $(cpu "$d/$p.gox $a" $n) $(cpu "$d/$p.ixe $a" $n)"
-    echo "$t|$note" >>_build/seq/times
-    echo "$t" | awk -v note="$note" '{ printf "%-9s %6s %6s %5s %6s %5s %6s %6s %6s  %6.2f %6.2f %6.2f %6.2f %6.2f %6.2f %6.2f%s\n", $1, $2, $3, $4, $5, $6, $7, $8, $9, $2 / $9, $3 / $9, $4 / $9, $5 / $9, $6 / $9, $7 / $9, $8 / $9, note }'
-done
-
-[ -n "$MD" ] || exit 0
-# the document: when and where, then the seconds, then the multiples
+[ -n "$md" ] || exit $status
 commit=$(git rev-parse --short HEAD)
 git diff --quiet HEAD -- .. || commit="$commit, with changes not committed"
-cpuname=$(sysctl -n machdep.cpu.brand_string 2>/dev/null || uname -m)
 {
-    echo "# Timings"
-    echo
-    echo "Written by \`bench/seq -md\`, which says how they are taken; do not edit."
-    echo
-    echo "- When: $(date '+%Y-%m-%d %H:%M')"
-    echo "- Commit: $commit"
-    echo "- Machine: $cpuname, $(uname -s) $(uname -r)"
-    echo "- Go: $(go env GOVERSION); icont: $(icont -V 2>&1 | head -1)"
-    echo "- Runs: CPU seconds (user + system), the least of $RUNS runs"
-    echo
-    echo "The runners: seq interprets icon-in-icon's IR; walk and fwalk interpret the"
-    echo "syntax tree (internal/walk, internal/fastwalk), with the translating"
-    echo "to it in their times; irgo and firgo are the Go that internal/irgo and"
-    echo "internal/fastirgo compile the IR to; goconx interprets ucode; go is the"
-    echo "Go that gocon translates the program to; icont is Icon 9's interpreter."
-    echo "concord to geddump are Jcon's benchmarks, made larger (see bench/run);"
-    echo "tgrlink and geddump are run 10 times.  fib to recgen are the small"
-    echo "programs of bench/small."
-    echo
-    echo "## Seconds"
-    echo
-    echo "| Program | seq | walk | fwalk | irgo | firgo | goconx | go | icont |"
-    echo "|---|--:|--:|--:|--:|--:|--:|--:|--:|"
-    awk -F'|' '{ split($1, f, " "); printf "| %s |", f[1]; for (i = 2; i <= 9; i++) printf " %.2f |", f[i]; printf "\n" }' _build/seq/times
-    echo
-    echo "## As a multiple of icont's"
-    echo
-    echo "Below 1 is faster than icont."
-    echo
-    echo "| Program | seq | walk | fwalk | irgo | firgo | goconx | go |"
-    echo "|---|--:|--:|--:|--:|--:|--:|--:|"
-    awk -F'|' '{ split($1, f, " "); printf "| %s |", f[1]
-	for (i = 2; i <= 8; i++) printf " %.2f |", (f[9] > 0) ? f[i] / f[9] : 0
-	printf "\n" }' _build/seq/times
-    if grep -q '|.' _build/seq/times; then
-	echo
-	echo "## Notes"
-	echo
-	awk -F'|' '$2 != "" { split($1, f, " "); printf "- %s:%s\n", f[1], $2 }' _build/seq/times
-    fi
-} >"$MD"
-echo "written: $MD"
+    cat <<END
+# Timings
+
+Written by \`bench/seq -md\`, which says how they are taken; do not edit.
+The programs are those of the performance suite of icon-tests.
+
+- seq interprets icon-in-icon's IR.
+- walk and fastwalk interpret the syntax tree (internal/walk,
+  internal/fastwalk), with the translating to it in their times.
+- irgo and fastirgo are the Go that internal/irgo and internal/fastirgo
+  compile the IR to.
+- goconx interprets ucode.
+- goconc is the Go that gocon translates the program to.
+- icont is Icon 9's interpreter.
+
+## When and where
+
+- Commit: $commit
+- Go: $(go env GOVERSION); icont: $(icont -V 2>&1 | head -1)
+END
+    cat "$B/times.md"
+} >"$md"
+echo "written: $md"
+exit $status

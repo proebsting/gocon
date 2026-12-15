@@ -18,7 +18,7 @@
 // its site, and yield returns true for the next result; or to a Cut that
 // names its site, or the end of the call, and yield returns false.  So
 // what is waiting to be resumed is on Go's stack.  (See package seq, and
-// proto/seq/DESIGN.md in Jcon's repository.)
+// internal/seq/DESIGN.md.)
 package run
 
 import (

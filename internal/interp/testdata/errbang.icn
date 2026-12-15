@@ -1,4 +1,0 @@
-#  the traceback of an error in an element generator (!)
-procedure main()
-   every write(!&null)
-end

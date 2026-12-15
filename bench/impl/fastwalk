@@ -1,0 +1,4 @@
+# Adapter for the fast interpreter of the syntax tree (internal/fastwalk).
+. "$(dirname "$adapter")/lib.sh"
+CONFIG=fastwalk
+build() { script "$2" "$BENCH_BUILD/fastwalkrun" "$(pwd)/$1"; }

@@ -2,8 +2,7 @@
 // (IR), in which every operation that can have more than one result is
 // a sequence in the shape of Go's iter.Seq: it is given a function,
 // yield, that it calls with each result, and it stops when yield returns
-// false.  The design is Jcon's: see proto/seq/DESIGN.md in Jcon's
-// repository.
+// false.  The design is Jcon's: see DESIGN.md.
 //
 // The IR is what "iconf -fd -i" writes, as JSON (-fd, so that it has the
 // failure labels that &error needs).  A procedure is a set of
