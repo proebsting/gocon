@@ -1,4 +1,4 @@
-// Irgo compiles a program from the IR that Jcon's "jcont -fd -i" writes
+// Irgo compiles a program from the IR that icon-in-icon's "iconf -fd -i" writes
 // to Go:
 //
 //	irgo [-o file.go] main.json [other.json ...]

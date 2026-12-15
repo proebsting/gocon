@@ -9,7 +9,7 @@ import (
 	"gocon/internal/ucode"
 )
 
-// Translate returns the ucode of the source file in, which Jcon's
+// Translate returns the ucode of the source file in, which icon-in-icon's
 // translator writes.
 func Translate(in Input) (ucode.File, error) {
 	u := ucode.File{Name: in.Path}

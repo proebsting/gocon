@@ -1,4 +1,4 @@
-{"format":"jcon-ir","version":1,"revision":1,"source_file":"redef.icn","declarations":[
+{"format":"icon-ir","version":1,"revision":1,"source_file":"redef.icn","declarations":[
 {"type":"Function","coord":{"type":"Coordinate","file":"redef.icn","line":1,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":[],"staticList":[],"codeList":[
  {"type":"Chunk","label":{"type":"Label","value":"a_Ident_6_start","serial":89},"insnList":[
   {"type":"Var","coord":{"type":"Coordinate","file":"redef.icn","line":3,"column":4},"lhs":{"type":"Tmp","name":"tmp1"},"name":"tab","rval":null},

@@ -375,7 +375,7 @@ func (f *Frame) nameOf(v rt.V) (string, bool) {
 }
 
 // Resume is the ResumeSite instruction k, of site, which must be the
-// level of this run (Jcon's IR promises it).
+// level of this run (icon-in-icon's IR promises it).
 func (f *Frame) Resume(k, site, level int) Sig {
 	if site != level {
 		panic(fmt.Sprintf("irgo: procedure %s resumes site %d inside %d", f.P.Name, site, level))

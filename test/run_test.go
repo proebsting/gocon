@@ -4,9 +4,6 @@
 // goconx's tests (../internal/interp/testdata).  For a program that has
 // name.std1 in place of name.std, only its standard output is compared:
 // what it writes to &errout is not what the test is of.
-//
-// It needs Jcon's translator: jcont in the search path, $JCONT, or a
-// jcon directory beside this repository.
 package test
 
 import (

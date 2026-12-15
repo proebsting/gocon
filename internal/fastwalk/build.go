@@ -293,10 +293,10 @@ func (b *builder) make(n *ast.Node) expr {
 
 // operands makes the operands ns of an operation, which dereferences
 // those that deref says.  Such an operand's value may be fetched at once,
-// and not its variable made, if only its value is wanted (as Jcon's
+// and not its variable made, if only its value is wanted (as icon-in-icon's
 // analysis says) and only literals, identifiers and keywords are
 // evaluated after it: nothing can then change the variable before the
-// operation dereferences it.  (This is the rule by which Jcon's IR
+// operation dereferences it.  (This is the rule by which icon-in-icon's IR
 // generator sets "rval" on a Var.)  b.now says so to the operand, which
 // make reads.
 func (b *builder) operands(ns []*ast.Node, deref ...bool) []expr {

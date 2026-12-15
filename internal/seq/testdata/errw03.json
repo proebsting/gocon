@@ -1,4 +1,4 @@
-{"format":"jcon-ir","version":1,"revision":1,"source_file":"errw03.icn","declarations":[
+{"format":"icon-ir","version":1,"revision":1,"source_file":"errw03.icn","declarations":[
 {"type":"Function","coord":{"type":"Coordinate","file":"errw03.icn","line":1,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":[],"staticList":[],"codeList":[
  {"type":"Chunk","label":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"insnList":[
   {"type":"Fail","coord":{"type":"Coordinate","file":"errw03.icn","line":3,"column":1}}]},

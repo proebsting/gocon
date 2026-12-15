@@ -1,11 +1,11 @@
-// Package seq is an interpreter of Jcon's intermediate representation
+// Package seq is an interpreter of icon-in-icon's intermediate representation
 // (IR), in which every operation that can have more than one result is
 // a sequence in the shape of Go's iter.Seq: it is given a function,
 // yield, that it calls with each result, and it stops when yield returns
 // false.  The design is Jcon's: see proto/seq/DESIGN.md in Jcon's
 // repository.
 //
-// The IR is what "jcont -fd -i" writes, as JSON (-fd, so that it has the
+// The IR is what "iconf -fd -i" writes, as JSON (-fd, so that it has the
 // failure labels that &error needs).  A procedure is a set of
 // chunks of instructions, and an invocation that may be resumed is
 // named by a site, which a later ResumeSite resumes.  Here the code that
@@ -28,6 +28,6 @@
 // This is an experiment, to see how fast such an interpreter is; it is
 // not part of gocon's distribution.  It has no extensions (such as
 // graphics), and there is no command to translate a program to the IR
-// but Jcon's: seqrun runs what jcont writes.  doc/FINDINGS.md has what
-// it showed, and FRONTEND.md what it would like of Jcon's IR.
+// but icon-in-icon's: seqrun runs what iconf writes.  doc/FINDINGS.md has what
+// it showed, and FRONTEND.md what it would like of icon-in-icon's IR.
 package seq

@@ -1,4 +1,4 @@
-// Fastirgo compiles a program from the IR that Jcon's "jcont -fd -i" writes
+// Fastirgo compiles a program from the IR that icon-in-icon's "iconf -fd -i" writes
 // to Go:
 //
 //	fastirgo [-o file.go] main.json [other.json ...]

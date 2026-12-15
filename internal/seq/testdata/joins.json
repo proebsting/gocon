@@ -1,4 +1,4 @@
-{"format":"jcon-ir","version":1,"revision":1,"source_file":"joins.icn","declarations":[
+{"format":"icon-ir","version":1,"revision":1,"source_file":"joins.icn","declarations":[
 {"type":"Function","coord":{"type":"Coordinate","file":"joins.icn","line":6,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":["x","y","i","L","c"],"staticList":[],"codeList":[
  {"type":"Chunk","label":{"type":"Label","value":"a_ToBy_4_resume","serial":178},"insnList":[
   {"type":"ResumeSite","coord":{"type":"Coordinate","file":"joins.icn","line":12,"column":41},"lhs":{"type":"Tmp","name":"tmp10"},"site":{"type":"Site","id":"site7","tmp":{"type":"Tmp","name":"tmp11"}},"failLabel":{"type":"Label","value":"a_Ident_12_start","serial":209}},

@@ -1,38 +1,38 @@
 #!/bin/sh
 #
-#  internal/jtran/regen -- make jtran.go again from Jcon's sources
+#  internal/jtran/regen -- make jtran.go again from icon-in-icon's sources
 #
-#  jtran.go is Jcon's translator (../jcon/tran, an Icon program) as gocon
-#  translates it, and jtran.u1 and jtran.u2 are its ucode, which goconx
-#  can run.  The translator is needed to make itself again.  It is
+#  jtran.go is the translator of icon-in-icon (../icon-in-icon/tran, an
+#  Icon program) as gocon translates it, and jtran.u1 and jtran.u2 are its
+#  ucode, which goconx can run.  The translator is needed to make itself
+#  again.  It is
 #
 #	the jtran.go there is, if nothing else is said;
-#	or Jcon's own jcont, if $JCONT is set to it;
+#	or icon-in-icon's own bin/iconf, if $JCONT is set to it;
 #	or what $JTRAN names, as "/dir/goconx /dir/jtran.u1" to have the
 #	interpreter run the ucode there is (absolute paths, both).
 #
 #  Use one of the last two if jtran.go is wrong or gone, with a jtran.go
 #  that has only "package jtran" and "func Main() {}" in its place.
 #
-#  Jcon's sources are those of ../jcon/tran as they are, or of the
-#  directory $JCON_TRAN: a copy of what Jcon has committed, say, with the
-#  do_ops.icn that Jcon's Makefile makes.
+#  The sources are those of ../icon-in-icon/tran as they are, or of the
+#  directory $ITRAN_SRC.  Run make in icon-in-icon first: it makes
+#  do_ops.icn, which is one of them.
 
 cd "$(dirname "$0")/../.." || exit 1
-T=${JCON_TRAN:-../jcon/tran}
+T=${ITRAN_SRC:-../icon-in-icon/tran}
 D=$(mktemp -d) || exit 1
 trap 'rm -rf $D' 0
 
-# The sources of jtran that gocon needs: its front end, as far as the
-# decorated tree (ast_json) and ucode (gen_ucode), and its driver.  Left
-# out of what its Makefile lists (TRANSRC) are the intermediate code and
-# what is made of it, which is the bytecode of the JVM: ir, ir_json,
-# json_ir, irgen, gen_bc, gen_symbolic, gen_dot, optimize, lower,
-# interface and bytecode, and json_ast, which reads a tree back.  The
-# driver finds a phase by its name as the program runs, so nothing
-# refers to what is left out.
+# The sources that gocon needs: the front end, as far as the decorated
+# tree (ast_json) and ucode (gen_ucode), and its driver.  Left out of
+# what icon-in-icon's Makefile lists are the intermediate code and what
+# is made of it: ir, ir_json, json_ir, irgen, gen_symbolic, gen_dot and
+# optimize; and json_ast, which reads a tree back.  The driver finds a
+# phase by its name as the program runs, so nothing refers to what is
+# left out.
 for f in dump do_ops preprocessor lexer ast ast_json ast_sem parse \
-    gen_ucode jtran_main
+    gen_ucode itran_main
 do
     cat $T/$f.icn || exit 1
 done >$D/jtran.icn

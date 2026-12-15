@@ -7,7 +7,7 @@ import (
 	"unicode/utf8"
 )
 
-// The IR as JSON: see ir.icn and ir_json.icn in Jcon's tran directory.
+// The IR as JSON: see ir.icn and ir_json.icn in icon-in-icon's tran directory.
 // One struct has the fields of all the instructions; each has some of
 // them.  (These are package seq's.)
 type (
@@ -81,11 +81,11 @@ func read(file string) (jDoc, error) {
 	if err := json.Unmarshal(data, &d); err != nil {
 		return d, fmt.Errorf("%s: %v", file, err)
 	}
-	if d.Format != "jcon-ir" {
-		return d, fmt.Errorf("%s: not Jcon's IR", file)
+	if d.Format != "icon-ir" {
+		return d, fmt.Errorf("%s: not icon-in-icon's IR", file)
 	}
 	if d.Revision < 1 { // which added rval and suspends
-		return d, fmt.Errorf("%s: written by a jcont older than revision 1 of the IR", file)
+		return d, fmt.Errorf("%s: written by an iconf older than revision 1 of the IR", file)
 	}
 	return d, nil
 }

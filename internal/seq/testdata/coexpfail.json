@@ -1,4 +1,4 @@
-{"format":"jcon-ir","version":1,"revision":1,"source_file":"coexpfail.icn","declarations":[
+{"format":"icon-ir","version":1,"revision":1,"source_file":"coexpfail.icn","declarations":[
 {"type":"Function","coord":{"type":"Coordinate","file":"coexpfail.icn","line":1,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":[],"staticList":[],"codeList":[
  {"type":"Chunk","label":{"type":"Label","value":"a_Stringlit_1_start","serial":120},"insnList":[
   {"type":"StrLit","coord":{"type":"Coordinate","file":"coexpfail.icn","line":5,"column":15},"lhs":{"type":"Tmp","name":"tmp3"},"len":8,"val":"b failed"},

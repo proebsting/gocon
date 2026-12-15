@@ -1,4 +1,4 @@
-// Seqrun runs a program from the IR that Jcon's "jcont -fd -i" writes:
+// Seqrun runs a program from the IR that icon-in-icon's "iconf -fd -i" writes:
 //
 //	seqrun main.json [other.json ...] [-- args ...]
 //

@@ -13,8 +13,8 @@ import (
 
 // TestPrograms runs the IR of each program of testdata (name.json) with
 // seqrun, and compares what it writes with what the program wrote when
-// icont translated it (name.std).  testdata/regen makes both, with Jcon
-// and icont; this needs neither.
+// icont translated it (name.std).  testdata/regen makes both, with
+// icon-in-icon and icont; this needs neither.
 func TestPrograms(t *testing.T) {
 	bin := filepath.Join(t.TempDir(), "seqrun")
 	if out, err := exec.Command("go", "build", "-o", bin, "gocon/internal/seq/seqrun").CombinedOutput(); err != nil {

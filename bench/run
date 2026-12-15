@@ -1,11 +1,11 @@
 #!/bin/sh
 #
-#  bench/run [-n runs] [name ...] -- time Jcon's benchmark programs
+#  bench/run [-n runs] [name ...] -- time the benchmark programs
 #
-#  Each program of ../jcon/bmark is run as translated by gocon, by icont
-#  (Icon 9's interpreter) and, if java is there, by jcont.  gocon does not
-#  link, so the library files that a program links are added to its
-#  source; all three run that one source.  The outputs are compared, but
+#  Each program of bench/jcon (Jcon's benchmarks) is run as translated by
+#  gocon and by icont (Icon 9's interpreter).  gocon does not link, so the
+#  library files that a program links are added to its source; both run
+#  that one source.  The outputs are compared, but
 #  for the lines of post.icn that report the implementation, time and
 #  storage.
 #
@@ -13,12 +13,11 @@
 #  they are made larger here: see args.
 #
 #  Two times are reported for each, the least of the runs: CPU seconds
-#  (user + system) and elapsed seconds.  They differ for gocon and jcont,
-#  which collect garbage on other processors.
+#  (user + system) and elapsed seconds.  They differ for gocon,
+#  which collects garbage on other processors.
 
 cd "$(dirname "$0")" || exit 1
-B=$(cd ../../jcon/bmark && pwd) || exit 1
-export JCONT=${JCONT-$(cd ../../jcon/bin && pwd)/jcont}
+B=$(pwd)/jcon
 RUNS=3
 if [ "$1" = -n ]; then RUNS=$2; shift 2; fi
 [ $# -gt 0 ] || set -- concord deal ipxref queens rsg tgrlink geddump
@@ -34,7 +33,7 @@ args() {
     case $1 in
     concord)	copies $B/concord.dat 4;			echo "<_build/data";;
     deal)	echo "-h 100000";;
-    ipxref)	copies $B/../tran/bytecode.icn 64;	echo "<_build/data";;
+    ipxref)	copies $B/ipxref.dat 64;	echo "<_build/data";;
     queens)	echo "-n12";;
     rsg)	sed 's/<poem>2500/<poem>100000/' $B/rsg.dat >_build/data
 		echo "<_build/data";;
@@ -73,10 +72,9 @@ filter() {
 rm -rf _build
 mkdir -p _build
 go build -o _build/goconc ../cmd/goconc || exit 1
-havej=; command -v java >/dev/null && havej=1
 
-echo "              gocon          icont          jcont      CPU, as a multiple of gocon's"
-echo "            CPU   real     CPU   real     CPU   real      icont    jcont"
+echo "              gocon          icont      icont's CPU, as a"
+echo "            CPU   real     CPU   real   multiple of gocon's"
 for p; do
     d=_build/$p
     mkdir -p $d/go
@@ -89,7 +87,6 @@ for p; do
     _build/goconc -o $d/go/main.go $d/$p.icn || continue
     go build -o $d/$p.gox ./$d/go || continue
     (cd $d && icont -s -o $p.ixe $p.icn) || continue
-    [ -n "$havej" ] && (cd $d && $JCONT -s -o $p.jxe $p >/dev/null 2>&1) || true
 
     # the output, with OUTPUT set so that there is some
     OUTPUT=1 sh -c "$d/$p.ixe $a" 2>&1 | filter >$d/i.out
@@ -101,10 +98,7 @@ for p; do
     [ $n = 1 ] || note="$note  ($n runs)"
     g=$(cpu "$d/$p.gox $a" $n)
     i=$(cpu "$d/$p.ixe $a" $n)
-    j="- -"
-    [ -x $d/$p.jxe ] && j=$(cpu "$d/$p.jxe $a" $n)
-    echo "$p $g $i $j" | awk -v note="$note" '{
-	printf "%-9s %5s  %5s   %5s  %5s   %5s  %5s   %8s %8s%s\n", $1, $2, $3, $4, $5, $6, $7,
-	    ($2 > 0) ? sprintf("%.1f", $4 / $2) : "-",
-	    ($6 != "-" && $2 > 0) ? sprintf("%.1f", $6 / $2) : "-", note }'
+    echo "$p $g $i" | awk -v note="$note" '{
+	printf "%-9s %5s  %5s   %5s  %5s   %8s%s\n", $1, $2, $3, $4, $5,
+	    ($2 > 0) ? sprintf("%.1f", $4 / $2) : "-", note }'
 done

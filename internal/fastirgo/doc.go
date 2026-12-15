@@ -1,4 +1,4 @@
-// Package fastirgo compiles a program from Jcon's intermediate
+// Package fastirgo compiles a program from icon-in-icon's intermediate
 // representation (IR) to Go, as package irgo does, but made fast: to
 // compare with gocon's other ways of running a program.
 //

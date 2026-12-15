@@ -1,12 +1,12 @@
 // Package front gets the decorated syntax tree of an Icon source file,
-// or its ucode, from Jcon's translator, jtran.  That is an Icon program,
+// or its ucode, from icon-in-icon's translator.  That is an Icon program,
 // and this module has it as gocon translated it (package jtran).  It is
 // run inside this process, with the source file and what it writes in
 // memory (rt.Embed).
 //
 // It need not be: if $JTRAN is set, that is a command to run as the
-// translator, and if $JCONT is set, that jcont is run for a tree
-// ("jcont -A").  The translator is then a process of its own, given a
+// translator, and if $JCONT is set, that iconf is run for a tree
+// ("iconf -A").  The translator is then a process of its own, given a
 // copy of the source file in a directory of its own.  That is what makes
 // it possible to have this module with no translator in it, or with
 // one that is wrong, and make the translator again (see
@@ -74,10 +74,9 @@ func translated(in Input, args ...string) (files map[string][]byte, said []byte,
 	}
 	path := in.Path
 	base := filepath.Base(path)
-	// (-icon: the predefined symbols are those of the features in
-	// &features, which are gocon's, as Icon defines them; otherwise they
-	// would be a fixed list of Jcon's)
-	args = append([]string{"preproc", base, "-icon"}, args...)
+	// (The predefined symbols are those of the features in &features,
+	// which are gocon's, as Icon defines them.)
+	args = append([]string{"preproc", base}, args...)
 
 	// The translator does not see the directory of the source file, so
 	// $include must be told where the files are: the current directory
@@ -88,8 +87,8 @@ func translated(in Input, args ...string) (files map[string][]byte, said []byte,
 	lpath := strings.Join(dirs, ":")
 
 	words := strings.Fields(os.Getenv("JTRAN"))
-	if jcont := os.Getenv("JCONT"); jcont != "" && slices.Contains(args, "ast_json") {
-		words, args = []string{jcont, "-s", "-A"}, []string{base}
+	if iconf := os.Getenv("JCONT"); iconf != "" && slices.Contains(args, "ast_json") {
+		words, args = []string{iconf, "-s", "-A"}, []string{base}
 	}
 	// The extensions of the Icon system add their features, as graphics.
 	for _, path := range ext.System() {
@@ -166,7 +165,7 @@ func setenv(name, value string) (restore func()) {
 // $LPATH.  What a file left undeclared, and another declares, is made a
 // reference to that global.
 //
-// A path that ends in .json is taken to be a tree that jcont -A has
+// A path that ends in .json is taken to be a tree that iconf -A has
 // already written; the text is then that of the source file it names, if
 // that is beside it, and otherwise nil.
 func Tree(path string, more ...string) (*ast.File, []byte, error) {

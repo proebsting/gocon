@@ -1,5 +1,5 @@
 // Package interp runs an Icon program as Icon's own interpreter does:
-// Jcon's translator writes the program as ucode, the code of Icon's
+// icon-in-icon's translator writes the program as ucode, the code of Icon's
 // virtual machine, and a machine here carries it out.  The values, the
 // operators, the functions and the co-expressions are those of package
 // rt, the run-time system of the Go that gocon writes.

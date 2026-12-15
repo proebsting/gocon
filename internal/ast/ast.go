@@ -1,7 +1,7 @@
-// Package ast reads the decorated syntax tree that "jcont -A" writes.
+// Package ast reads the decorated syntax tree that "iconf -A" writes.
 //
-// The format is defined by Jcon: tran/jcon-ast.schema.json is its schema
-// and the header of tran/ast_sem.icn describes the semantic members.
+// The format is defined by icon-in-icon: tran/icon-ast.schema.json is its
+// schema and the header of tran/ast_sem.icn describes the semantic members.
 // One Node type serves for every kind of node; a member that a kind of
 // node does not have is nil or empty.
 package ast
@@ -151,11 +151,11 @@ func Parse(data []byte) (*File, error) {
 	if err := json.Unmarshal(data, &f); err != nil {
 		return nil, err
 	}
-	if f.Format != "jcon-ast" {
-		return nil, fmt.Errorf("not a jcon-ast document (format %q)", f.Format)
+	if f.Format != "icon-ast" {
+		return nil, fmt.Errorf("not a icon-ast document (format %q)", f.Format)
 	}
 	if f.Version != Version {
-		return nil, fmt.Errorf("jcon-ast version %d is not supported (want %d)", f.Version, Version)
+		return nil, fmt.Errorf("icon-ast version %d is not supported (want %d)", f.Version, Version)
 	}
 	return &f, nil
 }

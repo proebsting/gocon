@@ -1,4 +1,4 @@
-{"format":"jcon-ir","version":1,"revision":1,"source_file":"cxtrace.icn","declarations":[
+{"format":"icon-ir","version":1,"revision":1,"source_file":"cxtrace.icn","declarations":[
 {"type":"Function","coord":{"type":"Coordinate","file":"cxtrace.icn","line":4,"column":11},"name":"main","paramList":[],"accumulate":null,"localList":[],"staticList":[],"codeList":[
  {"type":"Chunk","label":{"type":"Label","value":"a_Ident_8_start","serial":225},"insnList":[
   {"type":"Var","coord":{"type":"Coordinate","file":"cxtrace.icn","line":9,"column":23},"lhs":{"type":"Tmp","name":"tmp6"},"name":"dsusp","rval":"rval"},

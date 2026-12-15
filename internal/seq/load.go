@@ -10,7 +10,7 @@ import (
 	"gocon/rt"
 )
 
-// The IR as JSON: see ir_json.icn in Jcon's tran directory.  One struct
+// The IR as JSON: see ir_json.icn in icon-in-icon's tran directory.  One struct
 // has the fields of all the instructions; each has some of them.
 type (
 	jDoc struct {
@@ -87,11 +87,11 @@ func Load(name string, files ...string) (*Program, error) {
 		if err := json.Unmarshal(data, &d); err != nil {
 			return nil, fmt.Errorf("%s: %v", file, err)
 		}
-		if d.Format != "jcon-ir" {
-			return nil, fmt.Errorf("%s: not Jcon's IR", file)
+		if d.Format != "icon-ir" {
+			return nil, fmt.Errorf("%s: not icon-in-icon's IR", file)
 		}
 		if d.Revision < 1 { // which added rval and suspends
-			return nil, fmt.Errorf("%s: written by a jcont older than revision 1 of the IR", file)
+			return nil, fmt.Errorf("%s: written by an iconf older than revision 1 of the IR", file)
 		}
 		docs = append(docs, d)
 	}
@@ -261,7 +261,7 @@ func (p *Program) procedure(d jDecl) error {
 					// The value will do: nothing can change the
 					// variable before the one instruction that
 					// reads the temporary dereferences it, as
-					// Jcon's IR generator promises.
+					// icon-in-icon's IR generator promises.
 					in.op = valueOf[in.op]
 				}
 			case "Key":
@@ -374,7 +374,7 @@ func (p *Program) procedure(d jDecl) error {
 
 // keepVariable undoes rval for the Var of code (a chunk so far) that last
 // put something in tmp, if there is one.  It is for the left operand of
-// x @ c, which Jcon's IR generator marks rval: the value transmitted is
+// x @ c, which icon-in-icon's IR generator marks rval: the value transmitted is
 // x's, but icont shows the variable in a traceback, (variable = 5) @ c.
 func keepVariable(code []insn, tmp int) {
 	for i := len(code) - 1; i >= 0; i-- {

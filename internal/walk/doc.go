@@ -5,7 +5,7 @@
 //
 // # The tree
 //
-// The tree is Jcon's, as package front gets it from the source (Jcon's
+// The tree is icon-in-icon's, as package front gets it from the source (icon-in-icon's
 // translator runs in this process; nothing outside Go is needed).  Load
 // makes an expression (expr) of each node: a literal becomes its value,
 // an identifier its variable, an operator the function of the run-time

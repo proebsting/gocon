@@ -32,7 +32,7 @@
 //     run-time system allocates.  Where only the value is wanted, and
 //     it is fetched at once (nothing that could change it is evaluated
 //     before the operation that uses it), the value is had instead (see
-//     builder.operands).  The rule is that by which Jcon's IR generator
+//     builder.operands).  The rule is that by which icon-in-icon's IR generator
 //     sets "rval" on a Var.
 //
 // What it writes, tracing and errors included, is what walk writes.  It

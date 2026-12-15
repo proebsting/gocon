@@ -1,10 +1,10 @@
-// Package irgo compiles a program from Jcon's intermediate
+// Package irgo compiles a program from icon-in-icon's intermediate
 // representation (IR) to Go.  It is written to be read, as a reference
 // for compiling the IR; package fastirgo is the one made fast.
 //
-// The IR is what "jcont -fd -i" writes, as JSON: the IR that Jcon's
-// own back end lowers, with sites, joins and flags as they are (see
-// tran/ir.icn in Jcon's repository).  irgo compiles it as package seq
+// The IR is what "iconf -fd -i" writes, as JSON: the IR with
+// sites, joins and flags, which Jcon's back end lowered first (see
+// tran/ir.icn in icon-in-icon's repository).  irgo compiles it as package seq
 // interprets it, and the Go it writes is, for each procedure, seq's
 // interpreter loop with the decoding gone:
 //

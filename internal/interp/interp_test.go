@@ -112,7 +112,7 @@ func firstDifference(got, want []byte) string {
 	return ""
 }
 
-// TestStoredUcode reads and links the ucode of Jcon's translator that
+// TestStoredUcode reads and links the ucode of icon-in-icon's translator that
 // internal/jtran has, which is there so that the interpreter can be the
 // translator (see internal/jtran/regen).
 func TestStoredUcode(t *testing.T) {
