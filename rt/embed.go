@@ -11,7 +11,7 @@ import (
 
 // This file is for a Go program that has an Icon program inside it, as
 // gocon translated it to a package, and runs it as a part of itself and
-// not as a process: gocon's own commands do so with Jcon's translator.
+// not as a process: gocon's own commands do so with the translator.
 
 // Memory, if it is not nil, has files that are in memory and not on
 // disk, by the names that open is given.  While it is set, a file that
@@ -66,6 +66,8 @@ func (e *Embedded) Run(run func()) (status int) {
 	errout.w = bufio.NewWriter(e.Errout)
 	memory := Memory
 	Memory = e.Files
+	// what a translated program sets as it begins, for itself alone
+	traces, dumps := Traces, Dumps
 	e.done = make(chan int, 1)
 	embedded = e
 
@@ -84,6 +86,7 @@ func (e *Embedded) Run(run func()) (status int) {
 		}
 	}
 	Memory = memory
+	Traces, Dumps = traces, dumps
 	embedded = nil
 	Fresh()
 	return status
