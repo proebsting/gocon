@@ -7,6 +7,9 @@ gocon's run-time system.  This file asked for changes to the IR that
 would help it.  Revision 1 of the IR's JSON form (December 2026) made
 most of them, and seq now requires that revision.
 
+(Jcon's front end is now icon-in-icon, and `jcont -fd -i` is its
+`iconf -fd -i`.)
+
 ## Done in revision 1
 
 - **`rval` on `ir_Var`**, set where the variable's value may be fetched

@@ -6,9 +6,14 @@ gocon is and how to use it; this says what was tried, what it showed,
 and what was left alone and why.  Each finding has its date, and says
 how it was measured, so that it can be measured again.
 
-The programs are Jcon's benchmarks (`../jcon/bmark`) and Jcon's
+The programs are Jcon's benchmarks (`bench/jcon`) and Jcon's
 translator, 13,000 lines of Icon, run on its own source.  Times are CPU
 seconds, user and system, on one machine; `icont` is Icon 9.5.25a.
+
+Jcon's front end became a project of its own, icon-in-icon, in December
+2026, and gocon takes its translator from there.  What is said here of
+Jcon's translator and of its IR was measured before that; `jcont -fd -i`
+is now `iconf -fd -i`, and the IR is the same.
 
 ## The translator (gocon)
 
@@ -389,8 +394,8 @@ made smaller there):
 | recursive generators | 0.17 | 0.28 | 0.04 | 0.16 | 0.61 |
 
 It is faster than goconx on all of them, and than icont on some.  It
-is not in the distribution: the IR needs Jcon's translator to the IR,
-which is in Java, and `internal/jtran` leaves that part out.
+is not in the distribution: the IR needs the part of the translator
+that makes it, which `internal/jtran` leaves out.
 
 Where it differs from Icon: for `f ! l` the traceback and `&trace` give
 the line of the `!`, where icont gives the line of what came before it

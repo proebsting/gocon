@@ -8,7 +8,8 @@ The first release.  `&version` is "Gocon Version 0.1".
 
 A compiler from Icon to readable Go, with a run-time system in Go.  It
 needs only Go (1.24 or later): the front end is Jcon's translator, an
-Icon program, carried in the form gocon itself translates it to.
+Icon program (now a project of its own, icon-in-icon), carried in the
+form gocon itself translates it to.
 
 ### What it has
 
