@@ -27,7 +27,7 @@
 //	-p       have $ICONPROFILE, when the program runs, name a file for a
 //	         profile of it; this is so if $ICONPROFILE is set now
 //
-// Jcon's translator, which is inside gocont, makes the ucode (see
+// icon-in-icon's translator, which is inside gocont, makes the ucode (see
 // internal/front), and package interp links it.
 package main
 

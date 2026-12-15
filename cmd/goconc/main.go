@@ -24,8 +24,8 @@
 //
 // There is no -t: a translated program does not trace (see goconx).
 //
-// The Icon files are parsed by Jcon's translator, which is inside
-// goconc (see internal/front).  A file.json that "jcont -A" wrote may
+// The Icon files are parsed by icon-in-icon's translator, which is inside
+// goconc (see internal/front).  A file.json that "iconf -A" wrote may
 // be given in place of the first file.
 package main
 
