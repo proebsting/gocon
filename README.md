@@ -402,19 +402,19 @@ translation, and that of `rt` the representation of values.
 ## Speed
 
 `bench/run` times the benchmark programs of Jcon (`bench/jcon`; most
-are those of Icon), made larger, as translated by gocon, as run by the
-interpreter of Icon 9 (`icont`), and as compiled by Jcon.  CPU seconds
-on an Apple M1 Pro, with Go 1.27:
+are those of Icon), made larger, as translated by gocon and as run by
+the interpreter of Icon 9 (`icont`).  CPU seconds on an Apple M1 Pro,
+with Go 1.27 (`tgrlink` and `geddump` are each run 10 times):
 
-|         | gocon | icont | jcont |
-|---------|------:|------:|------:|
-| concord |  0.12 |  0.31 |  0.70 |
-| deal    |  1.19 |  1.15 |  1.29 |
-| ipxref  |  0.33 |  5.01 |  1.64 |
-| queens  |  0.45 |  0.95 |  0.87 |
-| rsg     |  0.53 |  0.97 |  0.91 |
-| tgrlink |  0.54 |  1.41 |  7.18 |
-| geddump |  0.56 |  1.15 |  7.23 |
+|         | gocon | icont |
+|---------|------:|------:|
+| concord |  0.12 |  0.30 |
+| deal    |  1.19 |  1.07 |
+| ipxref  |  0.37 |  4.66 |
+| queens  |  0.42 |  0.89 |
+| rsg     |  0.50 |  0.91 |
+| tgrlink |  0.50 |  1.28 |
+| geddump |  0.61 |  1.05 |
 
 Jcon's translator takes 6.9 seconds under `icont` to write the tree of
 its own source, and 0.8 seconds as gocon translates it.
