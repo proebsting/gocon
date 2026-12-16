@@ -15,7 +15,7 @@ import (
 // rt.Try2, rt.TryIs, rt.TryDo and rt.TrySeq calls and recovers from.
 //
 // The rest of the translator knows nothing of this, but that such an
-// operation can fail (kind).  It is done in two places that everything
+// operation can fail (kind), and so resume its operands (mark).  It is done in two places that everything
 // goes through: each, which gives the result of an expression to its
 // continuation, and p, which writes a line.
 
@@ -28,6 +28,39 @@ func canRaise(n *ast.Node) bool {
 		return true
 	}
 	return false
+}
+
+// resumesOnError reports whether an error in n, when it has the results of
+// its parts, resumes the last of them.  An assignment to a variable that
+// is named raises none, nor does e1 ? e2 once e2 has a result.
+func resumesOnError(n *ast.Node) bool {
+	switch {
+	case n.Type == "Binop" && n.Op == ":=":
+		return n.Left.Type != "Ident"
+	case n.Type == "Scan":
+		return n.Op != "?"
+	}
+	return canRaise(n)
+}
+
+// bounded returns the parts of n that the language never resumes, whatever
+// n is part of.
+func bounded(n *ast.Node) []*ast.Node {
+	switch n.Type {
+	case "ProcBody":
+		return n.NexprList
+	case "Compound":
+		if len(n.ExprList) > 0 {
+			return n.ExprList[:len(n.ExprList)-1]
+		}
+	case "Initial", "Not", "Return", "Repeat", "If", "Case":
+		return []*ast.Node{n.Expr}
+	case "While", "Until":
+		return []*ast.Node{n.Expr, n.Body}
+	case "Every", "Suspend":
+		return []*ast.Node{n.Body}
+	}
+	return nil
 }
 
 // safe has the functions of the run-time system that raise no error.

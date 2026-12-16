@@ -1435,13 +1435,21 @@ func (g *gen) procedure(p *proc) string {
 // from there it follows for the part of an expression that is evaluated
 // last, if what is done with its result cannot fail: once is true for n
 // if that holds for the expression that n is part of.
+//
+// ast_sem takes it that a run-time error ends the program.  Where &error
+// may make it a failure, which resumes the operands, bounded (guard.go)
+// says which parts are bounded.
 func (g *gen) mark(n *ast.Node, once bool) {
-	if n.Sem != nil && n.Sem.Boundedness == "bounded" {
+	last := map[*ast.Node]bool{}
+	if g.errConv {
+		for _, c := range bounded(n) {
+			last[c] = true
+		}
+	} else if n.Sem != nil && n.Sem.Boundedness == "bounded" {
 		once = true
 	}
 	g.once[n] = once
-	last := map[*ast.Node]bool{}
-	if once {
+	if once && !(g.errConv && resumesOnError(n)) {
 		switch n.Type {
 		case "Binop":
 			_, augmented := strings.CutSuffix(n.Op, ":=")
