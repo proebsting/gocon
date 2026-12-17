@@ -14,7 +14,7 @@ import (
 
 // Compile returns the Go of the program whose IR is in files, which
 // "iconf -fd -i" wrote; name is what &progname is to be.  The Go is
-// package main, and imports gocon/rt and gocon/internal/irgo/run, so it
+// package main, and imports gocon/rt and gocon/internal/ir/irgo/run, so it
 // is built inside gocon's module.
 func Compile(name string, files ...string) ([]byte, error) {
 	var docs []ir.Doc

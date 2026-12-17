@@ -602,35 +602,26 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `cmd/gocon`, `cmd/gocont`, `cmd/goconx`, `cmd/goconc` | the commands |
 | `cmd/goconweb`, `web` | gocon as WebAssembly, and the page that has it |
 | `cmd/goconlib` | translates a library of Icon for the page, a file to a name |
+| `internal` | the ways a program is run, each with a README; [internal/README.md](internal/README.md) compares them |
+| `internal/frontend` | icon-in-icon's translator, as gocon translates it (`itran`), and what gets and reads what it writes (`front`, `ast`) |
+| `internal/tree` | what reads the syntax tree: `goconc`, the translator to Go; `walk` and `fastwalk`, experiments |
+| `internal/ucode` | ucode's files, and `goconx`, the interpreter |
+| `internal/ir` | the IR, and what reads it: `seq`, `irgo` and `fastirgo`, experiments |
 | `internal/sandbox` | translates and runs programs that are text in memory, many in one process |
-| `internal/ucode` | the files that hold ucode, and the program that gocont writes |
 | `internal/getopt` | the options of the commands, read as Icon's are |
-| `internal/ucode/goconx` | the interpreter: it reads ucode, links it and carries it out |
-| `internal/tree/walk` | an experiment, not in the distribution: an interpreter that evaluates the syntax tree, written to be read as a reference for what Icon's expressions mean |
-| `internal/tree/fastwalk` | an experiment, not in the distribution: walk made fast, to compare with the other interpreters |
-| `internal/ir/irgo` | an experiment, not in the distribution: a compiler of icon-in-icon's IR to Go, written to be read as a reference |
-| `internal/ir/fastirgo` | an experiment, not in the distribution: irgo made fast, to compare with the other ways of running a program |
-| `internal/ir/seq` | an experiment, not in the distribution: an interpreter of icon-in-icon's intermediate code, whose generators are sequences in the shape of Go's `iter.Seq` |
-| `internal/frontend/front` | gets the syntax tree of a program, or its ucode, and of what it links |
-| `internal/frontend/itran` | icon-in-icon's translator, as gocon translates it (generated; its licence, which is Jcon's, is beside it) |
-| `internal/frontend/ast` | reads the tree |
-| `internal/tree/goconc` | the translator |
-| `rt` | the run-time system, of the translated programs and of the interpreter |
+| `internal/icontests` | gives the tests the programs of icon-tests |
+| `rt` | the run-time system, which every way of running a program shares |
 | `graphics` | Icon's graphics, an extension, which is a module of its own |
 | `graphics/desktop` | its windows on the screen, with GLFW: a module of its own again, which needs cgo |
 | `ext` | what an extension is written with, and how an Icon system reaches one; `ext/extest` is one for the tests |
 | `test` | the tests of translated programs, and scripts that try Icon's own test suite and program library |
-| `internal/icontests` | gives the tests the programs of icon-tests |
 | `bench` | scripts that run the performance suite of icon-tests: `bench/run` for the translated Go, `bench/seq` for every runner (and `doc/TIMINGS.md`) |
 | `doc` | how gocon differs from Icon 9; findings: what was measured, and what was left alone; the latest timings; extensions; graphics |
 | `expt` | experiments that the design rests on |
 
-`internal/frontend/itran/regen` makes `internal/frontend/itran/itran.go` again from the
-sources in `../icon-in-icon/tran`, and says which of them it takes.  It needs a
-translator to do so, which is the `itran.go` there is.  The translator
-is also there as ucode (`itran.u1`, `itran.u2`), which regen makes too,
-so that goconx can be the translator if `itran.go` is lost or wrong:
-regen says how.
+`internal/frontend/itran/itran.go` is made again from icon-in-icon's
+sources by `regen` beside it; [internal/frontend/README.md](internal/frontend/README.md)
+says when and how, and how to make it if it is lost.
 
 ## Findings
 

@@ -4,7 +4,7 @@
 //	fastirgo [-o file.go] main.json [other.json ...]
 //
 // It writes the Go to standard output, or to the file -o names.  The Go
-// is package main and imports gocon/rt and gocon/internal/fastirgo/run, so
+// is package main and imports gocon/rt and gocon/internal/ir/fastirgo/run, so
 // it is built inside gocon's module.  It is for trying package fastirgo,
 // and is not part of gocon's distribution.
 package main

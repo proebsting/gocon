@@ -1,4 +1,4 @@
-// Package gen translates a decorated Icon syntax tree into Go source.
+// Package goconc translates a decorated Icon syntax tree into Go source.
 //
 // # The translation
 //

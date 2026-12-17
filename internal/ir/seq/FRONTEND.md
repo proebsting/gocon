@@ -1,6 +1,6 @@
 # Requests to icon-in-icon's IR generator, from gocon's seq interpreter
 
-gocon has an interpreter of icon-in-icon's IR (`gocon/internal/seq`), built on
+gocon has an interpreter of icon-in-icon's IR (`gocon/internal/ir/seq`), built on
 the design in `DESIGN.md`, which is Jcon's.  It reads the JSON that
 `iconf -fd -i` writes, and it runs the tests and benchmarks of icon-tests on
 gocon's run-time system.  This file asked for changes to the IR that

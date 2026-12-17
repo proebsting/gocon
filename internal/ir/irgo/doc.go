@@ -38,7 +38,7 @@
 // the Go imports.
 //
 // The Go is package main, and imports gocon/rt and
-// gocon/internal/irgo/run, so it must be built inside gocon's module.
+// gocon/internal/ir/irgo/run, so it must be built inside gocon's module.
 // irgo is not part of gocon's distribution; the command irgo writes the
 // Go of a program.
 package irgo
