@@ -96,7 +96,7 @@ func compare(t *testing.T, name, out string, img *image.RGBA) {
 // TestPrograms runs the programs of testdata that need no events, and
 // compares what they write and draw with what they are to.
 func TestPrograms(t *testing.T) {
-	for _, name := range []string{"shapes", "text", "images", "fonts", "dashes"} {
+	for _, name := range []string{"shapes", "text", "images", "fonts", "dashes", "nargs"} {
 		out, img := run(t, name, Headless{})
 		compare(t, name, out, img)
 	}

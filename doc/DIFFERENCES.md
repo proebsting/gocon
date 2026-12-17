@@ -96,7 +96,6 @@ This document is that information for gocon.
 | The profile's timer counts every millisecond, and not processor time | system defined | distribution | yes | yes |
 | The line of a call that begins a line of a longer expression, when it is traced | system defined | book | yes | yes |
 | The traceback of a run-time error does not end with the operation, and the line of `f ! l`; less of it in a co-expression | system defined | book | yes | no |
-| `args(open)` is -2 | system defined | distribution | yes | yes |
 
 ## Essential
 
@@ -572,14 +571,6 @@ of an error in a procedure that a co-expression called has that call but
 not `main()` before it (`messages/errt06` in icon-tests); and if the error
 is in the co-expression's own expression, activating a null value for
 one, the message has no file, line or traceback (`messages/errt18`).
-
-### `args(open)`
-
-*Source: distribution.*
-
-`args(open)` is -2 in gocon, since `open` takes any number of arguments
-after the second, for the attributes of a window.  Icon built without
-graphics gives 2.
 
 ## Checked, and not different
 

@@ -47,7 +47,24 @@ func Use(p *ext.Package) error {
 		}
 		extended.keywords[name] = k
 	}
+	openArity()
 	return nil
+}
+
+// openArity makes args(open) what Icon gives: 2, as open(name, mode)
+// in an Icon without graphics, or -3 if an extension has a mode for
+// open (see openExtended), as open(name, mode, attr, ...) in an Icon
+// with graphics, where what follows the mode is a window's attributes.
+// The arity is also how many arguments open is given when it is called
+// as a value: the rest are dropped.
+func openArity() {
+	arity := 2
+	for name := range funcs {
+		if strings.HasPrefix(name, "open(") {
+			arity = -3
+		}
+	}
+	funcs["open"].arity = arity
 }
 
 // extended is what extensions have given the program, which is the
@@ -72,6 +89,7 @@ func (x *extensions) drop() map[string]*Proc {
 		theirs[name] = funcs[name]
 		delete(funcs, name)
 	}
+	openArity()
 	return theirs
 }
 
@@ -79,6 +97,7 @@ func (x *extensions) put(theirs map[string]*Proc) {
 	for name, p := range theirs {
 		funcs[name] = p
 	}
+	openArity()
 }
 
 // extProc is the function f of an extension as a function of Icon.  It

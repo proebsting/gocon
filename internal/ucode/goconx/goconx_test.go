@@ -36,7 +36,6 @@ func TestPrograms(t *testing.T) {
 	differs := map[string]string{
 		"icon/arizona/ilib": "the elements of a set are in another order",
 		"icon/arizona/kwds": "&progname is the path it is run by, and &regions is not Arizona's",
-		"jcon/nargs":        "args(open) is -2, and 2 in an Icon without graphics",
 	}
 	programs := append(icontests.Programs(t, icontests.Groups...), icontests.Load(t, "gocon", "../../../test")...)
 	for _, p := range programs {

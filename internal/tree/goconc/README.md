@@ -50,10 +50,10 @@ written (`guard.go`).
 From Icon 9, as the tests name them (`test/run_test.go`): the traceback
 of a run-time error does not end with the operation that raised it,
 and in a co-expression begins without `main()` (or, for an error of the
-first activation, has no file, line or traceback); `args(open)` is -2;
-for `f ! l` the line is that of the expression; and a call that begins
-a line of a longer expression is traced with its own line, where Icon
-gives the line of what uses its result.  [`doc/DIFFERENCES.md`](../../../doc/DIFFERENCES.md)
+first activation, has no file, line or traceback); for `f ! l` the
+line is that of the expression; and a call that begins a line of a
+longer expression is traced with its own line, where Icon gives the
+line of what uses its result.  [`doc/DIFFERENCES.md`](../../../doc/DIFFERENCES.md)
 says why.
 
 As every runner of gocon does, it also differs from `icont` in two

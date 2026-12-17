@@ -302,8 +302,8 @@ Different:
 - `go test ./...` translates its 212 programs (the groups `language`,
   `jcon`, `icon`, `icon/arizona` and `messages` of `correctness`),
   builds and vets the Go, runs it, and compares what it writes with what
-  Icon 9 wrote.  The same programs are run under goconx.  205 are right
-  translated, but for the last line of tracebacks, and 209 under goconx;
+  Icon 9 wrote.  The same programs are run under goconx.  206 are right
+  translated, but for the last line of tracebacks, and 210 under goconx;
   the tests name the others and say why (see
   [doc/DIFFERENCES.md](doc/DIFFERENCES.md)).  Most of the group `jcon`
   is Jcon's test suite, and `icon` and `icon/arizona` are the rest of
@@ -519,7 +519,7 @@ where its time goes, and what its linker changes in the code.
 It is tested as gocon is:
 
 - `go test ./...` runs the 212 programs of icon-tests under goconx too,
-  and 209 give what Icon 9 gives, those of tracing and of the messages of
+  and 210 give what Icon 9 gives, those of tracing and of the messages of
   errors among them.  Error 301 is tested apart.
 - Of the 89 programs of Icon's suite, 85 give the expected output
   (`test/suite -x dir`): the four that trace do, and `ilib` differs

@@ -287,7 +287,7 @@ func init() {
 	function("stop", -1, vn(Stop))
 	function("read", 1, m1(Read))
 	function("reads", 2, m2(Reads))
-	function("open", -2, m1n(Open))
+	function("open", 2, m1n(Open)) // -3 with an extension's mode: see openArity
 	function("close", 1, v1(Close))
 	function("flush", 1, v1(Flush))
 	function("seek", 2, m2(Seek))

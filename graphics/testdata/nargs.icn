@@ -1,0 +1,11 @@
+# With graphics, open takes a window's attributes after its mode, as
+# open(fname, mode, attr[n]) in Icon's sources (fsys.r): args(open) is
+# -3, and open called as a value keeps all its arguments.  Without
+# graphics it is 2 (nargs of icon-tests' group jcon).
+procedure main(a)
+   local o, w
+   write("args(open) is ", args(open))
+   o := open
+   w := o("nargs", "g", "size=30,20") | stop("no window")
+   write("size is ", WAttrib(w, "size"))
+end

@@ -24,7 +24,6 @@ func TestPrograms(t *testing.T) {
 	differs := map[string]string{
 		"icon/arizona/ilib": "the elements of a set are in another order",
 		"icon/arizona/kwds": "&progname is the path it is run by, and &regions is not Arizona's",
-		"jcon/nargs":        "args(open) is -2, and 2 in an Icon without graphics",
 		"messages/applybad": `for "f ! l" Icon gives the line before`,
 		"messages/errt06":   "the traceback of an error in a co-expression does not begin with main()",
 		"messages/errt18":   "an error of the first activation in a co-expression has no file, line or traceback",

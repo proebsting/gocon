@@ -38,10 +38,10 @@ The package comment (`doc.go`) has the whole of it.
 
 ## Where it differs
 
-As its tests name them (`walk_test.go`): `args(open)` is -2;
-`name(s[i])` is not the name of a part of `s`; no termination dump; for
-`f ! l` a traceback gives the line of the `!`; and a call that begins a
-line of a longer expression is traced with its own line.
+As its tests name them (`walk_test.go`): `name(s[i])` is not the name
+of a part of `s`; no termination dump; for `f ! l` a traceback gives the
+line of the `!`; and a call that begins a line of a longer expression is
+traced with its own line.
 
 Like every runner of gocon, it also differs from `icont` in two programs
 whose output is Arizona's Icon's own: `icon/arizona/ilib` writes a set
