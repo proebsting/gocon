@@ -56,6 +56,11 @@ a line of a longer expression is traced with its own line, where Icon
 gives the line of what uses its result.  [`doc/DIFFERENCES.md`](../../../doc/DIFFERENCES.md)
 says why.
 
+As every runner of gocon does, it also differs from `icont` in two
+programs whose output is Arizona's Icon's own: `icon/arizona/ilib`
+writes a set in another order, and `icon/arizona/kwds` another
+`&regions` and `&progname`.
+
 ## Tests
 
 `go test ./test` translates the programs of icon-tests and gocon's own

@@ -299,13 +299,15 @@ Different:
   this directory (`../icon-tests`, or where `$ICON_TESTS` says).  It
   compares whole programs with what `icont` gives, checks conformance to
   the book, and times programs.
-- `go test ./...` translates its 192 programs (the groups `language`,
-  `jcon` and `messages` of `correctness`), builds and vets the Go, runs
-  it, and compares what it writes with what Icon 9 wrote.  The same
-  programs are run under goconx.  187 are right translated, but for the
-  last line of tracebacks, and 191 under goconx; the tests name the
-  others and say why (see [doc/DIFFERENCES.md](doc/DIFFERENCES.md)).
-  Most of the group `jcon` is Jcon's test suite.
+- `go test ./...` translates its 212 programs (the groups `language`,
+  `jcon`, `icon`, `icon/arizona` and `messages` of `correctness`),
+  builds and vets the Go, runs it, and compares what it writes with what
+  Icon 9 wrote.  The same programs are run under goconx.  205 are right
+  translated, but for the last line of tracebacks, and 209 under goconx;
+  the tests name the others and say why (see
+  [doc/DIFFERENCES.md](doc/DIFFERENCES.md)).  Most of the group `jcon`
+  is Jcon's test suite, and `icon` and `icon/arizona` are the rest of
+  Icon 9's.
 - `test` has what is gocon's own: an Icon without graphics, and with an
   extension that adds the feature `graphics` (`test/graphics`).  The
   profiling of `internal/ucode/goconx/testdata/profile` is compared with
@@ -315,7 +317,8 @@ Different:
   same other two, of sections that run past the end of a value.
 - Of the 89 programs of the test suite of Icon 9 (`tests/general` of
   the distribution), 85 give the expected output; `test/suite dir` runs
-  them, for a copy of the distribution in `dir`.  Of the other four,
+  them, for a copy of the distribution in `dir`; icon-tests has those
+  that are not in its group `jcon`.  Of the other four,
   two need functions written in C, loaded by `loadfunc` (`cfuncs`,
   `extlvals`), `kwds` differs in `&regions` and `&progname`, and `ilib`
   differs only in the order of a set.
@@ -515,8 +518,8 @@ where its time goes, and what its linker changes in the code.
 
 It is tested as gocon is:
 
-- `go test ./...` runs the 192 programs of icon-tests under goconx too,
-  and 191 give what Icon 9 gives, those of tracing and of the messages of
+- `go test ./...` runs the 212 programs of icon-tests under goconx too,
+  and 209 give what Icon 9 gives, those of tracing and of the messages of
   errors among them.  Error 301 is tested apart.
 - Of the 89 programs of Icon's suite, 85 give the expected output
   (`test/suite -x dir`): the four that trace do, and `ilib` differs

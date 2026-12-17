@@ -18,6 +18,8 @@ func TestPrograms(t *testing.T) {
 	}
 	// Where this interpreter is known to differ from Icon.
 	differs := map[string]string{
+		"icon/arizona/ilib":  "the elements of a set are in another order",
+		"icon/arizona/kwds":  "&progname is the path it is run by, and &regions is not Arizona's",
 		"jcon/nargs":         "args(open) is -2, and 2 in an Icon without graphics",
 		"language/namevalue": "name(s[i]) is not the name of a part of the variable s",
 		"messages/applybad":  `for "f ! l" it gives the line of the "!", and Icon the line before`,
@@ -25,7 +27,7 @@ func TestPrograms(t *testing.T) {
 		"messages/dumperror": "it writes no termination dump",
 		"messages/tracing":   "a call that begins a line of a longer expression is traced with its own line",
 	}
-	for _, p := range icontests.Programs(t, "language", "jcon", "messages") {
+	for _, p := range icontests.Programs(t, icontests.Groups...) {
 		t.Run(p.Group+"/"+p.Name, func(t *testing.T) {
 			if why, ok := differs[p.Group+"/"+p.Name]; ok {
 				t.Skip(why)

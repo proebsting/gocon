@@ -43,6 +43,11 @@ As its tests name them (`walk_test.go`): `args(open)` is -2;
 `f ! l` a traceback gives the line of the `!`; and a call that begins a
 line of a longer expression is traced with its own line.
 
+Like every runner of gocon, it also differs from `icont` in two programs
+whose output is Arizona's Icon's own: `icon/arizona/ilib` writes a set
+in another order, and `icon/arizona/kwds` another `&regions` and
+`&progname`.
+
 ## Running it
 
     go run ./internal/tree/walk/walkrun prog.icn [args ...]

@@ -22,6 +22,8 @@ func TestPrograms(t *testing.T) {
 	// Where a translated program is known to differ from Icon, but for
 	// the traceback's operation (see withoutOperation).
 	differs := map[string]string{
+		"icon/arizona/ilib": "the elements of a set are in another order",
+		"icon/arizona/kwds": "&progname is the path it is run by, and &regions is not Arizona's",
 		"jcon/nargs":        "args(open) is -2, and 2 in an Icon without graphics",
 		"messages/applybad": `for "f ! l" Icon gives the line before`,
 		"messages/errt06":   "the traceback of an error in a co-expression does not begin with main()",
@@ -35,7 +37,7 @@ func TestPrograms(t *testing.T) {
 		t.Fatal(err)
 	}
 	os.RemoveAll(build)
-	programs := append(icontests.Programs(t, "language", "jcon", "messages"), icontests.Load(t, "gocon", ".")...)
+	programs := append(icontests.Programs(t, icontests.Groups...), icontests.Load(t, "gocon", ".")...)
 	for _, p := range programs {
 		t.Run(p.Group+"/"+p.Name, func(t *testing.T) {
 			if why, ok := differs[p.Group+"/"+p.Name]; ok {

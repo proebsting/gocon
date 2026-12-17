@@ -36,7 +36,9 @@ and gives the machine shortcuts for them (`shortcut.go`).
 - About 1.7 times icont's time (`doc/TIMINGS.md`): slower than Icon's
   interpreter, which is written in C, and than the Go goconc writes.
 - It gives what Icon 9 gives on all the programs of icon-tests but
-  `jcon/nargs` (`args(open)` is -2).
+  `jcon/nargs` (`args(open)` is -2), and two whose output is Arizona's
+  Icon's own: `icon/arizona/ilib` (the order of a set) and
+  `icon/arizona/kwds` (`&regions` and `&progname`).
 - "The interpreter (goconx)" in
   [`doc/FINDINGS.md`](../../../doc/FINDINGS.md) has where its time goes
   and what was tried.

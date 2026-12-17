@@ -34,9 +34,11 @@ func TestPrograms(t *testing.T) {
 	bin := commands(t, "gocont", "goconx")
 	// Where goconx is known to differ from Icon.
 	differs := map[string]string{
-		"jcon/nargs": "args(open) is -2, and 2 in an Icon without graphics",
+		"icon/arizona/ilib": "the elements of a set are in another order",
+		"icon/arizona/kwds": "&progname is the path it is run by, and &regions is not Arizona's",
+		"jcon/nargs":        "args(open) is -2, and 2 in an Icon without graphics",
 	}
-	programs := append(icontests.Programs(t, "language", "jcon", "messages"), icontests.Load(t, "gocon", "../../../test")...)
+	programs := append(icontests.Programs(t, icontests.Groups...), icontests.Load(t, "gocon", "../../../test")...)
 	for _, p := range programs {
 		t.Run(p.Group+"/"+p.Name, func(t *testing.T) {
 			if why, ok := differs[p.Group+"/"+p.Name]; ok {

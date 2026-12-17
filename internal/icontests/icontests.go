@@ -3,8 +3,8 @@
 // what each writes under icont.  It is the directory beside gocon's, or
 // the one that $ICON_TESTS names.
 //
-// The programs are in groups: language, jcon and messages (see
-// correctness/README.md there).
+// The programs are in groups (see correctness/README.md there): those
+// that Groups names are the ones gocon's tests run.
 package icontests
 
 import (
@@ -17,6 +17,10 @@ import (
 	"testing"
 	"time"
 )
+
+// Groups are the groups of programs that gocon's tests run: all of
+// icon-tests' correctness suite but the programs that are not run.
+var Groups = []string{"language", "jcon", "messages", "icon", "icon/arizona"}
 
 // A Program is an Icon program, and what it is to write.
 type Program struct {
@@ -100,7 +104,7 @@ func Load(t testing.TB, group, dir string) []Program {
 // Find returns the program called name, which is in one of the groups.
 func Find(t testing.TB, name string) Program {
 	t.Helper()
-	for _, group := range []string{"language", "jcon", "messages"} {
+	for _, group := range Groups {
 		for _, p := range Programs(t, group) {
 			if p.Name == name {
 				return p
@@ -128,7 +132,8 @@ func (p Program) lines(t testing.TB, prefix string) (rest []string) {
 }
 
 // Prepare makes a directory for the program to be translated and run in,
-// with its files and the modules that it links, and returns it.
+// with its files, the modules that it links and the files that it reads,
+// and returns it.
 func (p Program) Prepare(t testing.TB) string {
 	t.Helper()
 	made := t.TempDir()
@@ -145,7 +150,9 @@ func (p Program) Prepare(t testing.TB) string {
 	for _, file := range files {
 		copyFile(file, filepath.Base(file))
 	}
-	for _, line := range p.lines(t, "#= library ") {
+	// gocon links source, so a module ("#= library") is only copied, as a
+	// file of data ("#= file") is.
+	for _, line := range append(p.lines(t, "#= library "), p.lines(t, "#= file ")...) {
 		if f := strings.Fields(line); len(f) == 2 {
 			copyFile(filepath.Join(p.dir, f[0]), f[1])
 		}
