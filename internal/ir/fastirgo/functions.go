@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"gocon/internal/ir"
 )
 
 // The Go functions of a procedure's code.  An invocation that may be
@@ -259,15 +261,15 @@ func (p *procedure) functions() error {
 
 // cuts reports whether the Cut in ends the function f: a site's closure
 // or a join's function that it names.
-func (p *procedure) cuts(in *jInsn, f *function) bool {
-	var list []jID
+func (p *procedure) cuts(in *ir.Insn, f *function) bool {
+	var list []ir.ID
 	switch f.kind {
 	case 'S':
 		list = in.SiteList
 	case 'J':
 		list = in.JoinList
 	}
-	return slices.ContainsFunc(list, func(id jID) bool { return id.ID == f.id })
+	return slices.ContainsFunc(list, func(id ir.ID) bool { return id.ID == f.id })
 }
 
 // resumesOf returns the ResumeSites of site.

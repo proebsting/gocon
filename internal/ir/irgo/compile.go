@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gocon/internal/ir"
 	"gocon/rt"
 )
 
@@ -16,9 +17,9 @@ import (
 // package main, and imports gocon/rt and gocon/internal/irgo/run, so it
 // is built inside gocon's module.
 func Compile(name string, files ...string) ([]byte, error) {
-	var docs []jDoc
+	var docs []ir.Doc
 	for _, file := range files {
-		d, err := read(file)
+		d, err := ir.Read(file)
 		if err != nil {
 			return nil, err
 		}
@@ -122,11 +123,11 @@ func (c *compiler) program(name string) ([]byte, error) {
 
 // A procedure is what is known of one as it is compiled.
 type procedure struct {
-	d       jDecl
+	d       ir.Decl
 	names   []string       // the parameters and locals, and names declared nowhere
 	local   map[string]int // by name
 	static  map[string]int //
-	insns   []jInsn        // the instructions of all the chunks
+	insns   []ir.Insn      // the instructions of all the chunks
 	chunk   []int          // where the chunk of each instruction begins
 	labels  map[string]int // the first instruction of each chunk
 	labelAt map[int]string // and the reverse
@@ -140,7 +141,7 @@ type procedure struct {
 
 // tmp returns the number of the temporary t, which is the IR's: t[3] is
 // tmp3.
-func (p *procedure) tmp(t *jTmp) int {
+func (p *procedure) tmp(t *ir.Tmp) int {
 	if t == nil {
 		return -1
 	}
@@ -161,7 +162,7 @@ func numbered(m map[string]int, id string) int {
 	return i
 }
 
-func (p *procedure) label(l *jLabel) int {
+func (p *procedure) label(l *ir.Label) int {
 	if l == nil {
 		return -1
 	}
@@ -170,7 +171,7 @@ func (p *procedure) label(l *jLabel) int {
 
 // site returns the number of the site of in, or -1 if it is never
 // resumed.
-func (p *procedure) site(in *jInsn) int {
+func (p *procedure) site(in *ir.Insn) int {
 	if in.Site == nil || !p.resumed[in.Site.ID] {
 		return -1
 	}
@@ -179,7 +180,7 @@ func (p *procedure) site(in *jInsn) int {
 
 // procedure compiles the procedure d: the Go function that is its code,
 // and the run.Proc that has it.
-func (c *compiler) procedure(d jDecl) error {
+func (c *compiler) procedure(d ir.Decl) error {
 	p := &procedure{
 		d: d, local: map[string]int{}, static: map[string]int{}, labels: map[string]int{},
 		resumed: map[string]bool{}, sites: map[string]int{},
@@ -299,7 +300,7 @@ func (p *procedure) insn(k int) string {
 		}
 	case "Call":
 		s += `Op: "call", `
-		args = append(args, p.tmp(&jTmp{in.Fn.Name}))
+		args = append(args, p.tmp(&ir.Tmp{Name: in.Fn.Name}))
 		for i := range in.ArgList {
 			args = append(args, p.tmp(&in.ArgList[i]))
 		}
@@ -323,7 +324,7 @@ func (p *procedure) insn(k int) string {
 
 // cut returns the sites that the Cut in abandons, of those that are
 // resumed.
-func (p *procedure) cut(in *jInsn) []int {
+func (p *procedure) cut(in *ir.Insn) []int {
 	var cut []int
 	for _, id := range in.SiteList {
 		if p.resumed[id.ID] {
@@ -342,8 +343,8 @@ func ints(a []int) string {
 }
 
 // describe returns the instruction in as a comment shows it.
-func describe(in *jInsn) string {
-	tmps := func(ts []jTmp) string {
+func describe(in *ir.Insn) string {
+	tmps := func(ts []ir.Tmp) string {
 		s := make([]string, len(ts))
 		for i, t := range ts {
 			s[i] = t.Name
@@ -407,7 +408,7 @@ func describe(in *jInsn) string {
 func (c *compiler) instruction(p *procedure, k int) (string, error) {
 	in := &p.insns[k]
 	lhs := p.tmp(in.Lhs)
-	t := func(x *jTmp) string { return fmt.Sprintf("t[%d]", p.tmp(x)) }
+	t := func(x *ir.Tmp) string { return fmt.Sprintf("t[%d]", p.tmp(x)) }
 	set := func(expr string) string { // the result is expr
 		if lhs < 0 {
 			return ""
@@ -451,9 +452,9 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		}
 		return set(c.literal(call("run.Real", strconv.Quote(lit)))), nil
 	case "StrLit":
-		return set(call("rt.Str", strconv.Quote(literalBytes(in.Val)))), nil
+		return set(call("rt.Str", strconv.Quote(ir.LiteralBytes(in.Val)))), nil
 	case "CsetLit":
-		return set(c.literal(call("rt.NewCset", strconv.Quote(literalBytes(in.Val))))), nil
+		return set(c.literal(call("rt.NewCset", strconv.Quote(ir.LiteralBytes(in.Val))))), nil
 	case "Move":
 		return set(t(in.Rhs)), nil
 	case "Deref":
@@ -479,7 +480,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		}
 		return c.operation(p, k, o)
 	case "Call":
-		p.tmp(&jTmp{in.Fn.Name})
+		p.tmp(&ir.Tmp{Name: in.Fn.Name})
 		for i := range in.ArgList {
 			p.tmp(&in.ArgList[i])
 		}

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gocon/internal/ir"
 	"gocon/rt"
 )
 
@@ -18,9 +19,9 @@ import (
 // package main, and imports gocon/rt and gocon/internal/fastirgo/run, so it
 // is built inside gocon's module.
 func Compile(name string, files ...string) ([]byte, error) {
-	var docs []jDoc
+	var docs []ir.Doc
 	for _, file := range files {
-		d, err := read(file)
+		d, err := ir.Read(file)
 		if err != nil {
 			return nil, err
 		}
@@ -92,7 +93,7 @@ type compiler struct {
 // uses finds whether the program may call display, variable or name,
 // or use &dump, or mention &error, and which globals are fixed (see
 // compiler).
-func (c *compiler) uses(docs []jDoc) {
+func (c *compiler) uses(docs []ir.Doc) {
 	reach := map[string]bool{"display": true, "variable": true, "name": true}
 	c.other = map[string]bool{}
 	for _, d := range docs {
@@ -117,7 +118,7 @@ func (c *compiler) uses(docs []jDoc) {
 						c.other[in.Name] = true
 					}
 				case "StrLit": // (what may be called by its name)
-					if reach[literalBytes(in.Val)] {
+					if reach[ir.LiteralBytes(in.Val)] {
 						c.frames = true
 					}
 				case "Key":
@@ -171,7 +172,7 @@ func (p *procedure) calledOnly(k int) bool {
 		in := &p.insns[j]
 		reads := p.readNames(in)
 		if in.Type == "Call" && in.Fn.Name == t.Name {
-			reads = p.readNames(&jInsn{ArgList: in.ArgList}) // (what it calls is not one)
+			reads = p.readNames(&ir.Insn{ArgList: in.ArgList}) // (what it calls is not one)
 		}
 		if slices.Contains(reads, t.Name) {
 			return false
@@ -233,12 +234,12 @@ func (c *compiler) program(name string) ([]byte, error) {
 
 // A procedure is what is known of one as it is compiled.
 type procedure struct {
-	d       jDecl
+	d       ir.Decl
 	names   []string        // the variables in the frame: the parameters, and perhaps the locals
 	local   map[string]int  // their index, by name
 	goLocal map[string]bool // the locals that are Go variables (l_name)
 	static  map[string]int  //
-	insns   []jInsn         // the instructions of all the chunks
+	insns   []ir.Insn       // the instructions of all the chunks
 	chunk   []int           // where the chunk of each instruction begins
 	labels  map[string]int  // the first instruction of each chunk
 	labelAt map[int]string  // and the reverse
@@ -329,7 +330,7 @@ func (p *procedure) mentions(in byte) {
 
 // tmp returns the number of the temporary t, which is the IR's: t3 is
 // tmp3.
-func (p *procedure) tmp(t *jTmp) int {
+func (p *procedure) tmp(t *ir.Tmp) int {
 	if t == nil {
 		return -1
 	}
@@ -355,7 +356,7 @@ func numbered(m map[string]int, id string) int {
 	return i
 }
 
-func (p *procedure) label(l *jLabel) int {
+func (p *procedure) label(l *ir.Label) int {
 	if l == nil {
 		return -1
 	}
@@ -382,7 +383,7 @@ func (p *procedure) load() {
 
 // procedure compiles the procedure d: the Go function that is its code,
 // and the run.Proc that has it.
-func (c *compiler) procedure(d jDecl) (err error) {
+func (c *compiler) procedure(d ir.Decl) (err error) {
 	p := &procedure{
 		d: d, local: map[string]int{}, goLocal: map[string]bool{}, static: map[string]int{},
 		labels: map[string]int{}, labelAt: map[int]string{}, resumed: map[string]bool{},
@@ -729,7 +730,7 @@ func (p *procedure) operands(k int) []int {
 			args = append(args, p.tmp(&in.ArgList[i]))
 		}
 	case "Call":
-		args = append(args, p.tmp(&jTmp{in.Fn.Name}))
+		args = append(args, p.tmp(&ir.Tmp{Name: in.Fn.Name}))
 		for i := range in.ArgList {
 			args = append(args, p.tmp(&in.ArgList[i]))
 		}
@@ -795,7 +796,7 @@ func ints(a []int) string {
 func (c *compiler) instruction(p *procedure, k int) (string, error) {
 	in := &p.insns[k]
 	lhs := p.dest(k)
-	t := func(x *jTmp) string { return p.read(p.tmp(x)) }
+	t := func(x *ir.Tmp) string { return p.read(p.tmp(x)) }
 	set := func(expr string) string { // the result is expr
 		if lhs < 0 {
 			return ""
@@ -838,9 +839,9 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		}
 		return set(c.literal(call("run.Real", strconv.Quote(lit)))), nil
 	case "StrLit":
-		return set(call("rt.Str", strconv.Quote(literalBytes(in.Val)))), nil
+		return set(call("rt.Str", strconv.Quote(ir.LiteralBytes(in.Val)))), nil
 	case "CsetLit":
-		return set(c.literal(call("rt.NewCset", strconv.Quote(literalBytes(in.Val))))), nil
+		return set(c.literal(call("rt.NewCset", strconv.Quote(ir.LiteralBytes(in.Val))))), nil
 	case "Move":
 		return set(t(in.Rhs)), nil
 	case "Deref":
@@ -881,7 +882,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 		p.ops[k] = o
 		return c.operation(p, k, o)
 	case "Call":
-		p.tmp(&jTmp{in.Fn.Name})
+		p.tmp(&ir.Tmp{Name: in.Fn.Name})
 		for i := range in.ArgList {
 			p.tmp(&in.ArgList[i])
 		}
@@ -899,7 +900,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 				args += fmt.Sprintf("f.Args[%d] = %s\n", i, p.read(a))
 			}
 		}
-		fn := p.value(p.tmp(&jTmp{in.Fn.Name}))
+		fn := p.value(p.tmp(&ir.Tmp{Name: in.Fn.Name}))
 		if known {
 			if p.isResumed(in) {
 				return at + args + p.invokeEach(c, k, fmt.Sprintf("proc_%s.Each(f, %d, %d, ", name, k, len(in.ArgList))), nil
@@ -988,7 +989,7 @@ func (c *compiler) instruction(p *procedure, k int) (string, error) {
 
 // isResumed reports whether in is an invocation that is resumed, and
 // is given a closure for its results.
-func (p *procedure) isResumed(in *jInsn) bool {
+func (p *procedure) isResumed(in *ir.Insn) bool {
 	return in.Site != nil && p.resumed[in.Site.ID] && p.mode[in.Site.ID] == 'N'
 }
 
@@ -1160,7 +1161,7 @@ func (c *compiler) reversible(p *procedure, k int) string {
 
 // siteMode returns how the site of the invocation in is resumed, or 0
 // if it is not.
-func (p *procedure) siteMode(in *jInsn) byte {
+func (p *procedure) siteMode(in *ir.Insn) byte {
 	if in.Site == nil || !p.resumed[in.Site.ID] {
 		return 0
 	}
@@ -1178,7 +1179,7 @@ func (c *compiler) resumeSite(p *procedure, k int) string {
 	case 'R':
 		return fmt.Sprintf("rt.Assign(%s, %s)\n", siteVar(xVar, in.Site.ID), siteVar(oldVar, in.Site.ID)) + p.jump(p.failure(k))
 	case 'T':
-		inv := slices.IndexFunc(p.insns, func(j jInsn) bool {
+		inv := slices.IndexFunc(p.insns, func(j ir.Insn) bool {
 			return j.Type == "Call" && j.Site != nil && j.Site.ID == in.Site.ID
 		})
 		return fmt.Sprintf("f.TraceAt = %d\n", inv) + c.first(p, k, fmt.Sprintf("%s()", siteVar(stepVar, in.Site.ID)))
@@ -1838,20 +1839,20 @@ func (p *procedure) tracesOperands(k int) bool {
 }
 
 // reads returns the temporaries that the instruction in reads.
-func (p *procedure) reads(in *jInsn) []int {
+func (p *procedure) reads(in *ir.Insn) []int {
 	var ts []int
-	for _, t := range []*jTmp{in.Rhs, in.Value, in.Target, in.Expr, in.Subject, in.Pos} {
+	for _, t := range []*ir.Tmp{in.Rhs, in.Value, in.Target, in.Expr, in.Subject, in.Pos} {
 		if t != nil {
 			ts = append(ts, p.tmp(t))
 		}
 	}
-	for _, list := range [][]jTmp{in.ArgList, in.ValueList} {
+	for _, list := range [][]ir.Tmp{in.ArgList, in.ValueList} {
 		for i := range list {
 			ts = append(ts, p.tmp(&list[i]))
 		}
 	}
 	if in.Type == "Call" {
-		ts = append(ts, p.tmp(&jTmp{in.Fn.Name}))
+		ts = append(ts, p.tmp(&ir.Tmp{Name: in.Fn.Name}))
 	}
 	if in.Type == "Deliver" {
 		if t, ok := p.delivered[in.Join.ID]; ok { // (it gives the join its value)
@@ -1862,14 +1863,14 @@ func (p *procedure) reads(in *jInsn) []int {
 }
 
 // readNames returns the names of the temporaries that in reads.
-func (p *procedure) readNames(in *jInsn) []string {
+func (p *procedure) readNames(in *ir.Insn) []string {
 	var names []string
-	for _, t := range []*jTmp{in.Rhs, in.Value, in.Target, in.Expr, in.Subject, in.Pos} {
+	for _, t := range []*ir.Tmp{in.Rhs, in.Value, in.Target, in.Expr, in.Subject, in.Pos} {
 		if t != nil {
 			names = append(names, t.Name)
 		}
 	}
-	for _, list := range [][]jTmp{in.ArgList, in.ValueList} {
+	for _, list := range [][]ir.Tmp{in.ArgList, in.ValueList} {
 		for _, t := range list {
 			names = append(names, t.Name)
 		}
@@ -1986,8 +1987,8 @@ func (c *compiler) function(p *procedure, i int) string {
 }
 
 // describe returns the instruction in as a comment shows it.
-func describe(in *jInsn) string {
-	tmps := func(ts []jTmp) string {
+func describe(in *ir.Insn) string {
+	tmps := func(ts []ir.Tmp) string {
 		s := make([]string, len(ts))
 		for i, t := range ts {
 			s[i] = t.Name

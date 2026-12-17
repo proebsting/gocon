@@ -3,95 +3,21 @@ package seq
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
-	"unicode/utf8"
 
+	"gocon/internal/ir"
 	"gocon/rt"
-)
-
-// The IR as JSON: see ir_json.icn in icon-in-icon's tran directory.  One struct
-// has the fields of all the instructions; each has some of them.
-type (
-	jDoc struct {
-		Format       string
-		Revision     int
-		Declarations []jDecl
-	}
-	jDecl struct {
-		Type       string
-		Name       string
-		NameList   []string // Global
-		FieldList  []string // Record
-		ParamList  []string
-		Accumulate *int
-		LocalList  []string
-		StaticList []string
-		CodeList   []jChunk
-		CodeStart  *jLabel
-		Suspends   json.RawMessage // not null if the procedure may suspend
-	}
-	jChunk struct {
-		Label    jLabel
-		InsnList []jInsn
-	}
-	jLabel struct{ Value string }
-	jTmp   struct{ Name string }
-	jID    struct{ ID string }
-	jCoord struct {
-		File string
-		Line int
-	}
-	jFn struct { // a Tmp for a Call, an Operator for an OpFunction
-		Type  string
-		Name  string
-		Arity int
-		Rval  *string
-	}
-	jJoin struct {
-		ID           string
-		SuccessLabel jLabel
-	}
-	jInsn struct {
-		Type                                   string
-		Coord                                  *jCoord
-		Lhs                                    *jTmp
-		Name                                   string
-		Val                                    json.RawMessage
-		FailLabel                              *jLabel
-		Site                                   *jID
-		Fn                                     *jFn
-		ArgList, ValueList                     []jTmp
-		TargetLabel, StartLabel, CoexpLabel    *jLabel
-		ResumeLabel, ThenLabel, ElseLabel      *jLabel
-		Join                                   *jJoin
-		Flag                                   *jID
-		SiteList                               []jID
-		Expr, Value, Rhs, Target, Subject, Pos *jTmp
-		Field                                  string
-		Rval                                   *string // of a Var: see below
-	}
 )
 
 // Load reads the IR of the files and makes a program of them, the
 // main procedure being in one of them.  Name is what &progname is to be.
 func Load(name string, files ...string) (*Program, error) {
 	rt.SetProgname(rt.Str(name))
-	var docs []jDoc
+	var docs []ir.Doc
 	for _, file := range files {
-		data, err := os.ReadFile(file)
+		d, err := ir.Read(file)
 		if err != nil {
 			return nil, err
-		}
-		var d jDoc
-		if err := json.Unmarshal(data, &d); err != nil {
-			return nil, fmt.Errorf("%s: %v", file, err)
-		}
-		if d.Format != "icon-ir" {
-			return nil, fmt.Errorf("%s: not icon-in-icon's IR", file)
-		}
-		if d.Revision < 1 { // which added rval and suspends
-			return nil, fmt.Errorf("%s: written by an iconf older than revision 1 of the IR", file)
 		}
 		docs = append(docs, d)
 	}
@@ -99,7 +25,7 @@ func Load(name string, files ...string) (*Program, error) {
 	p := &Program{index: map[string]int{}}
 	// The declarations first, so that a procedure knows which of the
 	// names it uses are global.
-	var records []jDecl
+	var records []ir.Decl
 	for _, d := range docs {
 		for _, dc := range d.Declarations {
 			switch dc.Type {
@@ -167,7 +93,7 @@ func (p *Program) global(name string) int {
 }
 
 // procedure adds the procedure d to the program.
-func (p *Program) procedure(d jDecl) error {
+func (p *Program) procedure(d ir.Decl) error {
 	pr := &proc{name: d.Name, prog: p, nparams: len(d.ParamList), varargs: d.Accumulate != nil}
 	pr.suspends = len(d.Suspends) > 0 && string(d.Suspends) != "null"
 	pr.names = append(append(pr.names, d.ParamList...), d.LocalList...)
@@ -187,7 +113,7 @@ func (p *Program) procedure(d jDecl) error {
 	// The temporaries, sites, joins and flags are numbered, and each
 	// label is the index of its chunk's first instruction.
 	tmps := map[string]int{}
-	tmp := func(t *jTmp) int {
+	tmp := func(t *ir.Tmp) int {
 		if t == nil {
 			return -1
 		}
@@ -220,7 +146,7 @@ func (p *Program) procedure(d jDecl) error {
 		}
 	}
 	var missing error
-	label := func(l *jLabel) int {
+	label := func(l *ir.Label) int {
 		if l == nil {
 			return -1
 		}
@@ -241,7 +167,7 @@ func (p *Program) procedure(d jDecl) error {
 			if j.Site != nil && resumed[j.Site.ID] {
 				in.site = numbered(sites, j.Site.ID)
 			}
-			args := func(ts ...*jTmp) {
+			args := func(ts ...*ir.Tmp) {
 				for _, t := range ts {
 					in.args = append(in.args, tmp(t))
 				}
@@ -281,9 +207,9 @@ func (p *Program) procedure(d jDecl) error {
 				}
 				in.op, in.val = opConst, v
 			case "StrLit":
-				in.op, in.val = opConst, rt.Str(bytes(j.Val))
+				in.op, in.val = opConst, rt.Str(ir.LiteralBytes(j.Val))
 			case "CsetLit":
-				in.op, in.val = opConst, rt.NewCset(bytes(j.Val))
+				in.op, in.val = opConst, rt.NewCset(ir.LiteralBytes(j.Val))
 			case "Move":
 				in.op = opMove
 				args(j.Rhs)
@@ -308,7 +234,7 @@ func (p *Program) procedure(d jDecl) error {
 				}
 			case "Call":
 				in.op = opCall
-				in.args = append([]int{tmp(&jTmp{j.Fn.Name})}, in.args...)
+				in.args = append([]int{tmp(&ir.Tmp{Name: j.Fn.Name})}, in.args...)
 			case "ResumeSite":
 				in.op, in.n = opResume, numbered(sites, j.Site.ID)
 			case "EnterInit":
@@ -414,21 +340,6 @@ func (p *Program) variable(pr *proc, name string, local, static map[string]int) 
 	local[name] = len(pr.names)
 	pr.names = append(pr.names, name)
 	return opLocal, local[name]
-}
-
-// bytes returns the string or cset of a literal, whose characters are
-// written in JSON as Unicode's first 256.
-func bytes(raw json.RawMessage) string {
-	var s string
-	json.Unmarshal(raw, &s)
-	if utf8.ValidString(s) {
-		b := make([]byte, 0, len(s))
-		for _, r := range s {
-			b = append(b, byte(r))
-		}
-		return string(b)
-	}
-	return s
 }
 
 // straighten makes each instruction of code go straight to where it
