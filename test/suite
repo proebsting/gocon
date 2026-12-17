@@ -25,7 +25,7 @@ cp -R "$I/tests/general" $B/general
 for c in goconc gocont goconx; do
     go build -o $B/$c ./cmd/$c || exit 1
 done
-unset LPATH JCONT
+unset LPATH ICONF
 export IPATH="$I/ipl/procs"
 
 # interpreted name: has gocont make the program, and runs it (goconx does)

@@ -3,7 +3,7 @@
 // for compiling the IR; package fastirgo is the one made fast.
 //
 // The IR is what "iconf -fd -i" writes, as JSON: the IR with
-// sites, joins and flags, which Jcon's back end lowered first (see
+// sites, joins and flags, which icon-in-icon's own back end lowers first (see
 // tran/ir.icn in icon-in-icon's repository).  irgo compiles it as package seq
 // interprets it, and the Go it writes is, for each procedure, seq's
 // interpreter loop with the decoding gone:

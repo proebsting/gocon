@@ -1,16 +1,16 @@
 // Package front gets the decorated syntax tree of an Icon source file,
 // or its ucode, from icon-in-icon's translator.  That is an Icon program,
-// and this module has it as gocon translated it (package jtran).  It is
+// and this module has it as gocon translated it (package itran).  It is
 // run inside this process, with the source file and what it writes in
 // memory (rt.Embed).
 //
-// It need not be: if $JTRAN is set, that is a command to run as the
-// translator, and if $JCONT is set, that iconf is run for a tree
+// It need not be: if $ITRAN is set, that is a command to run as the
+// translator, and if $ICONF is set, that iconf is run for a tree
 // ("iconf -A").  The translator is then a process of its own, given a
 // copy of the source file in a directory of its own.  That is what makes
 // it possible to have this module with no translator in it, or with
 // one that is wrong, and make the translator again (see
-// internal/jtran/regen).
+// internal/itran/regen).
 package front
 
 import (
@@ -22,21 +22,21 @@ import (
 	"strings"
 
 	"gocon/internal/ast"
-	"gocon/internal/jtran"
+	"gocon/internal/itran"
 	"gocon/rt"
 
 	"gocon/ext"
 	"sort"
 )
 
-// A process that has runJtran in its environment is jtran.  It is this
+// A process that has runItran in its environment is itran.  It is this
 // program again: whatever imports this package can so be the translator.
-const runJtran = "GOCON_RUN_JTRAN"
+const runItran = "GOCON_RUN_ITRAN"
 
 func init() {
-	if os.Getenv(runJtran) != "" {
-		os.Unsetenv(runJtran)
-		jtran.Main()
+	if os.Getenv(runItran) != "" {
+		os.Unsetenv(runItran)
+		itran.Main()
 		os.Exit(0)
 	}
 }
@@ -86,8 +86,8 @@ func translated(in Input, args ...string) (files map[string][]byte, said []byte,
 	dirs := append([]string{here, there}, strings.FieldsFunc(os.Getenv("LPATH"), func(r rune) bool { return r == ' ' || r == ':' })...)
 	lpath := strings.Join(dirs, ":")
 
-	words := strings.Fields(os.Getenv("JTRAN"))
-	if iconf := os.Getenv("JCONT"); iconf != "" && slices.Contains(args, "ast_json") {
+	words := strings.Fields(os.Getenv("ITRAN"))
+	if iconf := os.Getenv("ICONF"); iconf != "" && slices.Contains(args, "ast_json") {
 		words, args = []string{iconf, "-s", "-A"}, []string{base}
 	}
 	// The extensions of the Icon system add their features, as graphics.
@@ -103,7 +103,7 @@ func translated(in Input, args ...string) (files map[string][]byte, said []byte,
 		files := map[string][]byte{base: src}
 		defer setenv("LPATH", lpath)()
 		defer setenv("PATHSEP", ":")()
-		status, said := rt.Embed(jtran.Main, args, files)
+		status, said := rt.Embed(itran.Main, args, files)
 		if status != 0 {
 			return nil, nil, fmt.Errorf("%s", strings.TrimSpace(string(said)))
 		}

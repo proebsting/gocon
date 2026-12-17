@@ -1,5 +1,5 @@
 proc echo
-	filen	jtran.icn
+	filen	itran.icn
 	local	0,001000,c
 	local	1,001000,flags
 	local	2,000020,p

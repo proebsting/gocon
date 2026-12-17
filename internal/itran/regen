@@ -1,19 +1,19 @@
 #!/bin/sh
 #
-#  internal/jtran/regen -- make jtran.go again from icon-in-icon's sources
+#  internal/itran/regen -- make itran.go again from icon-in-icon's sources
 #
-#  jtran.go is the translator of icon-in-icon (../icon-in-icon/tran, an
-#  Icon program) as gocon translates it, and jtran.u1 and jtran.u2 are its
+#  itran.go is the translator of icon-in-icon (../icon-in-icon/tran, an
+#  Icon program) as gocon translates it, and itran.u1 and itran.u2 are its
 #  ucode, which goconx can run.  The translator is needed to make itself
 #  again.  It is
 #
-#	the jtran.go there is, if nothing else is said;
-#	or icon-in-icon's own bin/iconf, if $JCONT is set to it;
-#	or what $JTRAN names, as "/dir/goconx /dir/jtran.u1" to have the
+#	the itran.go there is, if nothing else is said;
+#	or icon-in-icon's own bin/iconf, if $ICONF is set to it;
+#	or what $ITRAN names, as "/dir/goconx /dir/itran.u1" to have the
 #	interpreter run the ucode there is (absolute paths, both).
 #
-#  Use one of the last two if jtran.go is wrong or gone, with a jtran.go
-#  that has only "package jtran" and "func Main() {}" in its place.
+#  Use one of the last two if itran.go is wrong or gone, with a itran.go
+#  that has only "package itran" and "func Main() {}" in its place.
 #
 #  The sources are those of ../icon-in-icon/tran as they are, or of the
 #  directory $ITRAN_SRC.  Run make in icon-in-icon first: it makes
@@ -35,13 +35,13 @@ for f in dump do_ops preprocessor lexer ast ast_json ast_sem parse \
     gen_ucode itran_main
 do
     cat $T/$f.icn || exit 1
-done >$D/jtran.icn
+done >$D/itran.icn
 
-go run ./cmd/goconc -package jtran -o $D/jtran.go $D/jtran.icn || exit 1
-cp $D/jtran.go internal/jtran/jtran.go
+go run ./cmd/goconc -package itran -o $D/itran.go $D/itran.icn || exit 1
+cp $D/itran.go internal/itran/itran.go
 
-# its ucode, which the jtran.go just made writes
+# its ucode, which the itran.go just made writes
 go build -o $D/goconc ./cmd/goconc || exit 1
-(cd $D && env -u JTRAN GOCON_RUN_JTRAN=1 ./goconc preproc jtran.icn : yylex : parse : \
-    ast_sem : u_gen_File -out:jtran) || exit 1
-cp $D/jtran.u1 $D/jtran.u2 internal/jtran/
+(cd $D && env -u ITRAN GOCON_RUN_ITRAN=1 ./goconc preproc itran.icn : yylex : parse : \
+    ast_sem : u_gen_File -out:itran) || exit 1
+cp $D/itran.u1 $D/itran.u2 internal/itran/

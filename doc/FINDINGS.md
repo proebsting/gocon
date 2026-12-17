@@ -396,7 +396,7 @@ icon-tests):
 
 It is faster than goconx on all of them, and than icont on some.  It
 is not in the distribution: the IR needs the part of the translator
-that makes it, which `internal/jtran` leaves out.
+that makes it, which `internal/itran` leaves out.
 
 Where it differs from Icon: for `f ! l` the traceback and `&trace` give
 the line of the `!`, where icont gives the line of what came before it

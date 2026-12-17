@@ -74,14 +74,14 @@ func firstDifference(got, want []byte) string {
 }
 
 // TestStoredUcode reads and links the ucode of icon-in-icon's translator that
-// internal/jtran has, which is there so that the interpreter can be the
-// translator (see internal/jtran/regen).
+// internal/itran has, which is there so that the interpreter can be the
+// translator (see internal/itran/regen).
 func TestStoredUcode(t *testing.T) {
-	u, err := ucode.ReadPair("../jtran/jtran.u1")
+	u, err := ucode.ReadPair("../itran/itran.u1")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := interp.Link("jtran", []ucode.File{u}); err != nil {
+	if _, err := interp.Link("itran", []ucode.File{u}); err != nil {
 		t.Fatal(err)
 	}
 }

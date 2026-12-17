@@ -12,7 +12,7 @@
 #  bench/impl.  The times of the interpreters of the tree include
 #  translating the program to its tree, which they do as they begin.
 #
-#  It needs icon-in-icon's iconf for the IR: $JCONT, or
+#  It needs icon-in-icon's iconf for the IR: $ICONF, or
 #  ../icon-in-icon/bin/iconf (run make there first).
 #
 #  With -md, the times are written too as a Markdown document, file
@@ -39,7 +39,7 @@ do
 done
 GOCON=$(cd .. && pwd)
 GOCONC=$B/goconc GOCONT=$B/gocont GOCONX=$B/goconx BENCH_BUILD=$B
-BENCH_ICONF=${JCONT:-$(cd ../../icon-in-icon/bin && pwd)/iconf}
+BENCH_ICONF=${ICONF:-$(cd ../../icon-in-icon/bin && pwd)/iconf}
 export GOCON GOCONC GOCONT GOCONX BENCH_BUILD BENCH_ICONF
 [ $# -eq 0 ] || set -- -- "$@"
 "$T/performance/run" -n "$n" -md "$B/times.md" icont \

@@ -1,14 +1,14 @@
-# Requests to Jcon's IR generator, from gocon's seq interpreter
+# Requests to icon-in-icon's IR generator, from gocon's seq interpreter
 
-gocon has an interpreter of Jcon's IR (`gocon/internal/seq`), built on
+gocon has an interpreter of icon-in-icon's IR (`gocon/internal/seq`), built on
 the design in `DESIGN.md`, which is Jcon's.  It reads the JSON that
-`jcont -fd -i` writes, and it runs Jcon's test suite and benchmarks on
+`iconf -fd -i` writes, and it runs the tests and benchmarks of icon-tests on
 gocon's run-time system.  This file asked for changes to the IR that
 would help it.  Revision 1 of the IR's JSON form (December 2026) made
 most of them, and seq now requires that revision.
 
-(Jcon's front end is now icon-in-icon, and `jcont -fd -i` is its
-`iconf -fd -i`.)
+(The IR was Jcon's, and these requests were made of Jcon, whose front
+end is now icon-in-icon.)
 
 ## Done in revision 1
 
