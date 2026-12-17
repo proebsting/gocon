@@ -121,7 +121,7 @@ for Go code to call an Icon procedure, as a comparison for a sort would.
 |-----------------------|------------------|
 | `gocon`, `gocont`, `goconx` | a helper: a process that is started when the program first calls a function of it or uses a keyword, and ends with the program |
 | Go that `goconc` wrote | the same.  The Go has the name of the extension and where its manifest was, and does not import the extension, so the program is built as any other. |
-| a Go program with the Icon system in it, such as the page in a browser | in the process: a browser has no other.  `sandbox.Run.Extensions` and `interp.Link` take packages. |
+| a Go program with the Icon system in it, such as the page in a browser | in the process: a browser has no other.  `sandbox.Run.Extensions` and `goconx.Link` take packages. |
 
 A program that `gocont` keeps has the path of each manifest it linked.
 If the manifest is not there when the program is run, it is looked for

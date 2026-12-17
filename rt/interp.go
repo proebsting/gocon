@@ -8,7 +8,7 @@ import (
 )
 
 // What follows is for a program that is not Go text that gocon wrote: an
-// interpreter (see internal/interp), which has the variables of the Icon
+// interpreter (see internal/ucode/goconx), which has the variables of the Icon
 // program in slices of its own and its procedures as data.
 
 // A V that is a variable points to a Var, but for a named variable it

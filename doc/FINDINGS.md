@@ -107,7 +107,7 @@ worth a second form, a function that gives the next result.
 Ucode makes a variable of `x`, `x[i]` and `r.f` wherever they are, and
 the operation that takes one as an operand finds its value; for `x[i]`
 and `r.f` the variable is allocated.  A scan of each procedure as it is
-linked (`internal/interp/shortcut.go`) finds those whose value is all
+linked (`internal/ucode/goconx/shortcut.go`) finds those whose value is all
 that is used, as in `a[i] + 1` or `y := r.f`, and changes each to an
 operation that gives the value.  It follows the code from the one
 operation to the one that takes its result, counting what is put on the
@@ -223,7 +223,7 @@ copying of part of the stack above each generator frame is as in Icon.
 Scanning kept Icon's rule, which the tests needed: a scan is left when
 its frames are removed and when its procedure returns, fails or
 suspends, and entered again when the procedure is resumed
-(`internal/interp/scan.go`).
+(`internal/ucode/goconx/scan.go`).
 
 ### What a traceback costs a translated program (December 2026)
 
@@ -305,7 +305,7 @@ where it had used 3 GB.
 
 Jcon's translator can write its intermediate code (IR) as JSON
 (`jcont -fd -i`).  Its author, in
-`internal/seq/DESIGN.md`, proposed
+`internal/ir/seq/DESIGN.md`, proposed
 running it with every generator in the shape of Go's `iter.Seq`: it is
 given a function, yield, that it calls with each result, and it stops
 when yield returns false.  The code that uses a result of an invocation
@@ -317,7 +317,7 @@ resumed is always a stack, as this needs.
 
 gocon's run-time system was already of that shape: a function that
 generates is an `iter.Seq`, and the translated Go ranges over it.  So
-`internal/seq` needed no change to `rt`.  The interpreter of ucode
+`internal/ir/seq` needed no change to `rt`.  The interpreter of ucode
 cannot nest so, and makes a coroutine of each sequence it resumes
 (`iter.Pull`), or uses a second form of the function; this one calls
 the sequence with its yield, and nothing more.  `rt.Create` takes a
@@ -351,7 +351,7 @@ what profiles showed (`GOCON_CPUPROFILE`, and seqrun's `SEQMEMPROF`):
   carried out, so in `x + f()` the Var must give the variable.  This
   made the backtracking test 8% faster.  seq first found such Vars with
   a liveness analysis of the temporaries; at seq's request
-  (`internal/seq/FRONTEND.md`) Jcon's IR generator now marks them
+  (`internal/ir/seq/FRONTEND.md`) Jcon's IR generator now marks them
   (`rval`), from the tree, and marks a seventh more of them on two of the
   benchmarks.
 - For scanning, allocation was the cost: 3.2 GB for one test.  A
@@ -396,7 +396,7 @@ icon-tests):
 
 It is faster than goconx on all of them, and than icont on some.  It
 is not in the distribution: the IR needs the part of the translator
-that makes it, which `internal/itran` leaves out.
+that makes it, which `internal/frontend/itran` leaves out.
 
 Where it differs from Icon: for `f ! l` the traceback and `&trace` give
 the line of the `!`, where icont gives the line of what came before it
@@ -414,9 +414,9 @@ December 2026, from what the co-expression keeps of its failure
 Both read the tree that Jcon's translator decorates (`front.Tree`) and
 evaluate it in the shape of the seq design: each expression has
 `eval(f, yield)`, which calls `yield` with each result, so that
-backtracking is the nesting of Go calls.  `internal/walk` is written to
+backtracking is the nesting of Go calls.  `internal/tree/walk` is written to
 be read, as a reference for what Icon's expressions mean;
-`internal/fastwalk` began as a copy of it and is made fast.  Both use
+`internal/tree/fastwalk` began as a copy of it and is made fast.  Both use
 `rt` unchanged, and they write the same things, tracebacks and `&trace`
 included, as seq does, with the same exceptions.
 
@@ -487,14 +487,14 @@ closure, at each level.
 ### What they are (December 2026)
 
 Both read the IR that `jcont -fd -i` writes: the IR with sites, joins
-and flags, before Jcon lowers it for its own back end.  `internal/irgo`
+and flags, before Jcon lowers it for its own back end.  `internal/ir/irgo`
 is written to be read, as a reference.  It compiles a procedure as seq
 interprets it: the Go is seq's loop with the decoding gone, a case for
 each instruction that falls through to the next, and an invocation that
 may be resumed runs the code that uses its results by calling the
 procedure's code again, nested.  What seq does besides decoding is a
-small package (`internal/irgo/run`) that the Go imports.
-`internal/fastirgo` began as a copy, and is made fast.  Both use `rt`
+small package (`internal/ir/irgo/run`) that the Go imports.
+`internal/ir/fastirgo` began as a copy, and is made fast.  Both use `rt`
 unchanged, and write what seq writes on its tests, Jcon's suite and the
 error programs.
 
@@ -553,7 +553,7 @@ was.  On real programs it is in calls, nested runs and `rt`.
 ### Closures for the code that uses a generator's results (December 2026)
 
 fastirgo was then rewritten in the shape that
-`internal/seq/DESIGN.md` describes, which is how one would write Icon's
+`internal/ir/seq/DESIGN.md` describes, which is how one would write Icon's
 goal-directed evaluation in Go by hand.  A procedure is a Go function.
 An invocation that may be resumed is given a closure, its yield, that
 holds the code that uses each result; its ResumeSite returns true for

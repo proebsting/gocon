@@ -1,4 +1,4 @@
-# Adapter for the interpreter of the IR (internal/seq).
+# Adapter for the interpreter of the IR (internal/ir/seq).
 . "$(dirname "$adapter")/lib.sh"
 CONFIG=seq
 build() { ir "$1" && script "$2" "$BENCH_BUILD/seqrun" "$(pwd)/${1%.icn}.json" --; }

@@ -5,7 +5,7 @@
 //
 // The source file is translated, linked with the files it links, and
 // run with the arguments, by the interpreter that goconx is (see
-// internal/interp).  Nothing is written.  The file's name is given
+// internal/ucode/goconx).  Nothing is written.  The file's name is given
 // exactly, and need not end in .icn; "-" is standard input.  With -P
 // the program is the argument itself.
 //
@@ -22,9 +22,9 @@ import (
 	"os"
 	"strings"
 
-	"gocon/internal/front"
-	"gocon/internal/interp"
+	"gocon/internal/frontend/front"
 	"gocon/internal/ucode"
+	"gocon/internal/ucode/goconx"
 )
 
 func main() {
@@ -58,7 +58,7 @@ func main() {
 	}
 	// (as Icon's icon command, which links with profiling if $ICONPROFILE is set)
 	prog := &ucode.Program{Files: files, Profile: os.Getenv("ICONPROFILE") != ""}
-	interp.Exec(strings.TrimSuffix(in.Path, ".icn"), prog, args, true)
+	goconx.Exec(strings.TrimSuffix(in.Path, ".icn"), prog, args, true)
 }
 
 func quit(err error) {

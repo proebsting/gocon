@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"strings"
 
-	"gocon/internal/front"
-	"gocon/internal/interp"
+	"gocon/internal/frontend/front"
 	"gocon/internal/ucode"
+	"gocon/internal/ucode/goconx"
 	"gocon/rt"
 
 	"gocon/ext"
@@ -103,7 +103,7 @@ func (l Library) Check(source string, with ...*ext.Package) Checked {
 		c.Need = need
 		return c
 	}
-	p, err := interp.Link(name, files, with...)
+	p, err := goconx.Link(name, files, with...)
 	if err != nil {
 		c.Problems = append(c.Problems, Problem{Message: strings.TrimPrefix(err.Error(), name+": ")})
 		return c
@@ -148,7 +148,7 @@ var errorLine = regexp.MustCompile(`Line (\d+)`)
 // Do links the program and runs it, and returns when it has ended.
 func (r Run) Do() Ended {
 	files, _ := r.Library.linked(ucode.File{Name: name, U1: []byte(r.U1), U2: []byte(r.U2)})
-	p, err := interp.Link(strings.TrimSuffix(name, ".icn"), files, r.Extensions...)
+	p, err := goconx.Link(strings.TrimSuffix(name, ".icn"), files, r.Extensions...)
 	if err != nil {
 		fmt.Fprintln(r.Errout, err)
 		return Ended{Status: 1}

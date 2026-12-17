@@ -25,7 +25,7 @@
 // There is no -t: a translated program does not trace (see goconx).
 //
 // The Icon files are parsed by icon-in-icon's translator, which is inside
-// goconc (see internal/front).  A file.json that "iconf -A" wrote may
+// goconc (see internal/frontend/front).  A file.json that "iconf -A" wrote may
 // be given in place of the first file.
 package main
 
@@ -34,9 +34,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"gocon/internal/front"
-	"gocon/internal/gen"
+	"gocon/internal/frontend/front"
 	"gocon/internal/getopt"
+	"gocon/internal/tree/goconc"
 	"gocon/rt"
 )
 
@@ -115,11 +115,11 @@ func main() {
 	}
 	tree.Profile = profile
 	if undeclared {
-		for _, line := range gen.Undeclared(tree) {
+		for _, line := range goconc.Undeclared(tree) {
 			fmt.Fprintln(os.Stderr, line)
 		}
 	}
-	code, err := gen.GeneratePackage(tree, src, pkg)
+	code, err := goconc.GeneratePackage(tree, src, pkg)
 	if err != nil {
 		quit(err)
 	}

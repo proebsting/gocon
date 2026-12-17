@@ -16,7 +16,7 @@ gocon a portable counterpart of `loadfunc`, without C.
   co-expressions are the same Go objects either way.
 - Procedures on both sides are `*rt.Proc`.  The interpreter's own carry
   an `impl` (`rt/proc.go`); any other `rt.Proc` it calls as it calls a
-  built-in function (`internal/interp/call.go`).  So ucode could call a
+  built-in function (`internal/ucode/goconx/call.go`).  So ucode could call a
   translated procedure given to it as an `rt.Proc`.
 - Translated code calls a procedure value it does not know through
   `rt.Call`, so it could call an interpreted procedure given to it as a
@@ -32,7 +32,7 @@ gocon a portable counterpart of `loadfunc`, without C.
 1. *Globals and linking.*  A translated program's globals are Go
    variables (`var g rt.V`), and a call of a known procedure is a direct
    Go call (`f(x)`, giving `(rt.V, bool)`).  The interpreter's globals
-   are in its own table (`p.globals`, `internal/interp/link.go`).  The
+   are in its own table (`p.globals`, `internal/ucode/goconx/link.go`).  The
    translated side would have to export its globals as `*rt.V` and its
    procedures as `rt.Proc` values, and the interpreter's linker would
    resolve against that table the names ucode does not define.  Where

@@ -5,7 +5,7 @@
 //
 // The file is one that gocont wrote, which is ucode, the code of Icon's
 // virtual machine, and a machine in Go carries that out (see
-// internal/interp).  The run-time system is the one that the Go
+// internal/ucode/goconx).  The run-time system is the one that the Go
 // programs of goconc have, gocon/rt.  Such a file is executable, and
 // runs goconx on itself, so goconx is seldom named.
 //
@@ -21,8 +21,8 @@ import (
 	"fmt"
 	"os"
 
-	"gocon/internal/interp"
 	"gocon/internal/ucode"
+	"gocon/internal/ucode/goconx"
 )
 
 func main() {
@@ -47,5 +47,5 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	interp.Exec(file, prog, args[1:], false)
+	goconx.Exec(file, prog, args[1:], false)
 }

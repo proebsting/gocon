@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"gocon/internal/front"
-	"gocon/internal/gen"
+	"gocon/internal/frontend/front"
 	"gocon/internal/icontests"
+	"gocon/internal/tree/goconc"
 )
 
 func TestPrograms(t *testing.T) {
@@ -55,7 +55,7 @@ func translateAndRun(t *testing.T, p icontests.Program, dir string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, err := gen.Generate(tree, src)
+	code, err := goconc.Generate(tree, src)
 	if mkerr := os.MkdirAll(dir, 0o755); mkerr != nil {
 		t.Fatal(mkerr)
 	}
@@ -76,12 +76,12 @@ func translateAndRun(t *testing.T, p icontests.Program, dir string) {
 }
 
 // TestProfile translates the programs of goconx's test of profiling
-// (../internal/interp/testdata/profile) to be profiled, as "goconc -p"
+// (../internal/ucode/goconx/testdata/profile) to be profiled, as "goconc -p"
 // does, runs them with $ICONPROFILE, and compares the number of visits
 // to each line with icont's (profile/visits and profile/wide.visits).
 // The ticks of the timer, which depend on the machine, are not compared.
 func TestProfile(t *testing.T) {
-	dir, err := filepath.Abs("../internal/interp/testdata/profile")
+	dir, err := filepath.Abs("../internal/ucode/goconx/testdata/profile")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestProfile(t *testing.T) {
 				t.Fatal(err)
 			}
 			tree.Profile = true
-			code, err := gen.Generate(tree, src)
+			code, err := goconc.Generate(tree, src)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -179,7 +179,7 @@ func TestFeatures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	code, err := gen.Generate(tree, src)
+	code, err := goconc.Generate(tree, src)
 	if err != nil {
 		t.Fatal(err)
 	}

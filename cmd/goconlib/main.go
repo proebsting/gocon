@@ -20,7 +20,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gocon/internal/front"
+	"gocon/internal/frontend/front"
 )
 
 func main() {

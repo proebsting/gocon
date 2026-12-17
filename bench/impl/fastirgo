@@ -1,4 +1,4 @@
-# Adapter for the fast compiler of the IR to Go (internal/fastirgo).
+# Adapter for the fast compiler of the IR to Go (internal/ir/fastirgo).
 . "$(dirname "$adapter")/lib.sh"
 CONFIG=fastirgo
 build() { compiled "$BENCH_BUILD/fastirgo" "$1" "$2"; }

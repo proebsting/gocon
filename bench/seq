@@ -4,10 +4,10 @@
 #
 #  Runs the performance suite of icon-tests (../icon-tests beside gocon,
 #  or $ICON_TESTS) with icont as the standard, for the seq interpreter
-#  (internal/seq, on IR that iconf writes), the two interpreters of the
-#  syntax tree (internal/walk, the reference, and internal/fastwalk), the
-#  two compilers of the IR to Go (internal/irgo, the reference, and
-#  internal/fastirgo), goconx (on ucode that gocont writes) and goconc.
+#  (internal/ir/seq, on IR that iconf writes), the two interpreters of the
+#  syntax tree (internal/tree/walk, the reference, and internal/tree/fastwalk), the
+#  two compilers of the IR to Go (internal/ir/irgo, the reference, and
+#  internal/ir/fastirgo), goconx (on ucode that gocont writes) and goconc.
 #  Those that icon-tests does not know have their adapters in
 #  bench/impl.  The times of the interpreters of the tree include
 #  translating the program to its tree, which they do as they begin.
@@ -32,8 +32,8 @@ cd "$(dirname "$0")" || exit 1
 T=${ICON_TESTS:-../../icon-tests}
 B=$(pwd)/_build
 mkdir -p "$B"
-for c in cmd/goconc cmd/gocont cmd/goconx internal/seq/seqrun internal/walk/walkrun \
-    internal/fastwalk/fastwalkrun internal/irgo/irgo internal/fastirgo/fastirgo
+for c in cmd/goconc cmd/gocont cmd/goconx internal/ir/seq/seqrun internal/tree/walk/walkrun \
+    internal/tree/fastwalk/fastwalkrun internal/ir/irgo/irgo internal/ir/fastirgo/fastirgo
 do
     go build -o "$B/$(basename $c)" ../$c || exit 1
 done
@@ -57,9 +57,9 @@ Written by \`bench/seq -md\`, which says how they are taken; do not edit.
 The programs are those of the performance suite of icon-tests.
 
 - seq interprets icon-in-icon's IR.
-- walk and fastwalk interpret the syntax tree (internal/walk,
-  internal/fastwalk), with the translating to it in their times.
-- irgo and fastirgo are the Go that internal/irgo and internal/fastirgo
+- walk and fastwalk interpret the syntax tree (internal/tree/walk,
+  internal/tree/fastwalk), with the translating to it in their times.
+- irgo and fastirgo are the Go that internal/ir/irgo and internal/ir/fastirgo
   compile the IR to.
 - goconx interprets ucode.
 - goconc is the Go that gocon translates the program to.

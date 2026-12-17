@@ -1,7 +1,7 @@
 package sandbox
 
 import (
-	"gocon/internal/front"
+	"gocon/internal/frontend/front"
 	"gocon/internal/ucode"
 	"strings"
 	"testing"

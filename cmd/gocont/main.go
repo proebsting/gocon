@@ -28,7 +28,7 @@
 //	         profile of it; this is so if $ICONPROFILE is set now
 //
 // icon-in-icon's translator, which is inside gocont, makes the ucode (see
-// internal/front), and package interp links it.
+// internal/frontend/front), and package goconx links it.
 package main
 
 import (
@@ -39,10 +39,10 @@ import (
 	"strconv"
 	"strings"
 
-	"gocon/internal/front"
+	"gocon/internal/frontend/front"
 	"gocon/internal/getopt"
-	"gocon/internal/interp"
 	"gocon/internal/ucode"
+	"gocon/internal/ucode/goconx"
 	"gocon/rt"
 )
 
@@ -205,7 +205,7 @@ func main() {
 		quit("%v", err)
 	}
 	prog := &ucode.Program{Files: files, Trace: trace, Profile: profile || os.Getenv("ICONPROFILE") != ""}
-	linked, err := interp.Link(out, files)
+	linked, err := goconx.Link(out, files)
 	if err != nil {
 		quit("%v", err)
 	}
@@ -214,11 +214,11 @@ func main() {
 			fmt.Fprintln(os.Stderr, line)
 		}
 	}
-	goconx := ""
+	interpreter := ""
 	if self, err := os.Executable(); err == nil && !noPath {
-		goconx = filepath.Join(filepath.Dir(self), "goconx")
+		interpreter = filepath.Join(filepath.Dir(self), "goconx")
 	}
-	if err := os.WriteFile(out, prog.Bytes(goconx), 0o777); err != nil {
+	if err := os.WriteFile(out, prog.Bytes(interpreter), 0o777); err != nil {
 		quit("%v", err)
 	}
 	if info, err := os.Stat(out); err == nil && info.Mode().IsRegular() {
@@ -227,7 +227,7 @@ func main() {
 
 	if execute {
 		report("Executing:")
-		interp.Exec(out, prog, args, false)
+		goconx.Exec(out, prog, args, false)
 	}
 }
 

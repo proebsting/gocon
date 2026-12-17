@@ -75,7 +75,7 @@ func (p place) enter()         { procNow, Line = p.proc, p.line }
 func (p place) String() string { return fmt.Sprintf("line %d in %s", p.line, p.proc.File) }
 
 // maxLevel is how many calls of procedures can be under way before a
-// call is run-time error 301, as in goconx (see internal/interp).
+// call is run-time error 301, as in goconx (see internal/ucode/goconx).
 const maxLevel = 10000
 
 // An Activation is a call of a procedure that is under way.
