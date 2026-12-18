@@ -374,6 +374,16 @@ func isPos(n *ast.Node) bool {
 // operands are both variables.
 func isExchange(op string) bool { return op == ":=:" || op == "<->" }
 
+// callable reports whether the identifier n names a procedure, a record
+// constructor or a function: what a call may call directly.
+func (g *gen) callable(n *ast.Node) bool {
+	if n.Sem == nil {
+		return false
+	}
+	return n.Sem.Scope == "global" && (n.Sem.GlobalKind == "procedure" || n.Sem.GlobalKind == "record") ||
+		n.Sem.Scope == "undeclared" && builtins[n.Name].fn != ""
+}
+
 // isAssignment reports whether op assigns to its left operand, as := and
 // +:= do.  The reversible assignment <- is one of these.
 func isAssignment(op string) bool {
@@ -468,7 +478,7 @@ type gen struct {
 	// looks one up by name, so every procedure must be there as a value.
 	dynamic bool
 
-	// The procedures and functions that the program assigns to.  Such a
+	// The procedures and functions that the program may assign to.  Such a
 	// name is a variable, and a call of it is a call of its value.
 	reassigned map[string]bool
 
@@ -532,33 +542,46 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 		g.src[name] = strings.Split(string(text), "\n")
 	}
 
+	// A procedure, record constructor or function is called directly
+	// only if its name can never be given another value.  A name can be
+	// assigned to wherever it is a variable, as in "every (p | q) := 1",
+	// so a name counts as assigned to if it is anywhere but where only
+	// its value is had: as what a call calls, an argument of a call, the
+	// left operand of "!", or an element of a list.  Every name counts
+	// if the program calls variable, which finds the variable of a name
+	// given as a string.
 	g.reassigned = map[string]bool{}
-	var findAssigned func(n *ast.Node)
-	findAssigned = func(n *ast.Node) {
-		if n.Type == "Binop" && (isAssignment(n.Op) || isExchange(n.Op)) {
-			operands := []*ast.Node{n.Left}
-			if isExchange(n.Op) {
-				operands = append(operands, n.Right)
-			}
-			for _, x := range operands {
-				x = unparen(x)
-				if x == nil || x.Type != "Ident" || x.Sem == nil {
-					continue
-				}
-				if x.Sem.Scope == "global" && (x.Sem.GlobalKind == "procedure" || x.Sem.GlobalKind == "record") ||
-					x.Sem.Scope == "undeclared" && builtins[x.Name].fn != "" {
-					g.reassigned[x.Name] = true
-				}
-			}
+	called := map[string]bool{}      // the names that are had only as values
+	byName := false                  // the program calls variable
+	argLists := map[*ast.Node]bool{} // the arguments of the calls
+	var find func(n *ast.Node)
+	find = func(n *ast.Node) {
+		if n.Type == "Call" && n.Args != nil && n.Args.Type != "CoexpList" {
+			argLists[n.Args] = true
 		}
 		for _, c := range n.Children() {
-			findAssigned(c)
+			if c.Type == "Ident" && g.callable(c) {
+				valueOnly := n.Type == "Call" && c == n.Fn || argLists[n] ||
+					n.Type == "Binop" && n.Op == "!" && c == n.Left || n.Type == "ListConstructor"
+				if valueOnly {
+					called[c.Name] = true
+				} else {
+					g.reassigned[c.Name] = true
+				}
+			}
+			if c.Type == "Ident" && c.Sem != nil && c.Sem.Scope == "undeclared" && c.Name == "variable" {
+				byName = true
+			}
+			find(c)
 		}
 	}
 	for _, d := range f.Declarations {
 		if d.Type == "ProcDecl" {
-			findAssigned(d.Code)
+			find(d.Code)
 		}
+	}
+	if byName {
+		maps.Copy(g.reassigned, called)
 	}
 
 	var order []*proc
@@ -714,13 +737,21 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 		fmt.Fprintf(&body, "\n// The procedures as values.\nvar %s rt.V\n\nfunc init() {\n%s\n}\n",
 			strings.Join(values, ", "), strings.Join(inits, "\n"))
 	}
+	// The functions and record constructors that the program may assign
+	// to are variables too, which variable finds by name.
+	var named []string
 	for _, name := range slices.Sorted(maps.Keys(g.reassigned)) {
 		switch {
 		case g.records[name]:
-			fmt.Fprintf(&body, "var ctor_%s = rt.Constructor(%s) // the program assigns to it\n", name, mangle(name))
+			fmt.Fprintf(&body, "var ctor_%s = rt.Constructor(%s) // the program may assign to it\n", name, mangle(name))
+			named = append(named, fmt.Sprintf("rt.Reassigned(%q, &ctor_%s)", name, name))
 		case g.procs[name] == nil:
-			fmt.Fprintf(&body, "var fn_%s = rt.Func(%q) // the program assigns to it\n", name, name)
+			fmt.Fprintf(&body, "var fn_%s = rt.Func(%q) // the program may assign to it\n", name, name)
+			named = append(named, fmt.Sprintf("rt.Reassigned(%q, &fn_%s)", name, name))
 		}
+	}
+	if len(named) > 0 {
+		fmt.Fprintf(&body, "\nfunc init() {\n%s\n}\n", strings.Join(named, "\n"))
 	}
 	// A program with no procedure main is built, and stops when it starts
 	// with run-time error 117, as in Icon.

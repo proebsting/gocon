@@ -476,10 +476,14 @@ nothing changed; it nearly always is.
 This was first done by looking at the program instead: a call was made
 a single when it was built, if the name it called could never be given
 another value.  That needs every way of assigning to a name to be found.
-goconc's version of that rule looks only for an assignment to the name
-itself, and so calls `t` directly after `every (t | u) := gen` or
+goconc's version of that rule looked only for an assignment to the name
+itself, and so called `t` directly after `every (t | u) := gen` or
 `variable("t") := gen` (`language/callees` and `language/byname`).
-Finding out as the call is made needs no such rule, and is as fast
+goconc, which must know when it writes the Go, now counts a name as
+assigned to wherever it is but where only its value is had (what a
+call calls, an argument, the left of `!`, an element of a list), and
+every name if the program calls `variable`; none of the benchmarks
+changes.  Finding out as the call is made needs no such rule, and is as fast
 on concord and faster on calls of one result.
 
 Concord went from 1.05 to 0.95 seconds, and its allocations from 16.2

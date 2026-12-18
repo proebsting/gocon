@@ -302,7 +302,7 @@ Different:
 - `go test ./...` translates its 216 programs (the groups `language`,
   `jcon`, `icon`, `icon/arizona` and `messages` of `correctness`),
   builds and vets the Go, runs it, and compares what it writes with what
-  Icon 9 wrote.  The same programs are run under goconx.  207 are right
+  Icon 9 wrote.  The same programs are run under goconx.  209 are right
   translated, but for the last line of tracebacks, and 213 under goconx;
   the tests name the others and say why (see
   [doc/DIFFERENCES.md](doc/DIFFERENCES.md)).  Most of the group `jcon`
