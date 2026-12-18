@@ -312,9 +312,14 @@ Different:
   extension that adds the feature `graphics` (`test/graphics`).  The
   profiling of `internal/ucode/goconx/testdata/profile` is compared with
   icont's visits to each line.
-- Of the 192 conformance checks that are required of any Icon and that
-  `icont` passes, gocon passes all, both ways; `icont` and gocon fail the
-  same other two, of sections that run past the end of a value.
+- Of the 232 conformance checks that are required of any Icon, gocon
+  passes 225, both ways, and `icont` 226.  gocon fails two that `icont`
+  passes: a program with no `main` is refused when it is translated,
+  and is not run-time error 117; and `sortf(1, 1)` is error 115, not
+  125.  It passes one that `icont` fails, `end` straight after a
+  procedure's last expression.  Both fail the other five: three of the
+  escapes in literals and two of sections that run past the end of a
+  value.
 - Of the 89 programs of the test suite of Icon 9 (`tests/general` of
   the distribution), 85 give the expected output; `test/suite dir` runs
   them, for a copy of the distribution in `dir`; icon-tests has those
