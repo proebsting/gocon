@@ -1,0 +1,15 @@
+#!/bin/sh
+#
+#  doc/arch/build -- make the architecture documents
+#
+#  Writes the catalogs of the packages that the documents quote
+#  (doc/arch/declcat), then makes each document as a PDF.  Both are in
+#  doc/arch/_build, which git ignores: they are made again each time, from
+#  the source as it is.
+cd "$(dirname "$0")/../.." || exit 1
+out=doc/arch/_build
+go run ./doc/arch/declcat -o "$out" rt || exit 1
+for doc in rt; do
+    typst compile --root . "doc/arch/$doc.typ" "$out/$doc.pdf" || exit 1
+    echo "written: $out/$doc.pdf"
+done

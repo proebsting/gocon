@@ -622,6 +622,7 @@ and real workers.  That is how it has been tried: not yet in a browser.
 | `test` | the tests of translated programs, and scripts that try Icon's own test suite and program library |
 | `bench` | scripts that run the performance suite of icon-tests: `bench/run` for the translated Go, `bench/seq` for every runner (and `doc/TIMINGS.md`) |
 | `doc` | how gocon differs from Icon 9; findings: what was measured, and what was left alone; the latest timings; extensions; graphics |
+| `doc/arch` | overviews of the parts, in Typst, that quote the source as it is; `doc/arch/build` makes them as PDFs |
 | `expt` | experiments that the design rests on |
 
 `internal/frontend/itran/itran.go` is made again from icon-in-icon's
