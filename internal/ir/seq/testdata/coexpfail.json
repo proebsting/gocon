@@ -6,9 +6,7 @@
   {"type":"Join","id":"join2","successLabel":{"type":"Label","value":"a_Alt_2_success","serial":136},"tmp":{"type":"TmpLabel","name":"loc1"}}],"siteList":[
   {"type":"Site","id":"site7","tmp":{"type":"Tmp","name":"tmp1"}},
   {"type":"Site","id":"site8","tmp":{"type":"Tmp","name":"tmp5"}}]},
-  {"type":"Goto","coord":{"type":"Coordinate","file":"coexpfail.icn","line":6,"column":9},"targetLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15}}]},
- {"type":"Chunk","label":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"insnList":[
-  {"type":"Fail","coord":{"type":"Coordinate","file":"coexpfail.icn","line":7,"column":1}}]},
+  {"type":"Goto","coord":{"type":"Coordinate","file":"coexpfail.icn","line":6,"column":9},"targetLabel":{"type":"Label","value":"a_Empty_1_start","serial":155}}]},
  {"type":"Chunk","label":{"type":"Label","value":"a_Intlit_2_start","serial":62},"insnList":[
   {"type":"IntLit","coord":{"type":"Coordinate","file":"coexpfail.icn","line":3,"column":16},"lhs":{"type":"Tmp","name":"tmp5"},"val":21},
   {"type":"IntLit","coord":{"type":"Coordinate","file":"coexpfail.icn","line":3,"column":22},"lhs":{"type":"Tmp","name":"tmp6"},"val":21},
@@ -27,7 +25,10 @@
   {"type":"CoFail","coord":{"type":"Coordinate","file":"coexpfail.icn","line":3,"column":9}}]},
  {"type":"Chunk","label":{"type":"Label","value":"a_Stringlit_2_start","serial":150},"insnList":[
   {"type":"StrLit","coord":{"type":"Coordinate","file":"coexpfail.icn","line":6,"column":15},"lhs":{"type":"Tmp","name":"tmp3"},"len":14,"val":"b failed again"},
-  {"type":"Deliver","coord":{"type":"Coordinate","file":"coexpfail.icn","line":6,"column":13},"join":{"type":"Join","id":"join2","successLabel":{"type":"Label","value":"a_Alt_2_success","serial":136},"tmp":{"type":"TmpLabel","name":"loc1"}},"resumeLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15}}]},
+  {"type":"Deliver","coord":{"type":"Coordinate","file":"coexpfail.icn","line":6,"column":13},"join":{"type":"Join","id":"join2","successLabel":{"type":"Label","value":"a_Alt_2_success","serial":136},"tmp":{"type":"TmpLabel","name":"loc1"}},"resumeLabel":{"type":"Label","value":"a_Empty_1_start","serial":155}}]},
+ {"type":"Chunk","label":{"type":"Label","value":"a_Empty_1_start","serial":155},"insnList":[
+  {"type":"Key","coord":{"type":"Coordinate","file":"coexpfail.icn","line":7,"column":1},"lhs":null,"name":"null","failLabel":null,"site":null},
+  {"type":"Fail","coord":{"type":"Coordinate","file":"coexpfail.icn","line":7,"column":1}}]},
  {"type":"Chunk","label":{"type":"Label","value":"a_Ident_2_start","serial":50},"insnList":[
   {"type":"Var","coord":{"type":"Coordinate","file":"coexpfail.icn","line":3,"column":4},"lhs":{"type":"Tmp","name":"tmp1"},"name":"b","rval":null},
   {"type":"Create","coord":{"type":"Coordinate","file":"coexpfail.icn","line":3,"column":9},"lhs":{"type":"Tmp","name":"tmp2"},"coexpLabel":{"type":"Label","value":"a_Intlit_2_start","serial":62}},

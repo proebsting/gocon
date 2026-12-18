@@ -61,6 +61,10 @@ programs whose output is Arizona's Icon's own: `icon/arizona/ilib`
 writes a set in another order, and `icon/arizona/kwds` another
 `&regions` and `&progname`.
 
+And in `jcon/emptyexp`, which expects `icont`'s reading of `{}` and
+`()`, where gocon's front end follows the book's (see
+[`doc/DIFFERENCES.md`](../../../doc/DIFFERENCES.md)).
+
 ## Tests
 
 `go test ./test` translates the programs of icon-tests and gocon's own

@@ -572,6 +572,29 @@ not `main()` before it (`messages/errt06` in icon-tests); and if the error
 is in the co-expression's own expression, activating a null value for
 one, the message has no file, line or traceback (`messages/errt18`).
 
+## Where gocon follows the book and `icont` does not
+
+gocon's front end, icon-in-icon's translator, parses as the book's
+grammar says in two places where `icont` does not.  These are not
+differences from the language, but a program can see them.
+
+- **`{}` and `()`** are expressions that produce the null value.
+  `icont` takes them for an expression that was left out, so that they
+  vanish where leaving one out means something.  In gocon,
+  `if e1 then e2 else {}` has an else clause, and produces `&null` when
+  `e1` fails; `[{}]` is a list of one element; `f({})` passes one
+  argument; and `{}(a, b)` calls the null value, which is run-time error
+  106, after `a` and `b` are evaluated.  The book's grammar (Appendix
+  A, Syntax, p. 250) has "parenthesized-expression: ( expressionopt )"
+  and "compound-expression: { expression-sequence }", and gives neither
+  a special meaning.  icon-tests checks the book's reading in its
+  conformance checks `empty-expressions` and `empty-invoked`, and
+  `icont`'s in `jcon/emptyexp`, which gocon's tests skip for this.
+- **A procedure's body** is an expression sequence, as in the book's
+  grammar, so `end` may follow its last expression on the same line:
+  `procedure f(); write(3) end`.  `icont` refuses that ("missing
+  semicolon or operator").
+
 ## Checked, and not different
 
 These were thought, or written in earlier documents, to be differences;

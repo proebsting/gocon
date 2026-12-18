@@ -1325,7 +1325,7 @@ func (g *gen) procedure(p *proc) string {
 					if n.Sem.Within == "control" {
 						g.ctlBreak[id] = true
 					}
-					if n.Expr != nil && n.Expr.Type != "NoOp" {
+					if n.Expr != nil && !n.Expr.Empty() {
 						g.breakVals[id] = append(g.breakVals[id], n.Expr)
 					} else {
 						g.plain[id] = true
@@ -1878,7 +1878,7 @@ func (g *gen) fit(v []val, arity int) []val {
 func (g *gen) simple(n *ast.Node) (val, bool) {
 	n = unparen(n)
 	switch n.Type {
-	case "NoOp":
+	case "Empty", "NoOp":
 		return null, true
 	case "Ident":
 		if name, ok := g.variable(n); ok {
@@ -3588,7 +3588,7 @@ func (g *gen) stmt(n *ast.Node) {
 		g.eachLine = true
 	}
 	switch n.Type {
-	case "NoOp":
+	case "Empty", "NoOp":
 	case "Compound":
 		for _, e := range n.ExprList {
 			g.stmt(e)
@@ -3829,7 +3829,7 @@ func (g *gen) exit(n *ast.Node) {
 	// concerned, and its results are those of the loop.  With no
 	// operand the result is null.
 	operand := n.Expr
-	if operand != nil && operand.Type == "NoOp" {
+	if operand.Empty() {
 		operand = nil
 	}
 	write := g.brk[n.Sem.TargetLoop.ID]

@@ -5,7 +5,7 @@
   {"type":"Cut","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":9},"joinList":[],"siteList":[
   {"type":"Site","id":"site6","tmp":{"type":"Tmp","name":"tmp1"}},
   {"type":"Site","id":"site7","tmp":{"type":"Tmp","name":"tmp4"}}]},
-  {"type":"Goto","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":9},"targetLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15}}]},
+  {"type":"Goto","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":9},"targetLabel":{"type":"Label","value":"a_Empty_1_start","serial":109}}]},
  {"type":"Chunk","label":{"type":"Label","value":"a_Alt_1_success","serial":52},"insnList":[
   {"type":"Call","coord":{"type":"Coordinate","file":"errt12.icn","line":3,"column":9},"lhs":null,"fn":{"type":"Tmp","name":"tmp2"},"argList":[{"type":"Tmp","name":"tmp3"}],"failLabel":{"type":"Label","value":"a_Alt_1_resume","serial":51},"site":{"type":"Site","id":"site2","tmp":{"type":"Tmp","name":"tmp1"}}},
   {"type":"Cut","coord":{"type":"Coordinate","file":"errt12.icn","line":3,"column":9},"joinList":[
@@ -14,7 +14,8 @@
   {"type":"Site","id":"site3","tmp":{"type":"Tmp","name":"tmp5"}},
   {"type":"Site","id":"site4","tmp":{"type":"Tmp","name":"tmp6"}}]},
   {"type":"Goto","coord":{"type":"Coordinate","file":"errt12.icn","line":3,"column":9},"targetLabel":{"type":"Label","value":"a_Key_4_start","serial":75}}]},
- {"type":"Chunk","label":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"insnList":[
+ {"type":"Chunk","label":{"type":"Label","value":"a_Empty_1_start","serial":109},"insnList":[
+  {"type":"Key","coord":{"type":"Coordinate","file":"errt12.icn","line":6,"column":1},"lhs":null,"name":"null","failLabel":null,"site":null},
   {"type":"Fail","coord":{"type":"Coordinate","file":"errt12.icn","line":6,"column":1}}]},
  {"type":"Chunk","label":{"type":"Label","value":"a_Ident_2_start","serial":46},"insnList":[
   {"type":"Var","coord":{"type":"Coordinate","file":"errt12.icn","line":3,"column":4},"lhs":{"type":"Tmp","name":"tmp2"},"name":"write","rval":null},
@@ -27,10 +28,10 @@
   {"type":"IntLit","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":10},"lhs":{"type":"Tmp","name":"tmp5"},"val":1},
   {"type":"StrLit","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":15},"lhs":{"type":"Tmp","name":"tmp6"},"len":1,"val":"x"},
   {"type":"IntLit","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":12},"lhs":{"type":"Tmp","name":"tmp3"},"val":1},
-  {"type":"OpFunction","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":12},"lhs":{"type":"Tmp","name":"tmp3"},"fn":{"type":"Operator","name":"...","arity":3,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp5"},{"type":"Tmp","name":"tmp6"},{"type":"Tmp","name":"tmp3"}],"failLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15},"site":{"type":"Site","id":"site7","tmp":{"type":"Tmp","name":"tmp4"}}},
+  {"type":"OpFunction","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":12},"lhs":{"type":"Tmp","name":"tmp3"},"fn":{"type":"Operator","name":"...","arity":3,"rval":"rval"},"argList":[{"type":"Tmp","name":"tmp5"},{"type":"Tmp","name":"tmp6"},{"type":"Tmp","name":"tmp3"}],"failLabel":{"type":"Label","value":"a_Empty_1_start","serial":109},"site":{"type":"Site","id":"site7","tmp":{"type":"Tmp","name":"tmp4"}}},
   {"type":"Goto","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":12},"targetLabel":{"type":"Label","value":"a_ToBy_1_success","serial":94}}]},
  {"type":"Chunk","label":{"type":"Label","value":"a_ToBy_1_resume","serial":93},"insnList":[
-  {"type":"ResumeSite","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":12},"lhs":{"type":"Tmp","name":"tmp3"},"site":{"type":"Site","id":"site7","tmp":{"type":"Tmp","name":"tmp4"}},"failLabel":{"type":"Label","value":"a_ProcBody_1_success","serial":15}},
+  {"type":"ResumeSite","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":12},"lhs":{"type":"Tmp","name":"tmp3"},"site":{"type":"Site","id":"site7","tmp":{"type":"Tmp","name":"tmp4"}},"failLabel":{"type":"Label","value":"a_Empty_1_start","serial":109}},
   {"type":"Goto","coord":{"type":"Coordinate","file":"errt12.icn","line":5,"column":12},"targetLabel":{"type":"Label","value":"a_ToBy_1_success","serial":94}}]},
  {"type":"Chunk","label":{"type":"Label","value":"a_Alt_1_resume","serial":51},"insnList":[
   {"type":"ResumeJoin","coord":{"type":"Coordinate","file":"errt12.icn","line":3,"column":20},"join":{"type":"Join","id":"join1","successLabel":{"type":"Label","value":"a_Alt_1_success","serial":52},"tmp":{"type":"TmpLabel","name":"loc1"}}}]},

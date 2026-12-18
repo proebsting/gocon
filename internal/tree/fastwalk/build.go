@@ -105,7 +105,7 @@ func (b *builder) make(n *ast.Node) expr {
 	}
 	at := n.Coord
 	switch n.Type {
-	case "NoOp":
+	case "Empty", "NoOp":
 		return &constant{rt.Null}
 
 	case "Intlit":
@@ -264,7 +264,7 @@ func (b *builder) make(n *ast.Node) expr {
 
 	case "Break":
 		e := &brk{loop: b.target(n)}
-		if n.Expr != nil && n.Expr.Type != "NoOp" {
+		if n.Expr != nil && !n.Expr.Empty() {
 			e.value = b.expr(n.Expr)
 		}
 		return e
@@ -280,7 +280,7 @@ func (b *builder) make(n *ast.Node) expr {
 
 	case "Return":
 		e := &ret{at: at}
-		if n.Expr != nil && n.Expr.Type != "NoOp" {
+		if n.Expr != nil && !n.Expr.Empty() {
 			e.value = b.expr(n.Expr)
 		}
 		return e
@@ -317,7 +317,7 @@ func plain(ns []*ast.Node) bool {
 			continue
 		}
 		switch n.Type {
-		case "Intlit", "Reallit", "Stringlit", "Csetlit", "Ident", "Key", "NoOp":
+		case "Intlit", "Reallit", "Stringlit", "Csetlit", "Ident", "Key", "NoOp", "Empty":
 		default:
 			return false
 		}
@@ -346,7 +346,7 @@ func (b *builder) exprs(ns []*ast.Node) []expr {
 // optional makes the expression of n, or returns nil if there is none,
 // as for the body of a loop.
 func (b *builder) optional(n *ast.Node) expr {
-	if n == nil || n.Type == "NoOp" {
+	if n == nil || n.Empty() {
 		return nil
 	}
 	return b.expr(n)

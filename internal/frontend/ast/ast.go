@@ -4,6 +4,12 @@
 // schema and the header of tran/ast_sem.icn describes the semantic members.
 // One Node type serves for every kind of node; a member that a kind of
 // node does not have is nil or empty.
+//
+// An expression that is left out, as in f(x,), [,], x[], {} or a bare
+// return, is a node of the type "Empty", which produces the null value.
+// A nil expression is a clause that is not there: the else of an if, the
+// body of a loop, the default of a case, the by of a to, the initial
+// clause.  doc/ast.md of icon-in-icon has the history of the versions.
 package ast
 
 import (
@@ -12,7 +18,7 @@ import (
 )
 
 // Version is the version of the format that this package reads.
-const Version = 1
+const Version = 2
 
 type File struct {
 	Format       string  `json:"format"`
@@ -139,7 +145,7 @@ type Node struct {
 
 	LinkFiles []string `json:"linkfileList"` // Link
 
-	ExprList   []*Node `json:"exprList"` // may hold nil: an omitted argument
+	ExprList   []*Node `json:"exprList"`
 	EList      []*Node `json:"eList"`
 	ClauseList []*Node `json:"clauseList"`
 }
@@ -158,6 +164,13 @@ func Parse(data []byte) (*File, error) {
 		return nil, fmt.Errorf("icon-ast version %d is not supported (want %d)", f.Version, Version)
 	}
 	return &f, nil
+}
+
+// Empty reports whether n is an expression that is left out (or the
+// NoOp that the schema also allows): one that produces the null value
+// and does nothing else.  A clause that is not there is nil, not Empty.
+func (n *Node) Empty() bool {
+	return n != nil && (n.Type == "Empty" || n.Type == "NoOp")
 }
 
 // Children returns the nodes directly under n, in source order, without
