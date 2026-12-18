@@ -61,9 +61,8 @@ func Load(path string, more ...string) (*Program, error) {
 			prog.main, _ = p.Impl().(*proc)
 		}
 	}
-	if prog.main == nil {
-		return nil, fmt.Errorf("%s: no main procedure", path)
-	}
+	// (with no procedure main, the program stops with run-time error 117
+	// when it starts: see Run)
 
 	// A global named as a function of Icon has that function, unless
 	// it is a procedure or a record.  The run-time system is told of
@@ -102,6 +101,10 @@ func (prog *Program) global(name string) *rt.V {
 // Run runs the program, with the arguments args for its main procedure,
 // and ends the process.
 func (prog *Program) Run(args []string) {
+	if prog.main == nil {
+		rt.Run(rt.MissingMain)
+		return
+	}
 	list := make([]rt.V, len(args))
 	for i, a := range args {
 		list[i] = rt.Str(a)

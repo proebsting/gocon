@@ -819,6 +819,10 @@ func (f *frame) caught(r any, pc int) int {
 // Run runs the program, with the arguments args for its main procedure,
 // and ends the process.
 func (p *Program) Run(args []string) {
+	if p.main == nil {
+		rt.Run(rt.MissingMain)
+		return
+	}
 	list := make([]rt.V, len(args))
 	for i, a := range args {
 		list[i] = rt.Str(a)

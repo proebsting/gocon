@@ -59,9 +59,8 @@ func Load(name string, files ...string) (*Program, error) {
 			p.main, _ = callee.Impl().(*proc)
 		}
 	}
-	if p.main == nil {
-		return nil, fmt.Errorf("no main procedure")
-	}
+	// (with no procedure main, the program stops with run-time error 117
+	// when it starts: see Run)
 
 	// The run-time system is told of the globals, for display and
 	// variable, and that a procedure's name means what its variable has.

@@ -41,6 +41,10 @@ type Error struct {
 	Trace  string // the calls under way, if it knows that
 	Fatal  bool   // &error does not make it a failure, as it does not 301
 
+	// Startup is set for an error before the program begins, which
+	// Icon reports "in startup code", with no file, line or traceback
+	Startup bool
+
 	// in a translated program (see translated.go): the calls it passed,
 	// and those under way when it was raised, for the termination dump
 	calls  []call
@@ -49,6 +53,9 @@ type Error struct {
 
 func (e *Error) Error() string {
 	s := fmt.Sprintf("Run-time error %d\n", e.Num)
+	if e.Startup {
+		s = fmt.Sprintf("Run-time error %d in startup code\n", e.Num)
+	}
 	if e.Where != "" {
 		s += e.Where + "\n"
 	}
@@ -64,6 +71,14 @@ func (e *Error) Error() string {
 
 func fail(num int, msg string, v V) {
 	panic(&Error{Num: num, Msg: msg, Val: v, HasVal: true})
+}
+
+// MissingMain is what a program with no procedure main runs in its
+// place: run-time error 117, which Icon raises when such a program
+// starts.  The book counts it among the run-time errors (Appendix G),
+// so the program is not refused when it is translated or linked.
+func MissingMain() {
+	panic(&Error{Num: 117, Msg: "missing main procedure", Fatal: true, Startup: true})
 }
 
 // Run runs the main procedure of a program, and what is to be done when

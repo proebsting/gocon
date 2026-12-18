@@ -518,8 +518,8 @@ func (p *Program) Run(args []string) {
 		}
 	}
 	if main == nil {
-		fmt.Fprintln(os.Stderr, "no main procedure")
-		os.Exit(1)
+		rt.Run(rt.MissingMain) // run-time error 117, as in Icon
+		return
 	}
 	// The run-time system is told of the globals, for display and
 	// variable, and that a procedure's name means what its variable has.

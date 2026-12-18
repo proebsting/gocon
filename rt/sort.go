@@ -188,6 +188,12 @@ func RevSwap(a, b V) iter.Seq[V] {
 // their i'th elements.  A value that has no such element is ordered as
 // sort orders it, before those that have.
 func Sortf(x, i V) V {
+	// Icon checks x first, and sorts no table by a field (fmisc.r)
+	switch x.k {
+	case kList, kRecord, kSet:
+	default:
+		fail(125, "list, record, or set expected", x)
+	}
 	k := 1
 	if !i.IsNull() {
 		k = toInt(i)

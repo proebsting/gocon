@@ -186,9 +186,8 @@ func link(units []*unit, extensions []*ext.Package) (*Program, error) {
 			p.main, _ = proc.Impl().(*procedure)
 		}
 	}
-	if p.main == nil {
-		return nil, fmt.Errorf("no main procedure")
-	}
+	// (with no procedure main, the program stops with run-time error 117
+	// when it starts: see Run)
 
 	// The run-time system is told of the globals, for display and
 	// variable, and that a procedure's name means what its variable has.
@@ -369,6 +368,10 @@ func Exec(name string, prog *ucode.Program, args []string, undeclared bool) {
 // Run runs the program, with the arguments args for its main procedure,
 // and ends the process.
 func (p *Program) Run(args []string) {
+	if p.main == nil {
+		rt.Run(rt.MissingMain)
+		return
+	}
 	list := make([]rt.V, len(args))
 	for i, a := range args {
 		list[i] = rt.Str(a)

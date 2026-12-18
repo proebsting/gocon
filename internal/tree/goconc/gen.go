@@ -722,15 +722,9 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 			fmt.Fprintf(&body, "var fn_%s = rt.Func(%q) // the program assigns to it\n", name, name)
 		}
 	}
+	// A program with no procedure main is built, and stops when it starts
+	// with run-time error 117, as in Icon.
 	m := g.procs["main"]
-	if m == nil {
-		return nil, fmt.Errorf("%s: no main procedure", f.SourceFile)
-	}
-	// main is given the list of the command's arguments
-	args := ""
-	if len(m.node.ParamList) > 0 {
-		args = "rt.Args()" + strings.Repeat(", nil", len(m.node.ParamList)-1)
-	}
 	extensions.WriteString("rt.Traces = true // (it traces its co-expressions)\n")
 	if g.profile {
 		fmt.Fprintf(&extensions, "rt.StartProfile(%d) // (goconc -p)\n", g.sites)
@@ -742,9 +736,17 @@ func GeneratePackage(f *ast.File, src []byte, pkg string) (out []byte, err error
 	if pkg != "main" {
 		entry = "Main"
 	}
-	if m.generator {
+	// main is given the list of the command's arguments
+	args := ""
+	if m != nil && len(m.node.ParamList) > 0 {
+		args = "rt.Args()" + strings.Repeat(", nil", len(m.node.ParamList)-1)
+	}
+	switch {
+	case m == nil:
+		fmt.Fprintf(&body, "\nfunc %s() {\n%srt.Run(rt.MissingMain)\n}\n", entry, &extensions)
+	case m.generator:
 		fmt.Fprintf(&body, "\nfunc %s() {\n%srt.Run(func() {\nfor range %s(%s) {\nbreak\n}\n})\n}\n", entry, &extensions, m.goName, args)
-	} else {
+	default:
 		fmt.Fprintf(&body, "\nfunc %s() {\n%srt.Run(func() { %s(%s) })\n}\n", entry, &extensions, m.goName, args)
 	}
 
