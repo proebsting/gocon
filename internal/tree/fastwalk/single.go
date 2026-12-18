@@ -55,6 +55,9 @@ func singly(e expr) expr {
 	case *call:
 		fn, ok := e.fn.(single)
 		if args, ok2 := singles(e.args); ok && ok2 {
+			if e.once {
+				return &singleCall{&singleArgs{e, fn, args}}
+			}
 			return &singleArgs{e, fn, args}
 		}
 	}
@@ -185,3 +188,16 @@ func (e *singleArgs) eval(f *frame, yield func(rt.V) bool) bool {
 	}
 	return f.invoke(e.call, rt.Deref(fn), args, yield)
 }
+
+// singleCall is a call whose arguments are singles, of a procedure or
+// function that has one result at most (call.once).  Its result is had
+// as a statement's is, with the frame's collector, and so with no
+// closure.
+type singleCall struct{ *singleArgs }
+
+func (e *singleCall) eval(f *frame, yield func(rt.V) bool) bool {
+	v, ok := e.value(f)
+	return once(v, ok, yield)
+}
+
+func (e *singleCall) value(f *frame) (rt.V, bool) { return f.first(e.singleArgs) }

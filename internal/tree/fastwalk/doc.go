@@ -15,7 +15,11 @@
 //     operation whose operands are singles a single itself, whose method
 //     value gives its result with no yield and no closure.  An
 //     operation, assignment or call with some single operands evaluates
-//     those directly, and makes closures only for the others.
+//     those directly, and makes closures only for the others.  A call
+//     of a procedure with no suspend, a record constructor or a
+//     function that does not generate is a single too, if its
+//     arguments are, and if the name it calls can never be given
+//     another value (oneResult, in load.go).
 //   - Calls.  A procedure that has no suspend has one result at most;
 //     its call gives that to the caller's yield when the call is over,
 //     and the procedure never has the yield.  Frames are used again, and

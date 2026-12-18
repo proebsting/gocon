@@ -465,7 +465,7 @@ func (b *builder) binop(n *ast.Node, fetch bool) expr {
 // call makes f(e1, e2, ...), and p{e1, e2, ...}, whose argument is a
 // list of co-expressions.  An omitted argument is &null.
 func (b *builder) call(n *ast.Node) expr {
-	e := &call{at: n.Coord, fn: b.expr(n.Fn)}
+	e := &call{at: n.Coord, fn: b.expr(n.Fn), once: b.oneResult(n.Fn)}
 	if n.Args == nil {
 		return e
 	}
@@ -479,6 +479,20 @@ func (b *builder) call(n *ast.Node) expr {
 	}
 	e.args = b.exprs(n.Args.ExprList)
 	return e
+}
+
+// oneResult reports whether fn, what a call calls, is a procedure,
+// record constructor or function whose calls have one result at most,
+// and always will be (see oneResult in load.go).
+func (b *builder) oneResult(fn *ast.Node) bool {
+	if fn == nil || fn.Type != "Ident" || fn.Sem == nil {
+		return false
+	}
+	switch fn.Sem.Scope {
+	case "global", "undeclared":
+		return b.prog.once[fn.Name]
+	}
+	return false
 }
 
 // realLiteral returns the value of a real literal: as its source text

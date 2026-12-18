@@ -446,6 +446,49 @@ Nearly all of the reference's time is allocation: each closure given to
 
 Scanning went from 5.48 to 2.05 seconds; fib(30) from 1.40 to 0.45.
 
+### Calls of one result as singles (December 2026)
+
+Against the Go that goconc makes, fastwalk takes 9.5 times as long on
+concord, where 5 is usual.  concord is nearly all calls of small
+functions in scanning: `tabulate` goes round
+`while new ||:= tab(upto(&digits))` 1.8 million times on the
+benchmark's input.  Each time round, fastwalk allocated 9 objects, and
+the Go none.  The allocations were closures: what to do with each
+result of an argument (`call.withArgs`, `frame.eachFrom`) or of the
+value of an assignment, `rt.Result`'s sequence of the one result of a
+function, and `upto`'s stepper.  fastwalk made a closure for any
+argument that was a call, as a call could have several results.  The
+Go calls `rt.Many` directly, as it knows that `many` has one.
+
+So a call is now a single, if its arguments are, when what it calls
+is a procedure with no `suspend`, a record constructor or a function
+that does not generate, and the name can never be given another value:
+it is nowhere in the program but as what calls call, and the program
+does not call `variable` (`oneResult`, `load.go`).  goconc's rule is
+weaker: it looks only for an assignment to the name itself, and so
+calls `t` directly after `every (t | u) := gen` or
+`variable("t") := gen` (`language/callees` and `language/byname`).
+
+Concord went from 1.05 to 0.95 seconds, and its allocations from 16.2
+to 12.4 million.  Of single constructs, in nanoseconds each, the least
+of three runs of 2 million:
+
+| Construct | goconc | before | after |
+|---|--:|--:|--:|
+| `x := abs(i)` | 5 | 115 | 105 |
+| `x := many(&digits)` | 15 | 135 | 125 |
+| `tab(many(&digits)) & (&pos := 1)` | 20 | 255 | 205 |
+| `tab(upto(&digits))` | 10 | 200 | 195 |
+
+`tab(upto(...))` is unchanged: `upto` generates, so its call is no
+single.  What is left of the allocations in concord: the assignment
+`new ||:= tab(upto(...))` (2 a time round), `upto`'s stepper (1.5),
+`rt.Result` (1, for `many`), and the closures of `tab`'s argument (2).
+The time that is not allocation is that of a call of a function: the
+callee found again (`rt.Callee`), and a `defer` and `recover` for each
+of finding it and calling it.  `tab(1)` allocates nothing and still
+takes 55 nanoseconds, where the Go takes under 5.
+
 ### Where they stand (December 2026)
 
 `bench/seq`, with each time a multiple of icont's, which is given in CPU

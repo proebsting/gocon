@@ -18,8 +18,9 @@ Almost all of it is allocating less (the package comment, `doc.go`,
 has the details):
 
 - **Singles.**  Most expressions have at most one result: a literal, a
-  variable, `x + 1`.  These give their result directly, with no `yield`
-  and no closure.
+  variable, `x + 1`, `many(c)`.  These give their result directly, with
+  no `yield` and no closure.  A call is one if what it calls cannot
+  generate and its name is never given another value.
 - **Calls.**  A procedure that cannot suspend gives its result when the
   call is over; frames are used again; arguments go on a stack in the
   frame, not in slices made for them.

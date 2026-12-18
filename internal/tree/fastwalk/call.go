@@ -151,6 +151,7 @@ type call struct {
 	at   *ast.Coord
 	fn   expr
 	args []expr
+	once bool // what it calls has one result at most, always
 }
 
 func (e *call) eval(f *frame, yield func(rt.V) bool) bool {

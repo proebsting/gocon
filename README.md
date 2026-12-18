@@ -299,11 +299,11 @@ Different:
   this directory (`../icon-tests`, or where `$ICON_TESTS` says).  It
   compares whole programs with what `icont` gives, checks conformance to
   the book, and times programs.
-- `go test ./...` translates its 214 programs (the groups `language`,
+- `go test ./...` translates its 216 programs (the groups `language`,
   `jcon`, `icon`, `icon/arizona` and `messages` of `correctness`),
   builds and vets the Go, runs it, and compares what it writes with what
   Icon 9 wrote.  The same programs are run under goconx.  207 are right
-  translated, but for the last line of tracebacks, and 211 under goconx;
+  translated, but for the last line of tracebacks, and 213 under goconx;
   the tests name the others and say why (see
   [doc/DIFFERENCES.md](doc/DIFFERENCES.md)).  Most of the group `jcon`
   is Jcon's test suite, and `icon` and `icon/arizona` are the rest of
@@ -520,8 +520,8 @@ where its time goes, and what its linker changes in the code.
 
 It is tested as gocon is:
 
-- `go test ./...` runs the 214 programs of icon-tests under goconx too,
-  and 211 give what Icon 9 gives, those of tracing and of the messages of
+- `go test ./...` runs the 216 programs of icon-tests under goconx too,
+  and 213 give what Icon 9 gives, those of tracing and of the messages of
   errors among them.  Error 301 is tested apart.
 - Of the 89 programs of Icon's suite, 85 give the expected output
   (`test/suite -x dir`): the four that trace do, and `ilib` differs
