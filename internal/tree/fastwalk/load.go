@@ -5,7 +5,6 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gocon/internal/frontend/ast"
 	"gocon/internal/frontend/front"
 	"gocon/rt"
 )
@@ -15,7 +14,6 @@ type Program struct {
 	globals map[string]*rt.V // the global variables, by name
 	names   []string         // their names, in the order they were made
 	main    *proc
-	once    map[string]bool // the names whose calls have one result at most: see oneResult
 }
 
 // Load reads the program whose main source file is at path, with the
@@ -34,7 +32,7 @@ func Load(path string, more ...string) (*Program, error) {
 	rt.Forget()
 	rt.SetProgname(rt.Str(strings.TrimSuffix(filepath.Base(path), ".icn")))
 
-	prog := &Program{globals: map[string]*rt.V{}, once: oneResult(tree.Declarations)}
+	prog := &Program{globals: map[string]*rt.V{}}
 	for _, d := range tree.Declarations {
 		switch d.Type {
 		case "Global":
@@ -86,85 +84,6 @@ func Load(path string, more ...string) (*Program, error) {
 	}
 	rt.Globals(strings.Join(plain, " "), vars...)
 	return prog, nil
-}
-
-// oneResult returns the names of the procedures, record constructors
-// and functions of Icon whose calls have one result at most: a procedure
-// with no suspend, a record constructor, and a function that does not
-// generate.  A call of one is a single (singleCall).  That holds only if
-// the global variable of the name keeps its value, and so a name is left
-// out if it is anywhere in the program but as what a call calls, where
-// it might be assigned to; and there are none if the program calls
-// variable, which can assign to a global named by a string.
-func oneResult(decls []*ast.Node) map[string]bool {
-	declared := map[string]bool{} // the globals, procedures and records
-	once := map[string]bool{}
-	for _, d := range decls {
-		switch d.Type {
-		case "Global":
-			for _, id := range d.IdList {
-				declared[id.Name] = true
-			}
-		case "Record":
-			declared[d.Ident.Name] = true
-			once[d.Ident.Name] = true
-		case "ProcDecl":
-			declared[d.Ident.Name] = true
-			once[d.Ident.Name] = !hasSuspend(d.Code)
-		}
-	}
-
-	// the names that are used other than as what a call calls
-	used := map[string]bool{}
-	called := map[string]bool{}
-	var look func(n *ast.Node)
-	look = func(n *ast.Node) {
-		for _, c := range n.Children() {
-			if n.Type == "Call" && c == n.Fn && c.Type == "Ident" {
-				called[c.Name] = true
-				continue
-			}
-			if c.Type == "Ident" {
-				used[c.Name] = true
-			}
-			look(c)
-		}
-	}
-	for _, d := range decls {
-		if d.Type == "ProcDecl" && d.Code != nil {
-			look(d.Code)
-		}
-	}
-	if called["variable"] || used["variable"] {
-		return map[string]bool{}
-	}
-
-	for name := range called {
-		if fn, ok := rt.Function(name); ok && !declared[name] {
-			p, _ := rt.Callee(fn, 0)
-			once[name] = p != nil && p.Single()
-		}
-	}
-	for name := range used {
-		delete(once, name)
-	}
-	return once
-}
-
-// hasSuspend reports whether there is a suspend in n.
-func hasSuspend(n *ast.Node) bool {
-	if n == nil {
-		return false
-	}
-	if n.Type == "Suspend" {
-		return true
-	}
-	for _, c := range n.Children() {
-		if hasSuspend(c) {
-			return true
-		}
-	}
-	return false
 }
 
 // global returns the global variable called name, which it makes if

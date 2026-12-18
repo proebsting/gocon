@@ -337,7 +337,7 @@ func (f *Frame) Call1(k int, fn rt.V, n int) (rt.V, bool) {
 	}
 	calledFrom.f, calledFrom.in = f, in
 	if p.Single() {
-		return f.first(p.Results(a))
+		return p.Once(a)
 	}
 	return f.first(p.Results(slices.Clone(a)))
 }
@@ -391,7 +391,7 @@ func (f *Frame) CallEach(k int, fn rt.V, n int, body func(rt.V) bool) {
 	}
 	calledFrom.f, calledFrom.in = f, in
 	if p.Single() {
-		if v, ok := f.first(p.Results(a)); ok {
+		if v, ok := p.Once(a); ok {
 			body(v)
 		}
 		return

@@ -302,15 +302,6 @@ func (m *machine) step(next func() (rt.V, bool), n int) {
 	m.push(v)
 }
 
-// first returns the first result of a sequence that has one at most.
-func first(seq iter.Seq[rt.V]) (v rt.V, ok bool) {
-	seq(func(x rt.V) bool {
-		v, ok = x, true
-		return false
-	})
-	return v, ok
-}
-
 // run carries out the code until the program, or the co-expression,
 // ends.
 func (m *machine) run() {

@@ -620,7 +620,7 @@ func (f *frame) callOf(in *insn, pc, level int) (int, sig, bool) {
 		if ours {
 			v, ok = q.call(a, nil, f, in)
 		} else {
-			v, ok = f.first(p.Results(a))
+			v, ok = p.Once(a)
 		}
 		if !ok {
 			return in.fail, sig{}, false

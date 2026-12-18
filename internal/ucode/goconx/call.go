@@ -71,7 +71,7 @@ func (m *machine) invoke(n int) {
 			m.fail()
 		}
 	case p.Single():
-		v, ok := first(p.Results(args))
+		v, ok := p.Once(args)
 		m.stack = m.stack[:base]
 		if ok {
 			m.push(v)

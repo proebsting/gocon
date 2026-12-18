@@ -151,7 +151,6 @@ type call struct {
 	at   *ast.Coord
 	fn   expr
 	args []expr
-	once bool // what it calls has one result at most, always
 }
 
 func (e *call) eval(f *frame, yield func(rt.V) bool) bool {
@@ -163,14 +162,32 @@ func (e *call) eval(f *frame, yield func(rt.V) bool) bool {
 }
 
 // withArgs evaluates the arguments and calls fn with each combination of
-// their results.
+// their results.  If every argument has one result at most, as it
+// usually has, fn is called with them, and no closure is made.
 func (e *call) withArgs(f *frame, fn rt.V, yield func(rt.V) bool) bool {
 	fn = rt.Deref(fn)
-	return f.each(e.args, func(results []rt.V) bool {
-		args := f.push(len(results))
+	n := len(e.args)
+	results := f.push(n)
+	defer f.pop(n)
+	i := 0
+	for ; i < n; i++ {
+		v, ok, isOne := oneOf(f, e.args[i])
+		if !isOne {
+			break
+		}
+		if !ok {
+			return true
+		}
+		results[i] = v
+	}
+	if i == n {
+		return f.invoke(e, fn, results, yield)
+	}
+	return f.eachFrom(i, e.args, results, func(results []rt.V) bool {
+		args := f.push(n)
 		copy(args, results)
 		more := f.invoke(e, fn, args, yield)
-		f.pop(len(results))
+		f.pop(n)
 		return more
 	})
 }
@@ -247,7 +264,7 @@ func (f *frame) invoke(e *call, fn rt.V, args []rt.V, yield func(rt.V) bool) boo
 	case (p == tabFunc || p == moveFunc) && len(args) > 0:
 		return f.match(e.at, show, p, args[0], yield)
 	case p.Single():
-		v, ok := f.try(e.at, show, func() (rt.V, bool) { return f.firstOf(p.Results(args)) })
+		v, ok := f.try(e.at, show, func() (rt.V, bool) { return p.Once(args) })
 		return !ok || yield(v)
 	case len(args) == p.Arity():
 		// find and upto, the functions that generate most often, have
@@ -265,17 +282,6 @@ func (f *frame) invoke(e *call, fn rt.V, args []rt.V, yield func(rt.V) bool) boo
 		}
 	}
 	return f.results(e.at, show, func() iter.Seq[rt.V] { return p.Results(args) }, yield)
-}
-
-// firstOf returns the first result of seq, with the frame's collector.
-func (f *frame) firstOf(seq iter.Seq[rt.V]) (v rt.V, ok bool) {
-	c := &f.got
-	was := *c
-	c.v, c.ok = rt.Null, false
-	seq(c.take)
-	v, ok = c.v, c.ok
-	c.v, c.ok = was.v, was.ok
-	return v, ok
 }
 
 // the functions that match does

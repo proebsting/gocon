@@ -19,15 +19,16 @@ type Proc struct {
 	kind  string // "procedure", "function" or "record constructor"
 	arity int    // the number of parameters; -n if the n'th takes all the rest
 	call  func(args []V) iter.Seq[V]
-	impl  any // what an interpreter has for it: see NewProcOf
+	once  func(args []V) (V, bool) // call, for one that has one result at most; else nil
+	impl  any                      // what an interpreter has for it: see NewProcOf
 
 	// It is given its arguments as variables, as name(v) is.  Others
 	// are given their values.
 	variables bool
 
-	// what Single and Stepper found
-	classified, single bool
-	stepper            func(args []V) func() (V, bool)
+	// what Stepper found
+	classified bool
+	stepper    func(args []V) func() (V, bool)
 }
 
 // procs has the procedures of the program that proc(s) and a call of a
@@ -79,9 +80,9 @@ func one(v V) iter.Seq[V] { return Result(v, true) }
 // Constructor is the record constructor of t as a value.
 func Constructor(t *RecordType) V {
 	if t.proc == nil {
-		t.proc = &Proc{name: t.Name, kind: "record constructor", arity: len(t.Fields), call: func(a []V) iter.Seq[V] {
-			return one(NewRecord(t, a...))
-		}}
+		t.proc = newOnce(t.Name, "record constructor", len(t.Fields), func(a []V) (V, bool) {
+			return NewRecord(t, a...), true
+		})
 	}
 	return procV(t.proc)
 }
@@ -234,8 +235,21 @@ type opKey struct {
 
 var operators = map[opKey]*Proc{}
 
+// function makes the function name, which may have several results.
 func function(name string, arity int, call func(a []V) iter.Seq[V]) {
 	funcs[name] = &Proc{name: name, kind: "function", arity: arity, call: call}
+}
+
+// function1 makes the function name, which has one result at most.
+func function1(name string, arity int, once func(a []V) (V, bool)) {
+	funcs[name] = newOnce(name, "function", arity, once)
+}
+
+// newOnce makes a Proc that has one result at most, which once gives
+// directly; its sequence is had from that.
+func newOnce(name, kind string, arity int, once func(a []V) (V, bool)) *Proc {
+	call := func(a []V) iter.Seq[V] { return Result(once(a)) }
+	return &Proc{name: name, kind: kind, arity: arity, call: call, once: once}
 }
 
 // atLeast makes a at least n long.
@@ -246,25 +260,25 @@ func atLeast(a []V, n int) []V {
 	return a
 }
 
-func v1(f func(V) V) func([]V) iter.Seq[V] { return func(a []V) iter.Seq[V] { return one(f(a[0])) } }
-func v2(f func(V, V) V) func([]V) iter.Seq[V] {
-	return func(a []V) iter.Seq[V] { return one(f(a[0], a[1])) }
+func v1(f func(V) V) func([]V) (V, bool) { return func(a []V) (V, bool) { return f(a[0]), true } }
+func v2(f func(V, V) V) func([]V) (V, bool) {
+	return func(a []V) (V, bool) { return f(a[0], a[1]), true }
 }
-func v3(f func(V, V, V) V) func([]V) iter.Seq[V] {
-	return func(a []V) iter.Seq[V] { return one(f(a[0], a[1], a[2])) }
+func v3(f func(V, V, V) V) func([]V) (V, bool) {
+	return func(a []V) (V, bool) { return f(a[0], a[1], a[2]), true }
 }
-func vn(f func(...V) V) func([]V) iter.Seq[V] { return func(a []V) iter.Seq[V] { return one(f(a...)) } }
-func v1n(f func(V, ...V) V) func([]V) iter.Seq[V] {
-	return func(a []V) iter.Seq[V] { a = atLeast(a, 1); return one(f(a[0], a[1:]...)) }
+func vn(f func(...V) V) func([]V) (V, bool) { return func(a []V) (V, bool) { return f(a...), true } }
+func v1n(f func(V, ...V) V) func([]V) (V, bool) {
+	return func(a []V) (V, bool) { a = atLeast(a, 1); return f(a[0], a[1:]...), true }
 }
-func m1(f func(V) (V, bool)) func([]V) iter.Seq[V] {
-	return func(a []V) iter.Seq[V] { return Result(f(a[0])) }
+func m1(f func(V) (V, bool)) func([]V) (V, bool) {
+	return func(a []V) (V, bool) { return f(a[0]) }
 }
-func m2(f func(V, V) (V, bool)) func([]V) iter.Seq[V] {
-	return func(a []V) iter.Seq[V] { return Result(f(a[0], a[1])) }
+func m2(f func(V, V) (V, bool)) func([]V) (V, bool) {
+	return func(a []V) (V, bool) { return f(a[0], a[1]) }
 }
-func m1n(f func(V, ...V) (V, bool)) func([]V) iter.Seq[V] {
-	return func(a []V) iter.Seq[V] { a = atLeast(a, 1); return Result(f(a[0], a[1:]...)) }
+func m1n(f func(V, ...V) (V, bool)) func([]V) (V, bool) {
+	return func(a []V) (V, bool) { a = atLeast(a, 1); return f(a[0], a[1:]...) }
 }
 func g1(f func(V) iter.Seq[V]) func([]V) iter.Seq[V] {
 	return func(a []V) iter.Seq[V] { return f(a[0]) }
@@ -277,133 +291,136 @@ func g1n(f func(V, ...V) iter.Seq[V]) func([]V) iter.Seq[V] {
 }
 
 // test makes a comparison an operator: its result is the right operand.
-func test(f func(V, V) bool, conv func(V, V) V) func([]V) iter.Seq[V] {
-	return func(a []V) iter.Seq[V] { return Result(conv(a[0], a[1]), f(a[0], a[1])) }
+func test(f func(V, V) bool, conv func(V, V) V) func([]V) (V, bool) {
+	return func(a []V) (V, bool) { return conv(a[0], a[1]), f(a[0], a[1]) }
 }
 
 func init() {
-	function("write", -1, vn(Write))
-	function("writes", -1, vn(Writes))
-	function("stop", -1, vn(Stop))
-	function("read", 1, m1(Read))
-	function("reads", 2, m2(Reads))
-	function("open", 2, m1n(Open)) // -3 with an extension's mode: see openArity
-	function("close", 1, v1(Close))
-	function("flush", 1, v1(Flush))
-	function("seek", 2, m2(Seek))
-	function("where", 1, m1(Where))
-	function("remove", 1, m1(Remove))
-	function("rename", 2, m2(Rename))
-	function("getenv", 1, m1(Getenv))
-	function("chdir", 1, m1(Chdir))
-	function("getch", 0, func(a []V) iter.Seq[V] { return Result(Getch()) })
-	function("getche", 0, func(a []V) iter.Seq[V] { return Result(Getche()) })
-	function("kbhit", 0, func(a []V) iter.Seq[V] { return Result(Kbhit()) })
-	function("exit", 1, v1(Exit))
-	function("image", 1, v1(ImageOf))
-	function("type", 1, v1(Type))
-	function("integer", 1, m1(Integer))
-	function("numeric", 1, m1(Numeric))
-	function("string", 1, m1(String))
-	function("real", 1, m1(RealOf))
-	function("cset", 1, m1(CsetOf))
-	function("list", 2, v2(ListOf))
-	function("put", -2, v1n(Put))
-	function("push", -2, v1n(Push))
-	function("get", 1, m1(Get))
-	function("pop", 1, m1(Get))
-	function("pull", 1, m1(Pull))
-	function("table", 1, v1(TableOf))
-	function("set", 1, v1(SetOf))
-	function("insert", 3, v3(Insert))
-	function("delete", 2, v2(Delete))
-	function("member", 2, m2(Member))
+	function1("write", -1, vn(Write))
+	function1("writes", -1, vn(Writes))
+	function1("stop", -1, vn(Stop))
+	function1("read", 1, m1(Read))
+	function1("reads", 2, m2(Reads))
+	function1("open", 2, m1n(Open)) // -3 with an extension's mode: see openArity
+	function1("close", 1, v1(Close))
+	function1("flush", 1, v1(Flush))
+	function1("seek", 2, m2(Seek))
+	function1("where", 1, m1(Where))
+	function1("remove", 1, m1(Remove))
+	function1("rename", 2, m2(Rename))
+	function1("getenv", 1, m1(Getenv))
+	function1("chdir", 1, m1(Chdir))
+	function1("getch", 0, func(a []V) (V, bool) { return Getch() })
+	function1("getche", 0, func(a []V) (V, bool) { return Getche() })
+	function1("kbhit", 0, func(a []V) (V, bool) { return Kbhit() })
+	function1("exit", 1, v1(Exit))
+	function1("image", 1, v1(ImageOf))
+	function1("type", 1, v1(Type))
+	function1("integer", 1, m1(Integer))
+	function1("numeric", 1, m1(Numeric))
+	function1("string", 1, m1(String))
+	function1("real", 1, m1(RealOf))
+	function1("cset", 1, m1(CsetOf))
+	function1("list", 2, v2(ListOf))
+	function1("put", -2, v1n(Put))
+	function1("push", -2, v1n(Push))
+	function1("get", 1, m1(Get))
+	function1("pop", 1, m1(Get))
+	function1("pull", 1, m1(Pull))
+	function1("table", 1, v1(TableOf))
+	function1("set", 1, v1(SetOf))
+	function1("insert", 3, v3(Insert))
+	function1("delete", 2, v2(Delete))
+	function1("member", 2, m2(Member))
 	function("key", 1, g1(Key))
 	function("seq", 2, g2(Seq))
-	function("left", 3, v3(Left))
-	function("right", 3, v3(Right))
-	function("center", 3, v3(Center))
-	function("trim", 2, v2(Trim))
-	function("map", 3, v3(Map))
-	function("repl", 2, v2(Repl))
-	function("reverse", 1, v1(Reverse))
-	function("char", 1, v1(Char))
-	function("ord", 1, v1(Ord))
+	function1("left", 3, v3(Left))
+	function1("right", 3, v3(Right))
+	function1("center", 3, v3(Center))
+	function1("trim", 2, v2(Trim))
+	function1("map", 3, v3(Map))
+	function1("repl", 2, v2(Repl))
+	function1("reverse", 1, v1(Reverse))
+	function1("char", 1, v1(Char))
+	function1("ord", 1, v1(Ord))
 	function("find", 4, g1n(Find))
 	function("upto", 4, g1n(Upto))
-	function("many", 4, m1n(Many))
-	function("any", 4, m1n(Any))
-	function("match", 4, m1n(Match))
+	function1("many", 4, m1n(Many))
+	function1("any", 4, m1n(Any))
+	function1("match", 4, m1n(Match))
 	function("tab", 1, g1(TabGen))
 	function("move", 1, g1(MoveGen))
-	function("pos", 1, m1(PosIs))
-	function("sort", 2, v2(Sort))
-	function("abs", 1, v1(Abs))
-	function("copy", 1, v1(Copy))
+	function1("pos", 1, m1(PosIs))
+	function1("sort", 2, v2(Sort))
+	function1("abs", 1, v1(Abs))
+	function1("copy", 1, v1(Copy))
 	function("bal", 6, func(a []V) iter.Seq[V] { return Bal(a...) })
-	function("entab", -2, v1n(Entab))
-	function("detab", -2, v1n(Detab))
-	function("system", 1, v1(System))
-	function("sortf", 2, v2(Sortf))
-	function("serial", 1, m1(Serial))
-	function("collect", 2, v2(Collect))
-	function("proc", 2, m2(ProcOf))
-	function("display", 2, v2(Display))
-	function("delay", 1, v1(Delay))
+	function1("entab", -2, v1n(Entab))
+	function1("detab", -2, v1n(Detab))
+	function1("system", 1, v1(System))
+	function1("sortf", 2, v2(Sortf))
+	function1("serial", 1, m1(Serial))
+	function1("collect", 2, v2(Collect))
+	function1("proc", 2, m2(ProcOf))
+	function1("display", 2, v2(Display))
+	function1("delay", 1, v1(Delay))
 	function("function", 0, func(a []V) iter.Seq[V] { return Functions() })
-	function("errorclear", 0, func(a []V) iter.Seq[V] { return one(ErrorClear()) })
-	function("variable", 1, m1(Variable))
-	function("name", 1, v1(Name))
+	function1("errorclear", 0, func(a []V) (V, bool) { return ErrorClear(), true })
+	function1("variable", 1, m1(Variable))
+	function1("name", 1, v1(Name))
 	funcs["name"].variables = true
-	function("runerr", -2, func(a []V) iter.Seq[V] { a = append(a, Null, Null); return one(Runerr(a[0], a[1])) })
-	function("args", 1, v1(ArgsOf))
-	function("iand", 2, v2(Iand))
-	function("ior", 2, v2(Ior))
-	function("ixor", 2, v2(Ixor))
-	function("icom", 1, v1(Icom))
-	function("ishift", 2, v2(Ishift))
-	function("sqrt", 1, v1(Sqrt))
-	function("exp", 1, v1(Exp))
-	function("log", 2, v2(Log))
-	function("sin", 1, v1(Sin))
-	function("cos", 1, v1(Cos))
-	function("tan", 1, v1(Tan))
-	function("asin", 1, v1(Asin))
-	function("acos", 1, v1(Acos))
-	function("atan", 2, v2(Atan))
-	function("dtor", 1, v1(Dtor))
-	function("rtod", 1, v1(Rtod))
+	function1("runerr", -2, func(a []V) (V, bool) { a = append(a, Null, Null); return Runerr(a[0], a[1]), true })
+	function1("args", 1, v1(ArgsOf))
+	function1("iand", 2, v2(Iand))
+	function1("ior", 2, v2(Ior))
+	function1("ixor", 2, v2(Ixor))
+	function1("icom", 1, v1(Icom))
+	function1("ishift", 2, v2(Ishift))
+	function1("sqrt", 1, v1(Sqrt))
+	function1("exp", 1, v1(Exp))
+	function1("log", 2, v2(Log))
+	function1("sin", 1, v1(Sin))
+	function1("cos", 1, v1(Cos))
+	function1("tan", 1, v1(Tan))
+	function1("asin", 1, v1(Asin))
+	function1("acos", 1, v1(Acos))
+	function1("atan", 2, v2(Atan))
+	function1("dtor", 1, v1(Dtor))
+	function1("rtod", 1, v1(Rtod))
 
 	op := func(name string, n int, call func(a []V) iter.Seq[V]) {
 		operators[opKey{name, n}] = &Proc{name: name, kind: "function", arity: n, call: call}
 	}
-	op("+", 2, v2(Add))
-	op("-", 2, v2(Sub))
-	op("*", 2, v2(Mul))
-	op("/", 2, v2(Div))
-	op("%", 2, v2(Mod))
-	op("^", 2, v2(Pow))
-	op("||", 2, v2(Cat))
-	op("|||", 2, v2(LCat))
-	op("++", 2, v2(Union))
-	op("--", 2, v2(Diff))
-	op("**", 2, v2(Inter))
-	op("<", 2, test(Lt, Coerced))
-	op("<=", 2, test(Le, Coerced))
-	op(">", 2, test(Gt, Coerced))
-	op(">=", 2, test(Ge, Coerced))
-	op("=", 2, test(Eq, Coerced))
-	op("~=", 2, test(Ne, Coerced))
+	op1 := func(name string, n int, once func(a []V) (V, bool)) {
+		operators[opKey{name, n}] = newOnce(name, "function", n, once)
+	}
+	op1("+", 2, v2(Add))
+	op1("-", 2, v2(Sub))
+	op1("*", 2, v2(Mul))
+	op1("/", 2, v2(Div))
+	op1("%", 2, v2(Mod))
+	op1("^", 2, v2(Pow))
+	op1("||", 2, v2(Cat))
+	op1("|||", 2, v2(LCat))
+	op1("++", 2, v2(Union))
+	op1("--", 2, v2(Diff))
+	op1("**", 2, v2(Inter))
+	op1("<", 2, test(Lt, Coerced))
+	op1("<=", 2, test(Le, Coerced))
+	op1(">", 2, test(Gt, Coerced))
+	op1(">=", 2, test(Ge, Coerced))
+	op1("=", 2, test(Eq, Coerced))
+	op1("~=", 2, test(Ne, Coerced))
 	str := func(a, b V) V { return StrOf(b) }
-	op("<<", 2, test(SLt, str))
-	op("<<=", 2, test(SLe, str))
-	op(">>", 2, test(SGt, str))
-	op(">>=", 2, test(SGe, str))
-	op("==", 2, test(SEq, str))
-	op("~==", 2, test(SNe, str))
+	op1("<<", 2, test(SLt, str))
+	op1("<<=", 2, test(SLe, str))
+	op1(">>", 2, test(SGt, str))
+	op1(">>=", 2, test(SGe, str))
+	op1("==", 2, test(SEq, str))
+	op1("~==", 2, test(SNe, str))
 	same := func(a, b V) V { return b }
-	op("===", 2, test(Same, same))
-	op("~===", 2, test(Differ, same))
+	op1("===", 2, test(Same, same))
+	op1("~===", 2, test(Differ, same))
 	op("...", 3, func(a []V) iter.Seq[V] {
 		if a[2].IsNull() {
 			return To(a[0], a[1])
@@ -417,22 +434,26 @@ func init() {
 		op(name, n, call)
 		operators[opKey{name, n}].variables = true
 	}
-	vop(":=", 2, func(a []V) iter.Seq[V] { return Result(a[0], Assign(a[0], Deref(a[1]))) })
-	vop(":=:", 2, func(a []V) iter.Seq[V] { return Result(a[0], Swap(a[0], a[1])) })
+	vop1 := func(name string, n int, once func(a []V) (V, bool)) {
+		op1(name, n, once)
+		operators[opKey{name, n}].variables = true
+	}
+	vop1(":=", 2, func(a []V) (V, bool) { return a[0], Assign(a[0], Deref(a[1])) })
+	vop1(":=:", 2, func(a []V) (V, bool) { return a[0], Swap(a[0], a[1]) })
 	vop("<-", 2, func(a []V) iter.Seq[V] { return RevAssign(a[0], Deref(a[1])) })
 	vop("<->", 2, func(a []V) iter.Seq[V] { return RevSwap(a[0], a[1]) })
-	vop("[]", 2, func(a []V) iter.Seq[V] { return Result(IndexOf(a[0], Deref(a[1]))) })
-	vop("[:]", 3, func(a []V) iter.Seq[V] { return Result(SectionOf(a[0], Deref(a[1]), Deref(a[2]))) })
+	vop1("[]", 2, func(a []V) (V, bool) { return IndexOf(a[0], Deref(a[1])) })
+	vop1("[:]", 3, func(a []V) (V, bool) { return SectionOf(a[0], Deref(a[1]), Deref(a[2])) })
 	vop("!", 1, func(a []V) iter.Seq[V] { return BangOf(a[0]) })
-	vop("?", 1, func(a []V) iter.Seq[V] { return Result(RandOf(a[0])) })
-	vop("/", 1, func(a []V) iter.Seq[V] { return Result(a[0], Deref(a[0]).IsNull()) })
-	vop(`\`, 1, func(a []V) iter.Seq[V] { return Result(a[0], !Deref(a[0]).IsNull()) })
-	op("^", 1, v1(Refresh))
-	op(".", 1, v1(func(x V) V { return x }))
-	op("-", 1, v1(Neg))
-	op("+", 1, v1(Num))
-	op("*", 1, v1(Size))
-	op("~", 1, v1(Compl))
+	vop1("?", 1, func(a []V) (V, bool) { return RandOf(a[0]) })
+	vop1("/", 1, func(a []V) (V, bool) { return a[0], Deref(a[0]).IsNull() })
+	vop1(`\`, 1, func(a []V) (V, bool) { return a[0], !Deref(a[0]).IsNull() })
+	op1("^", 1, v1(Refresh))
+	op1(".", 1, v1(func(x V) V { return x }))
+	op1("-", 1, v1(Neg))
+	op1("+", 1, v1(Num))
+	op1("*", 1, v1(Size))
+	op1("~", 1, v1(Compl))
 	op("=", 1, g1(TabMatchGen))
 }
 

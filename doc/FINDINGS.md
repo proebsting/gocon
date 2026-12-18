@@ -460,30 +460,69 @@ function, and `upto`'s stepper.  fastwalk made a closure for any
 argument that was a call, as a call could have several results.  The
 Go calls `rt.Many` directly, as it knows that `many` has one.
 
-So a call is now a single, if its arguments are, when what it calls
-is a procedure with no `suspend`, a record constructor or a function
-that does not generate, and the name can never be given another value:
-it is nowhere in the program but as what calls call, and the program
-does not call `variable` (`oneResult`, `load.go`).  goconc's rule is
-weaker: it looks only for an assignment to the name itself, and so
-calls `t` directly after `every (t | u) := gen` or
+So the expression around such a call now finds out, as it evaluates
+it, whether the call has one result at most, and if so has it directly,
+with no closure (`oneOf`, `single.go`).  A call can: if its arguments
+have one result at most, and what it calls is a procedure with no
+`suspend`, or a function, operator or record constructor that the
+run-time system says does not generate.  Each such `rt.Proc` now has its
+call as a `(V, bool)` function too (`Proc.Once`), so that its result is
+had without the sequence that `Results` makes; goconx, seq and fastirgo
+use it as well.  What is called is found from the value of the
+function's expression before the arguments are evaluated, so the
+expression must be a variable or a constant, which can be had again with
+nothing changed; it nearly always is.
+
+This was first done by looking at the program instead: a call was made
+a single when it was built, if the name it called could never be given
+another value.  That needs every way of assigning to a name to be found.
+goconc's version of that rule looks only for an assignment to the name
+itself, and so calls `t` directly after `every (t | u) := gen` or
 `variable("t") := gen` (`language/callees` and `language/byname`).
+Finding out as the call is made needs no such rule, and is as fast
+on concord and faster on calls of one result.
 
 Concord went from 1.05 to 0.95 seconds, and its allocations from 16.2
-to 12.4 million.  Of single constructs, in nanoseconds each, the least
-of three runs of 2 million:
+to 10.6 million.  Of single constructs, in nanoseconds each, the least
+of five runs of 2 million: first with nothing changed, then with calls
+made singles by looking at the program, then as now.
 
-| Construct | goconc | before | after |
-|---|--:|--:|--:|
-| `x := abs(i)` | 5 | 115 | 105 |
-| `x := many(&digits)` | 15 | 135 | 125 |
-| `tab(many(&digits)) & (&pos := 1)` | 20 | 255 | 205 |
-| `tab(upto(&digits))` | 10 | 200 | 195 |
+| Construct | goconc | before | by the program | as called |
+|---|--:|--:|--:|--:|
+| `abs(i)` | 6 | 86 | 92 | 60 |
+| `x := abs(i)` | 6 | 121 | 110 | 86 |
+| `x := many(&digits)` | 15 | 140 | 128 | 108 |
+| `tab(many(&digits)) & (&pos := 1)` | 20 | 258 | 210 | 194 |
+| `tab(upto(&digits))` | 12 | 200 | 197 | 208 |
 
-`tab(upto(...))` is unchanged: `upto` generates, so its call is no
-single.  What is left of the allocations in concord: the assignment
-`new ||:= tab(upto(...))` (2 a time round), `upto`'s stepper (1.5),
-`rt.Result` (1, for `many`), and the closures of `tab`'s argument (2).
+On the performance suite (`performance/run -n 5 icont impl/fastwalk`,
+CPU seconds):
+
+| Program | before | after |
+|---|--:|--:|
+| concord | 1.07 | 0.97 |
+| deal | 2.55 | 2.42 |
+| ipxref | 1.85 | 1.81 |
+| queens | 2.26 | 2.32 |
+| rsg | 2.44 | 2.13 |
+| tgrlink | 2.83 | 2.64 |
+| geddump | 2.60 | 2.38 |
+| scan | 2.12 | 1.86 |
+
+and fib, loop, susp and recgen as they were.  queens is 3% slower.  At
+first it was 6%: a binary operation and the operands of an operation
+had each result through a further call or two, to find whether the
+operand could be had directly.  Single operands are now had as they
+were before, with no such call, which made the small programs of
+queens's shapes as fast as before; what is left of the 3% was not
+found.
+
+`tab(upto(...))` is no faster: `upto` generates, and so does `tab`,
+which puts `&pos` back if it is resumed.  What is left of the
+allocations in concord is for those two: the closures for the value of
+`new ||:= tab(upto(...))` and of `number := tab(many(...))` (2 a time
+round), for the argument of `tab` (2), and `upto`'s stepper (1.5).
+
 The time that is not allocation is that of a call of a function: the
 callee found again (`rt.Callee`), and a `defer` and `recover` for each
 of finding it and calling it.  `tab(1)` allocates nothing and still

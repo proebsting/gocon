@@ -62,6 +62,15 @@ func NewProcOf(name string, arity int, impl any, call func(args []V) iter.Seq[V]
 	return v
 }
 
+// AsProc returns the Proc that v is, if it is a procedure, function or
+// record constructor.
+func AsProc(v V) (*Proc, bool) {
+	if v.k != kProc {
+		return nil, false
+	}
+	return v.proc(), true
+}
+
 // Callee returns what a call of f with n arguments calls: a Proc, or
 // (if that is nil) the integer that selects an argument.
 func Callee(f V, n int) (*Proc, int) { return callable(f, n) }
@@ -83,12 +92,6 @@ func (p *Proc) Results(args []V) iter.Seq[V] { return p.call(p.fit(args)) }
 // all the arguments that are left.
 func (p *Proc) Arity() int { return p.arity }
 
-// generators has the functions that can have more than one result.
-var generators = map[string]bool{
-	"find": true, "upto": true, "bal": true, "key": true, "seq": true, "function": true,
-	"tab": true, "move": true,
-}
-
 // steppers has the functions whose results can be had one at a time
 // without a sequence: see Stepper.
 var steppers = map[string]func(args []V) func() (V, bool){"find": findStep, "upto": uptoStep}
@@ -97,21 +100,19 @@ var steppers = map[string]func(args []V) func() (V, bool){"find": findStep, "upt
 // kept in it.
 func (p *Proc) classify() {
 	p.classified = true
-	isFunc := funcs[p.name] == p
-	p.single = p.kind == "record constructor" || isFunc && !generators[p.name]
-	if isFunc {
+	if funcs[p.name] == p {
 		p.stepper = steppers[p.name]
 	}
 }
 
-// Single reports whether p is known to have one result at most.  It is
-// so for a record constructor and for most functions.
-func (p *Proc) Single() bool {
-	if !p.classified {
-		p.classify()
-	}
-	return p.single
-}
+// Single reports whether p has one result at most, which Once then
+// gives.  It is so for a record constructor, and for the functions and
+// operators that do not generate.
+func (p *Proc) Single() bool { return p.once != nil }
+
+// Once calls p, which must be Single, and returns its result: what
+// Results would give, without a sequence made for it.
+func (p *Proc) Once(args []V) (V, bool) { return p.once(p.fit(args)) }
 
 // Stepper returns a function that gives the results of p(args...) one
 // at a time, and false after the last, or nil if p has none such.  It

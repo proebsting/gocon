@@ -55,9 +55,16 @@ type unary struct {
 	operand expr
 	op      func(x rt.V) (rt.V, bool)
 	show    func(operands ...rt.V) string
+	x       direct // how the operand may be had directly (see singly)
 }
 
 func (e *unary) eval(f *frame, yield func(rt.V) bool) bool {
+	if x, ok, isOne := e.x.one(f); isOne {
+		if ok {
+			x, ok = e.apply(f, x)
+		}
+		return !ok || yield(x)
+	}
 	return e.operand.eval(f, func(x rt.V) bool {
 		v, ok := e.apply(f, x)
 		return !ok || yield(v)
@@ -79,31 +86,45 @@ type binary struct {
 	left, right expr
 	op          func(x, y rt.V) (rt.V, bool)
 	show        func(operands ...rt.V) string
-	x, y        single // the left or the right operand, if it is single (see singly)
+	x, y        direct // how the operands may be had directly (see singly)
 }
 
+// An operand that has one result at most, as most have, is evaluated
+// directly; only one that may have more is given a closure.
 func (e *binary) eval(f *frame, yield func(rt.V) bool) bool {
-	switch {
-	case e.x != nil: // only the right operand needs a closure
-		x, ok := e.x.value(f)
-		return !ok || e.right.eval(f, func(y rt.V) bool {
-			v, ok := e.apply(f, x, y)
-			return !ok || yield(v)
-		})
-	case e.y != nil: // only the left
+	if x, ok, isOne := e.x.one(f); isOne {
+		return !ok || e.withLeft(f, x, yield)
+	}
+	if e.y.s != nil { // the left generates, and the right is single
 		return e.left.eval(f, func(x rt.V) bool {
-			y, ok := e.y.value(f)
+			y, ok := e.y.s.value(f)
 			if ok {
 				y, ok = e.apply(f, x, y)
 			}
 			return !ok || yield(y)
 		})
 	}
-	return e.left.eval(f, func(x rt.V) bool {
-		return e.right.eval(f, func(y rt.V) bool {
-			v, ok := e.apply(f, x, y)
-			return !ok || yield(v)
-		})
+	return e.left.eval(f, func(x rt.V) bool { return e.withLeft(f, x, yield) })
+}
+
+// withLeft is the operation with the left operand x.
+func (e *binary) withLeft(f *frame, x rt.V, yield func(rt.V) bool) bool {
+	if e.y.s != nil { // as it usually is (and the one case that is had with no further call)
+		y, ok := e.y.s.value(f)
+		if ok {
+			y, ok = e.apply(f, x, y)
+		}
+		return !ok || yield(y)
+	}
+	if y, ok, isOne := e.y.one(f); isOne {
+		if ok {
+			y, ok = e.apply(f, x, y)
+		}
+		return !ok || yield(y)
+	}
+	return e.right.eval(f, func(y rt.V) bool {
+		v, ok := e.apply(f, x, y)
+		return !ok || yield(v)
 	})
 }
 
@@ -166,12 +187,21 @@ func (f *frame) each(es []expr, yield func(results []rt.V) bool) bool {
 // eachFrom is each, from the i'th expression on, the results of those
 // before being in results.
 func (f *frame) eachFrom(i int, es []expr, results []rt.V, yield func(results []rt.V) bool) bool {
+direct:
 	for ; i < len(es); i++ {
-		s, isSingle := es[i].(single)
-		if !isSingle {
-			break
+		var v rt.V
+		var ok bool
+		switch e := es[i].(type) {
+		case single: // as most are
+			v, ok = e.value(f)
+		case *singleArgs:
+			var isOne bool
+			if v, ok, isOne = e.one(f); !isOne { // it turned out to generate
+				break direct
+			}
+		default:
+			break direct
 		}
-		v, ok := s.value(f)
 		if !ok {
 			return true
 		}
@@ -209,22 +239,29 @@ type assignment struct {
 	target, value expr
 	op            func(x, y rt.V) (rt.V, bool) // the + of +:=, or nil
 	show          func(operands ...rt.V) string
-	x             single // the target, if it is single (see singly)
+	x, y          direct // how the target and value may be had directly (see singly)
 }
 
+// The target and the value are evaluated directly if they have one
+// result at most, as they usually have, and with a closure if not.
 func (e *assignment) eval(f *frame, yield func(rt.V) bool) bool {
-	if e.x != nil { // as it usually is: only the value needs a closure
-		x, ok := e.x.value(f)
-		return !ok || e.value.eval(f, func(y rt.V) bool {
-			v, ok := e.apply(f, x, y)
-			return !ok || yield(v)
-		})
+	if x, ok, isOne := e.x.one(f); isOne {
+		return !ok || e.withTarget(f, x, yield)
 	}
-	return e.target.eval(f, func(x rt.V) bool {
-		return e.value.eval(f, func(y rt.V) bool {
-			v, ok := e.apply(f, x, y)
-			return !ok || yield(v)
-		})
+	return e.target.eval(f, func(x rt.V) bool { return e.withTarget(f, x, yield) })
+}
+
+// withTarget is the assignment to the variable x.
+func (e *assignment) withTarget(f *frame, x rt.V, yield func(rt.V) bool) bool {
+	if y, ok, isOne := e.y.one(f); isOne {
+		if ok {
+			y, ok = e.apply(f, x, y)
+		}
+		return !ok || yield(y)
+	}
+	return e.value.eval(f, func(y rt.V) bool {
+		v, ok := e.apply(f, x, y)
+		return !ok || yield(v)
 	})
 }
 
