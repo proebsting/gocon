@@ -4819,94 +4819,65 @@ func lex_quoted(delim rt.V) (rt.V, bool) {
 		lex_quoted_started = true
 		// initial {
 		// esc := table()
-		rt.Line = 1419
-		lex_quoted_esc = rt.TableOf(rt.Null)
-		// every c := !"bB" do esc[c] := "\b"
-		rt.Line = 1420
-		for c = range rt.Bang(rt.Str("bB")) {
-			rt.Line = 1420
-			if t1, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
-				rt.Assign(t1, rt.Str("\b"))
-			}
-		}
-		// every c := !"dD" do esc[c] := "\d"
-		rt.Line = 1421
-		for c = range rt.Bang(rt.Str("dD")) {
-			rt.Line = 1421
-			if t2, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
-				rt.Assign(t2, rt.Str("\x7f"))
-			}
-		}
-		// every c := !"eE" do esc[c] := "\e"
-		rt.Line = 1422
-		for c = range rt.Bang(rt.Str("eE")) {
-			rt.Line = 1422
-			if t3, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
-				rt.Assign(t3, rt.Str("\x1b"))
-			}
-		}
-		// every c := !"fF" do esc[c] := "\f"
-		rt.Line = 1423
-		for c = range rt.Bang(rt.Str("fF")) {
-			rt.Line = 1423
-			if t4, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
-				rt.Assign(t4, rt.Str("\f"))
-			}
-		}
-		// every c := !"lLnN" do esc[c] := "\n"
 		rt.Line = 1424
-		for c = range rt.Bang(rt.Str("lLnN")) {
-			rt.Line = 1424
-			if t5, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
-				rt.Assign(t5, rt.Str("\n"))
-			}
-		}
-		// every c := !"rR" do esc[c] := "\r"
+		lex_quoted_esc = rt.TableOf(rt.Null)
+		// esc["b"] := "\b"
 		rt.Line = 1425
-		for c = range rt.Bang(rt.Str("rR")) {
-			rt.Line = 1425
-			if t6, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
-				rt.Assign(t6, rt.Str("\r"))
-			}
+		if t1, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("b")); ok {
+			rt.Assign(t1, rt.Str("\b"))
 		}
-		// every c := !"tT" do esc[c] := "\t"
+		// esc["d"] := "\d"
 		rt.Line = 1426
-		for c = range rt.Bang(rt.Str("tT")) {
-			rt.Line = 1426
-			if t7, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
-				rt.Assign(t7, rt.Str("\t"))
-			}
+		if t2, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("d")); ok {
+			rt.Assign(t2, rt.Str("\x7f"))
 		}
-		// every c := !"vV" do esc[c] := "\v"
+		// esc["e"] := "\e"
 		rt.Line = 1427
-		for c = range rt.Bang(rt.Str("vV")) {
-			rt.Line = 1427
-			if t8, ok := rt.IndexVar(&lex_quoted_esc, c); ok {
-				rt.Assign(t8, rt.Str("\v"))
-			}
+		if t3, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("e")); ok {
+			rt.Assign(t3, rt.Str("\x1b"))
 		}
-		// esc["8"] := "\b"		# as in icont
+		// esc["f"] := "\f"
 		rt.Line = 1428
-		if t9, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("8")); ok {
-			rt.Assign(t9, rt.Str("\b"))
+		if t4, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("f")); ok {
+			rt.Assign(t4, rt.Str("\f"))
 		}
-		// esc["9"] := "\t"
+		// esc["l"] := "\n"
 		rt.Line = 1429
-		if t10, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("9")); ok {
-			rt.Assign(t10, rt.Str("\t"))
+		if t5, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("l")); ok {
+			rt.Assign(t5, rt.Str("\n"))
+		}
+		// esc["n"] := "\n"
+		rt.Line = 1430
+		if t6, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("n")); ok {
+			rt.Assign(t6, rt.Str("\n"))
+		}
+		// esc["r"] := "\r"
+		rt.Line = 1431
+		if t7, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("r")); ok {
+			rt.Assign(t7, rt.Str("\r"))
+		}
+		// esc["t"] := "\t"
+		rt.Line = 1432
+		if t8, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("t")); ok {
+			rt.Assign(t8, rt.Str("\t"))
+		}
+		// esc["v"] := "\v"
+		rt.Line = 1433
+		if t9, ok := rt.IndexVar(&lex_quoted_esc, rt.Str("v")); ok {
+			rt.Assign(t9, rt.Str("\v"))
 		}
 		// space := ' \t\n\v\f\r'
-		rt.Line = 1430
+		rt.Line = 1434
 		lex_quoted_space = rt.NewCset(" \t\n\v\f\r")
 		// octal := '01234567'
-		rt.Line = 1431
+		rt.Line = 1435
 		lex_quoted_octal = rt.NewCset("01234567")
 		// hex := &digits ++ 'abcdefABCDEF'
-		rt.Line = 1432
+		rt.Line = 1436
 		lex_quoted_hex = rt.Union(rt.Digits, rt.NewCset("abcdefABCDEF"))
 	}
 	// =delim | fail
-	rt.Line = 1435
+	rt.Line = 1439
 	ok1 := false
 	if _, ok := rt.TabMatch(delim); ok {
 		ok1 = true
@@ -4915,154 +4886,154 @@ func lex_quoted(delim rt.V) (rt.V, bool) {
 		return call_.Fail()
 	}
 	// lex_quoted_src := delim
-	rt.Line = 1436
+	rt.Line = 1440
 	lex_quoted_src = delim
 	// str := ""
-	rt.Line = 1437
+	rt.Line = 1441
 	str = rt.Str("")
 	// repeat {
 L1:
 	for {
 		// if /sav & chunk := tab(upto('_\\\n' ++ delim)) then {
-		rt.Line = 1440
+		rt.Line = 1444
 		if sav.IsNull() {
-			rt.Line = 1440
-			for t11 := range rt.Upto(rt.Union(rt.NewCset("_\\\n"), delim)) {
-				if t12, ok := rt.Tab(t11); ok {
-					chunk = t12
+			rt.Line = 1444
+			for t10 := range rt.Upto(rt.Union(rt.NewCset("_\\\n"), delim)) {
+				if t11, ok := rt.Tab(t10); ok {
+					chunk = t11
 					// str ||:= chunk
-					rt.Line = 1441
+					rt.Line = 1445
 					str = rt.Cat(str, chunk)
 					// lex_quoted_src ||:= chunk
-					rt.Line = 1442
+					rt.Line = 1446
 					lex_quoted_src = rt.Cat(lex_quoted_src, chunk)
 					break
 				}
 			}
 		}
 		// c := lex_getc() | break
-		rt.Line = 1444
-		var t13 rt.V
+		rt.Line = 1448
+		var t12 rt.V
 		ok2 := false
-		if t14, ok := lex_getc(); ok {
-			t13 = t14
+		if t13, ok := lex_getc(); ok {
+			t12 = t13
 			ok2 = true
 		}
 		if !ok2 {
 			break
 		}
-		c = t13
+		c = t12
 		// if c == delim then
 		if rt.SEq(c, delim) {
 			// return str
-			rt.Line = 1446
+			rt.Line = 1450
 			return call_.Return(str)
 		}
 		// if c == "\n" then
 		if rt.SEq(c, rt.Str("\n")) {
 			// break
-			rt.Line = 1448
+			rt.Line = 1452
 			break
 		}
 		// if c == "_" then
 		if rt.SEq(c, rt.Str("_")) {
 			// sav := *str
-			rt.Line = 1452
+			rt.Line = 1456
 			sav = rt.Size(str)
 		} else {
-			rt.Line = 1453
+			rt.Line = 1457
 			ok3 := false
-			rt.Line = 1453
+			rt.Line = 1457
 			if _, ok := rt.Any(lex_quoted_space, c); ok {
 				ok3 = true
 			}
 			if !ok3 {
 				// sav := &null
-				rt.Line = 1454
+				rt.Line = 1458
 				sav = rt.Null
 			}
 		}
 		// if c == "\\" then {
 		if rt.SEq(c, rt.Str("\\")) {
 			// c := lex_getc() | break
-			rt.Line = 1456
-			var t15 rt.V
+			rt.Line = 1460
+			var t14 rt.V
 			ok4 := false
-			if t16, ok := lex_getc(); ok {
-				t15 = t16
+			if t15, ok := lex_getc(); ok {
+				t14 = t15
 				ok4 = true
 			}
 			if !ok4 {
 				break
 			}
-			c = t15
+			c = t14
 			// if any(octal, c) then {
 			ok5 := false
-			rt.Line = 1457
+			rt.Line = 1461
 			if _, ok := rt.Any(lex_quoted_octal, c); ok {
 				ok5 = true
 			}
 			if ok5 {
 				// n := integer(c)
-				rt.Line = 1458
-				if t17, ok := rt.Integer(c); ok {
-					n = t17
+				rt.Line = 1462
+				if t16, ok := rt.Integer(c); ok {
+					n = t16
 				}
 				// every 1 to 2 do
-				rt.Line = 1459
-				for t18 := 1; t18 <= 2; t18++ {
+				rt.Line = 1463
+				for t17 := 1; t17 <= 2; t17++ {
 					// if any(octal) then
-					rt.Line = 1460
+					rt.Line = 1464
 					if _, ok := rt.Any(lex_quoted_octal); ok {
 						// n := n * 8 + lex_getc()
-						rt.Line = 1461
-						t19 := rt.Mul(n, rt.Int(8))
-						if t20, ok := lex_getc(); ok {
-							n = rt.Add(t19, t20)
+						rt.Line = 1465
+						t18 := rt.Mul(n, rt.Int(8))
+						if t19, ok := lex_getc(); ok {
+							n = rt.Add(t18, t19)
 						}
 					}
 				}
 				// c := char(iand(n, 255))
-				rt.Line = 1462
+				rt.Line = 1466
 				c = rt.Char(rt.Iand(n, rt.Int(255)))
 			} else if rt.SEq(c, rt.Str("x")) {
 				// n := 0
-				rt.Line = 1465
+				rt.Line = 1469
 				n = rt.Int(0)
 				// every 1 to 2 do
-				rt.Line = 1466
-				for t21 := 1; t21 <= 2; t21++ {
+				rt.Line = 1470
+				for t20 := 1; t20 <= 2; t20++ {
 					// if any(hex) then
-					rt.Line = 1467
+					rt.Line = 1471
 					if _, ok := rt.Any(lex_quoted_hex); ok {
 						// n := n * 16 + integer("16r" || lex_getc())
-						rt.Line = 1468
-						t22 := rt.Mul(n, rt.Int(16))
-						if t23, ok := lex_getc(); ok {
-							if t24, ok := rt.Integer(rt.Cat(rt.Str("16r"), t23)); ok {
-								n = rt.Add(t22, t24)
+						rt.Line = 1472
+						t21 := rt.Mul(n, rt.Int(16))
+						if t22, ok := lex_getc(); ok {
+							if t23, ok := rt.Integer(rt.Cat(rt.Str("16r"), t22)); ok {
+								n = rt.Add(t21, t23)
 							}
 						}
 					}
 				}
 				// c := char(n)
-				rt.Line = 1469
+				rt.Line = 1473
 				c = rt.Char(n)
 			} else if rt.SEq(c, rt.Str("^")) {
 				// c := char(iand(ord(lex_getc() | break), 31))
-				rt.Line = 1472
+				rt.Line = 1476
 				esc1 := 0 // where to go after alt1, if it is left
 				alt1 := func(yield func(rt.V) bool) {
-					if t25, ok := lex_getc(); ok {
-						if !yield(t25) {
+					if t24, ok := lex_getc(); ok {
+						if !yield(t24) {
 							return
 						}
 					}
 					esc1 = 1
 					return
 				}
-				for t26 := range alt1 {
-					c = rt.Char(rt.Iand(rt.Ord(t26), rt.Int(31)))
+				for t25 := range alt1 {
+					c = rt.Char(rt.Iand(rt.Ord(t25), rt.Int(31)))
 					break
 				}
 				if esc1 == 1 {
@@ -5070,70 +5041,70 @@ L1:
 				}
 			} else {
 				// c := \esc[c]
-				rt.Line = 1474
-				if t27, ok := rt.Index(lex_quoted_esc, c); ok {
-					if !t27.IsNull() {
-						c = t27
+				rt.Line = 1478
+				if t26, ok := rt.Index(lex_quoted_esc, c); ok {
+					if !t26.IsNull() {
+						c = t26
 					}
 				}
 			}
 		}
 		// str ||:= c
-		rt.Line = 1476
+		rt.Line = 1480
 		str = rt.Cat(str, c)
 		// if \sav & match("\n") then {
-		rt.Line = 1477
+		rt.Line = 1481
 		if !sav.IsNull() {
-			rt.Line = 1477
+			rt.Line = 1481
 			if _, ok := rt.Match(rt.Str("\n")); ok {
 				// str := str[1:sav + 1]
-				rt.Line = 1478
-				if t28, ok := rt.Section(str, rt.Int(1), rt.Add(sav, rt.Int(1))); ok {
-					str = t28
+				rt.Line = 1482
+				if t27, ok := rt.Section(str, rt.Int(1), rt.Add(sav, rt.Int(1))); ok {
+					str = t27
 				}
 				// repeat {
 				for {
 					// c := lex_getc() | break break
-					rt.Line = 1480
-					var t29 rt.V
+					rt.Line = 1484
+					var t28 rt.V
 					ok6 := false
-					if t30, ok := lex_getc(); ok {
-						t29 = t30
+					if t29, ok := lex_getc(); ok {
+						t28 = t29
 						ok6 = true
 					}
 					if !ok6 {
 						break L1
 					}
-					c = t29
+					c = t28
 					// any(space, c) | break
-					rt.Line = 1481
+					rt.Line = 1485
 					ok7 := false
-					rt.Line = 1481
+					rt.Line = 1485
 					if _, ok := rt.Any(lex_quoted_space, c); ok {
 						ok7 = true
 					}
 					if !ok7 {
-						rt.Line = 1481
+						rt.Line = 1485
 						break
 					}
 				}
 				// move(-1)
-				rt.Line = 1483
+				rt.Line = 1487
 				rt.Move(rt.Int(-1))
 				// lex_quoted_src := lex_quoted_src[1:-1]
-				rt.Line = 1484
-				if t31, ok := rt.Section(lex_quoted_src, rt.Int(1), rt.Int(-1)); ok {
-					lex_quoted_src = t31
+				rt.Line = 1488
+				if t30, ok := rt.Section(lex_quoted_src, rt.Int(1), rt.Int(-1)); ok {
+					lex_quoted_src = t30
 				}
 			}
 		}
 	}
 	// lex_error("unclosed quote")
-	rt.Line = 1487
+	rt.Line = 1491
 	lex_error(rt.Str("unclosed quote"))
 	// end
-	rt.Line = 1488
-	rt.Line = 1488
+	rt.Line = 1492
+	rt.Line = 1492
 	return call_.Fail()
 }
 
@@ -5144,18 +5115,18 @@ func front_error(msg rt.V) (rt.V, bool) {
 	call_ := rt.Begin(front_error_info, msg)
 	defer func() { call_.Leave(recover(), msg) }()
 	// (\front_error_hook)(msg)
-	rt.Line = 1512
+	rt.Line = 1516
 	if !front_error_hook.IsNull() {
 		for range rt.CallNamed(front_error_hook, "msg", rt.Ref(&msg)) {
 			break
 		}
 	}
 	// stop(msg)
-	rt.Line = 1513
+	rt.Line = 1517
 	rt.Stop(msg)
 	// end
-	rt.Line = 1514
-	rt.Line = 1514
+	rt.Line = 1518
+	rt.Line = 1518
 	return call_.Fail()
 }
 
@@ -5166,7 +5137,7 @@ func ast_format_version() (rt.V, bool) {
 	call_ := rt.Begin(ast_format_version_info)
 	defer func() { call_.Leave(recover()) }()
 	// return 2
-	rt.Line = 1611
+	rt.Line = 1615
 	return call_.Return(rt.Int(2))
 }
 
@@ -5177,7 +5148,7 @@ func ast_format_revision() (rt.V, bool) {
 	call_ := rt.Begin(ast_format_revision_info)
 	defer func() { call_.Leave(recover()) }()
 	// return 0
-	rt.Line = 1615
+	rt.Line = 1619
 	return call_.Return(rt.Int(0))
 }
 
@@ -5188,19 +5159,19 @@ func ast_real_text(p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(ast_real_text_info, p)
 	defer func() { call_.Leave(recover(), p) }()
 	// if real(\p.source_text) = p.real then {
-	rt.Line = 1622
+	rt.Line = 1626
 	t1 := rt.Field(p, "source_text")
 	if !t1.IsNull() {
 		if t2, ok := rt.RealOf(t1); ok {
 			if rt.Eq(t2, rt.Field(p, "real")) {
 				// return p.source_text
-				rt.Line = 1623
+				rt.Line = 1627
 				return call_.Return(rt.FieldVar(p, "source_text"))
 			}
 		}
 	}
 	// return string(p.real)
-	rt.Line = 1625
+	rt.Line = 1629
 	if t3, ok := rt.String(rt.Field(p, "real")); ok {
 		return call_.Return(t3)
 	}
@@ -5217,46 +5188,46 @@ func ast_json(parse, flagList rt.V) iter.Seq[rt.V] {
 		defer func() { call_.Leave(recover(), parse, flagList) }()
 		yield = call_.Yield(yield)
 		// ast_json_file := &output
-		rt.Line = 1717
+		rt.Line = 1721
 		ast_json_file = rt.Output
 		// every k := !\flagList do k ? {
-		rt.Line = 1718
+		rt.Line = 1722
 		if !flagList.IsNull() {
 			for k = range rt.Bang(flagList) {
-				rt.Line = 1718
+				rt.Line = 1722
 				scan1 := rt.Scan(k)
-				rt.Line = 1718
-				rt.Line = 1719
+				rt.Line = 1722
+				rt.Line = 1723
 				ok1 := false
 				ok2 := false
-				rt.Line = 1719
+				rt.Line = 1723
 				if _, ok := rt.TabMatch(rt.Str("-out:")); ok {
 					ok2 = true
 				}
 				if ok2 {
-					rt.Line = 1719
-					rt.Line = 1720
+					rt.Line = 1723
+					rt.Line = 1724
 					if t1, ok := rt.Tab(rt.Int(0)); ok {
 						fname = t1
 						ok1 = true
 					}
 				} else {
-					rt.Line = 1721
+					rt.Line = 1725
 					ok3 := false
-					rt.Line = 1721
+					rt.Line = 1725
 					for range rt.TabMatchGen(rt.Str("-pretty")) {
-						rt.Line = 1721
+						rt.Line = 1725
 						if _, ok := rt.PosIs(rt.Int(0)); ok {
 							ok3 = true
 							break
 						}
 					}
 					if ok3 {
-						rt.Line = 1721
-						rt.Line = 1722
+						rt.Line = 1725
+						rt.Line = 1726
 						nl = rt.Str("\n ")
 					} else {
-						rt.Line = 1723
+						rt.Line = 1727
 						rt.Stop(rt.Str("ERROR: ast_json: unrecognized option "), k)
 					}
 					ok1 = true
@@ -5269,22 +5240,22 @@ func ast_json(parse, flagList rt.V) iter.Seq[rt.V] {
 		// if \fname then {
 		if !fname.IsNull() {
 			// remove(fname)
-			rt.Line = 1728
+			rt.Line = 1732
 			rt.Remove(fname)
 			// text := []
-			rt.Line = 1729
+			rt.Line = 1733
 			text = rt.NewList()
 		}
 		// ast_json_names := table()
-		rt.Line = 1731
+		rt.Line = 1735
 		ast_json_names = rt.TableOf(rt.Null)
 		// n := 0
-		rt.Line = 1733
+		rt.Line = 1737
 		n = rt.Int(0)
 		// while p := @parse do {
 		for {
 			ok4 := false
-			rt.Line = 1734
+			rt.Line = 1738
 			if t2, ok := rt.Activate(parse); ok {
 				p = t2
 				ok4 = true
@@ -5294,25 +5265,25 @@ func ast_json(parse, flagList rt.V) iter.Seq[rt.V] {
 			}
 			// if (n +:= 1) = 1 then {
 			ok5 := false
-			rt.Line = 1735
+			rt.Line = 1739
 			n = rt.Add(n, rt.Int(1))
 			if rt.Eq(n, rt.Int(1)) {
 				ok5 = true
 			}
 			if ok5 {
 				// ast_json_put(text, ast_json_header(p))
-				rt.Line = 1736
+				rt.Line = 1740
 				if t3, ok := ast_json_header(p); ok {
 					ast_json_put(text, t3)
 				}
 			} else {
 				// } else {
 				// ast_json_put(text, ",")
-				rt.Line = 1738
+				rt.Line = 1742
 				ast_json_put(text, rt.Str(","))
 			}
 			// ast_json_put(text, (\nl | "\n") || ast_json_value(p, nl))
-			rt.Line = 1740
+			rt.Line = 1744
 			alt1 := func(yield func(rt.V) bool) {
 				if !nl.IsNull() {
 					if !yield(rt.Ref(&nl)) {
@@ -5331,7 +5302,7 @@ func ast_json(parse, flagList rt.V) iter.Seq[rt.V] {
 				}
 			}
 			// suspend p
-			rt.Line = 1741
+			rt.Line = 1745
 			if !yield(p) {
 				call_.Fail()
 				return
@@ -5340,21 +5311,21 @@ func ast_json(parse, flagList rt.V) iter.Seq[rt.V] {
 		// if n = 0 then {
 		if rt.Eq(n, rt.Int(0)) {
 			// ast_json_put(text, ast_json_header())
-			rt.Line = 1744
+			rt.Line = 1748
 			if t6, ok := ast_json_header(rt.Null); ok {
 				ast_json_put(text, t6)
 			}
 		}
 		// ast_json_put(text, "\n]}\n")
-		rt.Line = 1746
+		rt.Line = 1750
 		ast_json_put(text, rt.Str("\n]}\n"))
 		// if \fname then {
 		if !fname.IsNull() {
 			// ast_json_file := open(fname, "w") |
-			rt.Line = 1748
+			rt.Line = 1752
 			var t7 rt.V
 			ok6 := false
-			rt.Line = 1748
+			rt.Line = 1752
 			if t8, ok := rt.Open(fname, rt.Str("w")); ok {
 				t7 = t8
 				ok6 = true
@@ -5362,20 +5333,20 @@ func ast_json(parse, flagList rt.V) iter.Seq[rt.V] {
 			if !ok6 {
 				t7 = rt.Stop(rt.Str("ERROR: ast_json: cannot write "), fname)
 			}
-			rt.Line = 1748
+			rt.Line = 1752
 			ast_json_file = t7
 			// every writes(ast_json_file, !text)
-			rt.Line = 1750
+			rt.Line = 1754
 			for t9 := range rt.Bang(text) {
 				rt.Writes(ast_json_file, t9)
 			}
 			// close(ast_json_file)
-			rt.Line = 1751
+			rt.Line = 1755
 			rt.Close(ast_json_file)
 		}
 		// end
-		rt.Line = 1753
-		rt.Line = 1753
+		rt.Line = 1757
+		rt.Line = 1757
 		call_.Fail()
 	}
 }
@@ -5389,16 +5360,16 @@ func ast_json_put(text, s rt.V) (rt.V, bool) {
 	// if \text then {
 	if !text.IsNull() {
 		// put(text, s)
-		rt.Line = 1758
+		rt.Line = 1762
 		rt.Put(text, s)
 	} else {
 		// } else {
 		// writes(ast_json_file, s)
-		rt.Line = 1760
+		rt.Line = 1764
 		rt.Writes(ast_json_file, s)
 	}
 	// return
-	rt.Line = 1762
+	rt.Line = 1766
 	return call_.Return(rt.Null)
 }
 
@@ -5410,7 +5381,7 @@ func ast_json_header(p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(ast_json_header_info, p)
 	defer func() { call_.Leave(recover(), p) }()
 	// fname := \preproc_main_filename | (\(\p).coord).file
-	rt.Line = 1769
+	rt.Line = 1773
 	var t1 rt.V
 	ok1 := false
 	if !preproc_main_filename.IsNull() {
@@ -5430,22 +5401,22 @@ func ast_json_header(p rt.V) (rt.V, bool) {
 		fname = t1
 	}
 	// return "{\"format\":\"icon-ast\",\"version\":" || ast_format_version() ||
-	rt.Line = 1770
-	rt.Line = 1772
-	rt.Line = 1771
-	rt.Line = 1770
+	rt.Line = 1774
+	rt.Line = 1776
+	rt.Line = 1775
+	rt.Line = 1774
 	if t3, ok := ast_format_version(); ok {
-		rt.Line = 1770
+		rt.Line = 1774
 		t4 := rt.Cat(rt.Cat(rt.Str("{\"format\":\"icon-ast\",\"version\":"), t3), rt.Str(",\"revision\":"))
-		rt.Line = 1771
+		rt.Line = 1775
 		if t5, ok := ast_format_revision(); ok {
-			rt.Line = 1771
+			rt.Line = 1775
 			t6 := rt.Cat(rt.Cat(t4, t5), rt.Str(",\"source_file\":"))
-			rt.Line = 1772
+			rt.Line = 1776
 			if t7, ok := ast_json_value(fname, rt.Null, rt.Null); ok {
-				rt.Line = 1771
-				rt.Line = 1772
-				rt.Line = 1770
+				rt.Line = 1775
+				rt.Line = 1776
+				rt.Line = 1774
 				return call_.Return(rt.Cat(rt.Cat(t6, t7), rt.Str(",\"declarations\":[")))
 			}
 		}
@@ -5465,18 +5436,18 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 	switch {
 	case rt.Same(t1, rt.Str("null")):
 		// "null":     return "null"
-		rt.Line = 1783
+		rt.Line = 1787
 		return call_.Return(rt.Str("null"))
 	case rt.Same(t1, rt.Str("string")):
 		// "string":   return ast_json_string(x)
-		rt.Line = 1784
+		rt.Line = 1788
 		if t2, ok := ast_json_string(x); ok {
 			return call_.Return(t2)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("cset")):
 		// "cset":     return ast_json_string(string(x))
-		rt.Line = 1785
+		rt.Line = 1789
 		if t3, ok := rt.String(x); ok {
 			if t4, ok := ast_json_string(t3); ok {
 				return call_.Return(t4)
@@ -5485,14 +5456,14 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("integer")):
 		// "integer":  return string(x)
-		rt.Line = 1786
+		rt.Line = 1790
 		if t5, ok := rt.String(x); ok {
 			return call_.Return(t5)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("real")):
 		// "real":     return ast_json_real(x)
-		rt.Line = 1787
+		rt.Line = 1791
 		if t6, ok := ast_json_real(x); ok {
 			return call_.Return(t6)
 		}
@@ -5502,28 +5473,28 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		// if *x = 0 then {
 		if rt.Eq(rt.Size(x), rt.Int(0)) {
 			// return "[]"
-			rt.Line = 1790
+			rt.Line = 1794
 			return call_.Return(rt.Str("[]"))
 		}
 		// inner := \nl || " "
-		rt.Line = 1792
+		rt.Line = 1796
 		if !nl.IsNull() {
 			inner = rt.Cat(nl, rt.Str(" "))
 		}
 		// s := "["
-		rt.Line = 1793
+		rt.Line = 1797
 		s = rt.Str("[")
 		// sep := ""
-		rt.Line = 1794
+		rt.Line = 1798
 		sep = rt.Str("")
 		// every i := 1 to *x do {
-		rt.Line = 1795
+		rt.Line = 1799
 		for t7, t8 := 1, rt.Len(x); t7 <= t8; t7++ {
 			i = rt.Int(t7)
 			// s ||:= sep || (\inner | "") ||
-			rt.Line = 1796
+			rt.Line = 1800
 			alt1 := func(yield func(rt.V) bool) {
-				rt.Line = 1796
+				rt.Line = 1800
 				if !inner.IsNull() {
 					if !yield(inner) {
 						return
@@ -5535,21 +5506,21 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 			}
 			for t9 := range alt1 {
 				t10 := rt.Cat(sep, t9)
-				rt.Line = 1797
+				rt.Line = 1801
 				if t11, ok := rt.Index(x, i); ok {
 					if t12, ok := ast_json_value(t11, inner, insem); ok {
-						rt.Line = 1796
+						rt.Line = 1800
 						s = rt.Cat(s, rt.Cat(t10, t12))
 						break
 					}
 				}
 			}
 			// sep := ","
-			rt.Line = 1798
+			rt.Line = 1802
 			sep = rt.Str(",")
 		}
 		// return s || (\nl | "") || "]"
-		rt.Line = 1800
+		rt.Line = 1804
 		var t13 rt.V
 		ok1 := false
 		if !nl.IsNull() {
@@ -5563,25 +5534,25 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 	case rt.Same(t1, rt.Str("lex_coordinate")):
 		// "lex_coordinate": {
 		// return "{\"type\":\"Coordinate\",\"file\":" ||
-		rt.Line = 1803
-		rt.Line = 1805
-		rt.Line = 1804
-		rt.Line = 1803
-		rt.Line = 1804
+		rt.Line = 1807
+		rt.Line = 1809
+		rt.Line = 1808
+		rt.Line = 1807
+		rt.Line = 1808
 		if t14, ok := ast_json_string(rt.Field(x, "file")); ok {
-			rt.Line = 1803
-			rt.Line = 1804
-			rt.Line = 1805
-			rt.Line = 1803
+			rt.Line = 1807
+			rt.Line = 1808
+			rt.Line = 1809
+			rt.Line = 1807
 			return call_.Return(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Str("{\"type\":\"Coordinate\",\"file\":"), t14), rt.Str(",\"line\":")), rt.Field(x, "line")), rt.Str(",\"column\":")), rt.Field(x, "column")), rt.Str("}")))
 		}
 		return call_.Fail()
 	}
 	// names := ast_json_fields(x) |
-	rt.Line = 1809
+	rt.Line = 1813
 	var t15 rt.V
 	ok2 := false
-	rt.Line = 1809
+	rt.Line = 1813
 	if t16, ok := ast_json_fields(x); ok {
 		t15 = t16
 		ok2 = true
@@ -5589,22 +5560,22 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 	if !ok2 {
 		t15 = rt.Stop(rt.Str("ERROR: ast_json: unexpected value in AST: "), rt.ImageOf(x))
 	}
-	rt.Line = 1809
+	rt.Line = 1813
 	names = t15
 	// if match("sem_", type(x)) then {
 	ok3 := false
-	rt.Line = 1811
+	rt.Line = 1815
 	if _, ok := rt.Match(rt.Str("sem_"), rt.Type(x)); ok {
 		ok3 = true
 	}
 	if ok3 {
 		// insem := 1
-		rt.Line = 1812
+		rt.Line = 1816
 		insem = rt.Int(1)
 		// s := "{" || (\(inner := \nl || " ") | "") || "\"type\":" ||
-		rt.Line = 1813
+		rt.Line = 1817
 		alt2 := func(yield func(rt.V) bool) {
-			rt.Line = 1813
+			rt.Line = 1817
 			if !nl.IsNull() {
 				inner = rt.Cat(nl, rt.Str(" "))
 				if !inner.IsNull() {
@@ -5619,10 +5590,10 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		}
 		for t17 := range alt2 {
 			t18 := rt.Cat(rt.Cat(rt.Str("{"), t17), rt.Str("\"type\":"))
-			rt.Line = 1814
+			rt.Line = 1818
 			if t19, ok := rt.Section(rt.Type(x), rt.Int(5), rt.Int(0)); ok {
 				if t20, ok := ast_json_string(rt.Cat(t19, rt.Str("Semantics"))); ok {
-					rt.Line = 1813
+					rt.Line = 1817
 					s = rt.Cat(t18, t20)
 					break
 				}
@@ -5631,26 +5602,26 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 	} else {
 		if !insem.IsNull() {
 			// return "{\"type\":\"NodeReference\",\"node_id\":" ||
-			rt.Line = 1816
-			rt.Line = 1817
-			rt.Line = 1816
-			rt.Line = 1817
+			rt.Line = 1820
+			rt.Line = 1821
+			rt.Line = 1820
+			rt.Line = 1821
 			if t21, ok := ast_json_value(rt.Field(x, "node_id"), rt.Null, rt.Null); ok {
-				rt.Line = 1816
-				rt.Line = 1817
-				rt.Line = 1816
+				rt.Line = 1820
+				rt.Line = 1821
+				rt.Line = 1820
 				return call_.Return(rt.Cat(rt.Cat(rt.Str("{\"type\":\"NodeReference\",\"node_id\":"), t21), rt.Str("}")))
 			}
 			return call_.Fail()
 		} else {
 			// } else {
 			// s := "{" || (\(inner := \nl || " ") | "") || "\"type\":" ||
-			rt.Line = 1819
-			rt.Line = 1821
-			rt.Line = 1820
-			rt.Line = 1819
+			rt.Line = 1823
+			rt.Line = 1825
+			rt.Line = 1824
+			rt.Line = 1823
 			alt3 := func(yield func(rt.V) bool) {
-				rt.Line = 1819
+				rt.Line = 1823
 				if !nl.IsNull() {
 					inner = rt.Cat(nl, rt.Str(" "))
 					if !inner.IsNull() {
@@ -5666,15 +5637,15 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		L1:
 			for t22 := range alt3 {
 				t23 := rt.Cat(rt.Cat(rt.Str("{"), t22), rt.Str("\"type\":"))
-				rt.Line = 1820
+				rt.Line = 1824
 				if t24, ok := rt.Section(rt.Type(x), rt.Int(3), rt.Int(0)); ok {
 					if t25, ok := ast_json_string(t24); ok {
-						rt.Line = 1819
-						rt.Line = 1820
+						rt.Line = 1823
+						rt.Line = 1824
 						t26 := rt.Cat(rt.Cat(t23, t25), rt.Str(","))
-						rt.Line = 1820
+						rt.Line = 1824
 						alt4 := func(yield func(rt.V) bool) {
-							rt.Line = 1820
+							rt.Line = 1824
 							if !inner.IsNull() {
 								if !yield(inner) {
 									return
@@ -5685,12 +5656,12 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 							}
 						}
 						for t27 := range alt4 {
-							rt.Line = 1820
+							rt.Line = 1824
 							t28 := rt.Cat(rt.Cat(t26, t27), rt.Str("\"node_id\":"))
-							rt.Line = 1821
+							rt.Line = 1825
 							if t29, ok := ast_json_value(rt.Field(x, "node_id"), rt.Null, rt.Null); ok {
-								rt.Line = 1821
-								rt.Line = 1819
+								rt.Line = 1825
+								rt.Line = 1823
 								s = rt.Cat(t28, t29)
 								break L1
 							}
@@ -5701,15 +5672,15 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		}
 	}
 	// every i := 1 to *x do {
-	rt.Line = 1823
+	rt.Line = 1827
 	for t30, t31 := 1, rt.Len(x); t30 <= t31; t30++ {
 		i = rt.Int(t30)
 		// if names[i] == ("ir" | "node_id") |
-		rt.Line = 1824
+		rt.Line = 1828
 		ok4 := false
-		rt.Line = 1824
+		rt.Line = 1828
 		if t32, ok := rt.IndexVar(&names, i); ok {
-			rt.Line = 1824
+			rt.Line = 1828
 			alt5 := func(yield func(rt.V) bool) {
 				_ = yield(rt.Str("ir")) && yield(rt.Str("node_id"))
 			}
@@ -5721,10 +5692,10 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 			}
 		}
 		if !ok4 {
-			rt.Line = 1825
+			rt.Line = 1829
 			if t34, ok := rt.Index(names, i); ok {
 				if rt.SEq(t34, rt.Str("semantics")) {
-					rt.Line = 1825
+					rt.Line = 1829
 					if t35, ok := rt.Index(x, i); ok {
 						if t35.IsNull() {
 							ok4 = true
@@ -5736,13 +5707,13 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		if ok4 {
 			// (names[i] == "semantics" & /x[i]) then {
 			// next
-			rt.Line = 1826
+			rt.Line = 1830
 			continue
 		}
 		// s ||:= "," || (\inner | "") || ast_json_string(names[i]) || ":" ||
-		rt.Line = 1828
+		rt.Line = 1832
 		alt6 := func(yield func(rt.V) bool) {
-			rt.Line = 1828
+			rt.Line = 1832
 			if !inner.IsNull() {
 				if !yield(inner) {
 					return
@@ -5754,17 +5725,17 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		}
 		for t36 := range alt6 {
 			t37 := rt.Cat(rt.Str(","), t36)
-			rt.Line = 1828
+			rt.Line = 1832
 			if t38, ok := rt.Index(names, i); ok {
 				if t39, ok := ast_json_string(t38); ok {
 					t40 := rt.Cat(rt.Cat(t37, t39), rt.Str(":"))
-					rt.Line = 1829
+					rt.Line = 1833
 					var t41 rt.V
 					ok5 := false
 					if rt.Eq(i, rt.Int(1)) && rt.SEq(rt.Type(x), rt.Str("a_Csetlit")) {
-						rt.Line = 1831
+						rt.Line = 1835
 						alt7 := func(yield func(rt.V) bool) {
-							rt.Line = 1831
+							rt.Line = 1835
 							if !parse_note.IsNull() {
 								if t42, ok := rt.Index(parse_note, x); ok {
 									if !t42.IsNull() {
@@ -5774,7 +5745,7 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 									}
 								}
 							}
-							rt.Line = 1831
+							rt.Line = 1835
 							if t43, ok := rt.Index(x, i); ok {
 								if t44, ok := rt.String(t43); ok {
 									if !yield(t44) {
@@ -5791,7 +5762,7 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 							}
 						}
 					} else {
-						rt.Line = 1833
+						rt.Line = 1837
 						if t47, ok := rt.Index(x, i); ok {
 							if t48, ok := ast_json_value(t47, inner, insem); ok {
 								t41 = t48
@@ -5800,7 +5771,7 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 						}
 					}
 					if ok5 {
-						rt.Line = 1828
+						rt.Line = 1832
 						s = rt.Cat(s, rt.Cat(t40, t41))
 						break
 					}
@@ -5809,7 +5780,7 @@ func ast_json_value(x, nl, insem rt.V) (rt.V, bool) {
 		}
 	}
 	// return s || (\nl | "") || "}"
-	rt.Line = 1835
+	rt.Line = 1839
 	var t49 rt.V
 	ok6 := false
 	if !nl.IsNull() {
@@ -5830,22 +5801,22 @@ func ast_json_fields(x rt.V) (rt.V, bool) {
 	call_ := rt.Begin(ast_json_fields_info, x)
 	defer func() { call_.Leave(recover(), x) }()
 	// t := type(x)
-	rt.Line = 1843
+	rt.Line = 1847
 	t = rt.Type(x)
 	// if names := \ast_json_names[t] then {
-	rt.Line = 1844
+	rt.Line = 1848
 	if t1, ok := rt.Index(ast_json_names, t); ok {
 		if !t1.IsNull() {
 			names = t1
 			// return names
-			rt.Line = 1845
+			rt.Line = 1849
 			return call_.Return(names)
 		}
 	}
 	// if not (match("record " || ("a_" | "sem_"), image(x))) then {
-	rt.Line = 1847
+	rt.Line = 1851
 	ok1 := false
-	rt.Line = 1847
+	rt.Line = 1851
 	alt1 := func(yield func(rt.V) bool) {
 		_ = yield(rt.Str("a_")) && yield(rt.Str("sem_"))
 	}
@@ -5857,14 +5828,14 @@ func ast_json_fields(x rt.V) (rt.V, bool) {
 	}
 	if !ok1 {
 		// fail
-		rt.Line = 1848
+		rt.Line = 1852
 		return call_.Fail()
 	}
 	// names := []
-	rt.Line = 1850
+	rt.Line = 1854
 	names = rt.NewList()
 	// every put(names, name(!x) ? (tab(upto('.')) & move(1) & tab(0)))
-	rt.Line = 1851
+	rt.Line = 1855
 	for t3 := range rt.BangOf(rt.Named(&x, "x")) {
 		scan1 := rt.Scan(rt.Name(t3))
 		for t4 := range rt.Upto(rt.NewCset(".")) {
@@ -5881,12 +5852,12 @@ func ast_json_fields(x rt.V) (rt.V, bool) {
 		scan1.End()
 	}
 	// ast_json_names[t] := names
-	rt.Line = 1852
+	rt.Line = 1856
 	if t6, ok := rt.IndexVar(&ast_json_names, t); ok {
 		rt.Assign(t6, names)
 	}
 	// return names
-	rt.Line = 1853
+	rt.Line = 1857
 	return call_.Return(names)
 }
 
@@ -5898,17 +5869,17 @@ func ast_json_real(r rt.V) (rt.V, bool) {
 	call_ := rt.Begin(ast_json_real_info, r)
 	defer func() { call_.Leave(recover(), r) }()
 	// s := string(r)
-	rt.Line = 1860
+	rt.Line = 1864
 	if t1, ok := rt.String(r); ok {
 		s = t1
 	}
 	// if s ? ((="-" | "") & any(&digits) & tab(many(&digits ++ '.eE+-')) &
-	rt.Line = 1861
+	rt.Line = 1865
 	scan1 := rt.Scan(s)
 	ok1 := false
-	rt.Line = 1861
+	rt.Line = 1865
 	alt1 := func(yield func(rt.V) bool) {
-		rt.Line = 1861
+		rt.Line = 1865
 		for range rt.TabMatchGen(rt.Str("-")) {
 			if !yield(rt.Null) {
 				return
@@ -5920,12 +5891,12 @@ func ast_json_real(r rt.V) (rt.V, bool) {
 	}
 L1:
 	for range alt1 {
-		rt.Line = 1861
+		rt.Line = 1865
 		if _, ok := rt.Any(rt.Digits); ok {
-			rt.Line = 1861
+			rt.Line = 1865
 			if t2, ok := rt.Many(rt.Union(rt.Digits, rt.NewCset(".eE+-"))); ok {
 				for range rt.TabGen(t2) {
-					rt.Line = 1862
+					rt.Line = 1866
 					if _, ok := rt.PosIs(rt.Int(0)); ok {
 						ok1 = true
 						break L1
@@ -5938,11 +5909,11 @@ L1:
 	if ok1 {
 		// pos(0)) then {
 		// return s
-		rt.Line = 1863
+		rt.Line = 1867
 		return call_.Return(s)
 	}
 	// return "null"
-	rt.Line = 1865
+	rt.Line = 1869
 	return call_.Return(rt.Str("null"))
 }
 
@@ -5960,66 +5931,66 @@ func ast_json_string(s rt.V) (rt.V, bool) {
 		ast_json_string_started = true
 		// initial {
 		// plain := cset(&ascii[33:128]) -- '"\\'
-		rt.Line = 1874
+		rt.Line = 1878
 		if t1, ok := rt.Section(rt.Ascii, rt.Int(33), rt.Int(128)); ok {
 			if t2, ok := rt.CsetOf(t1); ok {
 				ast_json_string_plain = rt.Diff(t2, rt.NewCset("\"\\"))
 			}
 		}
 		// hex := "0123456789abcdef"
-		rt.Line = 1875
+		rt.Line = 1879
 		ast_json_string_hex = rt.Str("0123456789abcdef")
 		// esc := table()
-		rt.Line = 1876
+		rt.Line = 1880
 		ast_json_string_esc = rt.TableOf(rt.Null)
 		// esc["\""] := "\\\""
-		rt.Line = 1877
+		rt.Line = 1881
 		if t3, ok := rt.IndexVar(&ast_json_string_esc, rt.Str("\"")); ok {
 			rt.Assign(t3, rt.Str("\\\""))
 		}
 		// esc["\\"] := "\\\\"
-		rt.Line = 1878
+		rt.Line = 1882
 		if t4, ok := rt.IndexVar(&ast_json_string_esc, rt.Str("\\")); ok {
 			rt.Assign(t4, rt.Str("\\\\"))
 		}
 		// esc["\b"] := "\\b"
-		rt.Line = 1879
+		rt.Line = 1883
 		if t5, ok := rt.IndexVar(&ast_json_string_esc, rt.Str("\b")); ok {
 			rt.Assign(t5, rt.Str("\\b"))
 		}
 		// esc["\f"] := "\\f"
-		rt.Line = 1880
+		rt.Line = 1884
 		if t6, ok := rt.IndexVar(&ast_json_string_esc, rt.Str("\f")); ok {
 			rt.Assign(t6, rt.Str("\\f"))
 		}
 		// esc["\n"] := "\\n"
-		rt.Line = 1881
+		rt.Line = 1885
 		if t7, ok := rt.IndexVar(&ast_json_string_esc, rt.Str("\n")); ok {
 			rt.Assign(t7, rt.Str("\\n"))
 		}
 		// esc["\r"] := "\\r"
-		rt.Line = 1882
+		rt.Line = 1886
 		if t8, ok := rt.IndexVar(&ast_json_string_esc, rt.Str("\r")); ok {
 			rt.Assign(t8, rt.Str("\\r"))
 		}
 		// esc["\t"] := "\\t"
-		rt.Line = 1883
+		rt.Line = 1887
 		if t9, ok := rt.IndexVar(&ast_json_string_esc, rt.Str("\t")); ok {
 			rt.Assign(t9, rt.Str("\\t"))
 		}
 	}
 	// r := "\""
-	rt.Line = 1886
+	rt.Line = 1890
 	r = rt.Str("\"")
 	// s ? while not pos(0) do {
-	rt.Line = 1887
+	rt.Line = 1891
 	scan1 := rt.Scan(s)
-	rt.Line = 1887
+	rt.Line = 1891
 	for {
 		ok1 := false
-		rt.Line = 1887
+		rt.Line = 1891
 		ok2 := false
-		rt.Line = 1887
+		rt.Line = 1891
 		if _, ok := rt.PosIs(rt.Int(0)); ok {
 			ok2 = true
 		}
@@ -6030,22 +6001,22 @@ func ast_json_string(s rt.V) (rt.V, bool) {
 			break
 		}
 		// if r ||:= tab(many(plain)) then {
-		rt.Line = 1888
+		rt.Line = 1892
 		if t10, ok := rt.Many(ast_json_string_plain); ok {
 			if t11, ok := rt.Tab(t10); ok {
 				r = rt.Cat(r, t11)
 				// next
-				rt.Line = 1889
+				rt.Line = 1893
 				continue
 			}
 		}
 		// c := move(1)
-		rt.Line = 1891
+		rt.Line = 1895
 		if t12, ok := rt.Move(rt.Int(1)); ok {
 			c = t12
 		}
 		// r ||:= \esc[c] | ("\\u00" || hex[ord(c) / 16 + 1] || hex[ord(c) % 16 + 1])
-		rt.Line = 1892
+		rt.Line = 1896
 		var t13 rt.V
 		ok3 := false
 		if t14, ok := rt.Index(ast_json_string_esc, c); ok {
@@ -6069,7 +6040,7 @@ func ast_json_string(s rt.V) (rt.V, bool) {
 	}
 	scan1.End()
 	// return r || "\""
-	rt.Line = 1894
+	rt.Line = 1898
 	return call_.Return(rt.Cat(r, rt.Str("\"")))
 }
 
@@ -6080,11 +6051,11 @@ func semantic_error(msg, coord rt.V) (rt.V, bool) {
 	call_ := rt.Begin(semantic_error_info, msg, coord)
 	defer func() { call_.Leave(recover(), msg, coord) }()
 	// front_error((("File " || (\coord).file || "; Line " || coord.line) | "") ||
-	rt.Line = 2281
-	rt.Line = 2282
-	rt.Line = 2281
+	rt.Line = 2285
+	rt.Line = 2286
+	rt.Line = 2285
 	alt1 := func(yield func(rt.V) bool) {
-		rt.Line = 2281
+		rt.Line = 2285
 		if !coord.IsNull() {
 			if !yield(rt.Cat(rt.Cat(rt.Cat(rt.Str("File "), rt.Field(coord, "file")), rt.Str("; Line ")), rt.Field(coord, "line"))) {
 				return
@@ -6095,16 +6066,16 @@ func semantic_error(msg, coord rt.V) (rt.V, bool) {
 		}
 	}
 	for t1 := range alt1 {
-		rt.Line = 2281
-		rt.Line = 2282
-		rt.Line = 2281
+		rt.Line = 2285
+		rt.Line = 2286
+		rt.Line = 2285
 		if _, ok := front_error(rt.Cat(rt.Cat(t1, rt.Str(" # ")), msg)); ok {
 			break
 		}
 	}
 	// end
-	rt.Line = 2283
-	rt.Line = 2283
+	rt.Line = 2287
+	rt.Line = 2287
 	return call_.Fail()
 }
 
@@ -6118,10 +6089,10 @@ func ast_sem(parse, flagList rt.V) iter.Seq[rt.V] {
 		defer func() { call_.Leave(recover(), parse, flagList) }()
 		yield = call_.Yield(yield)
 		// decls := []
-		rt.Line = 2288
+		rt.Line = 2292
 		decls = rt.NewList()
 		// while put(decls, @parse)
-		rt.Line = 2289
+		rt.Line = 2293
 		for {
 			ok1 := false
 			if t1, ok := rt.Activate(parse); ok {
@@ -6133,16 +6104,16 @@ func ast_sem(parse, flagList rt.V) iter.Seq[rt.V] {
 			}
 		}
 		// declared := set()
-		rt.Line = 2291
+		rt.Line = 2295
 		declared = rt.SetOf(rt.Null)
 		// every p := !decls do {
-		rt.Line = 2292
+		rt.Line = 2296
 		for p = range rt.Bang(decls) {
 			// if type(p) == ("a_ProcDecl" | "a_Record") then {
 			ok2 := false
-			rt.Line = 2293
+			rt.Line = 2297
 			t2 := rt.Type(p)
-			rt.Line = 2293
+			rt.Line = 2297
 			alt1 := func(yield func(rt.V) bool) {
 				_ = yield(rt.Str("a_ProcDecl")) && yield(rt.Str("a_Record"))
 			}
@@ -6154,27 +6125,27 @@ func ast_sem(parse, flagList rt.V) iter.Seq[rt.V] {
 			}
 			if ok2 {
 				// if member(declared, p.ident.id) then {
-				rt.Line = 2294
+				rt.Line = 2298
 				if _, ok := rt.Member(declared, rt.Field(rt.Field(p, "ident"), "id")); ok {
 					// semantic_error(image(p.ident.id) ||
-					rt.Line = 2295
+					rt.Line = 2299
 					semantic_error(rt.Cat(rt.ImageOf(rt.Field(rt.Field(p, "ident"), "id")), rt.Str(": inconsistent redeclaration")), rt.Field(rt.Field(p, "ident"), "coord"))
 				}
 				// insert(declared, p.ident.id)
-				rt.Line = 2298
+				rt.Line = 2302
 				rt.Insert(declared, rt.Field(rt.Field(p, "ident"), "id"), rt.Null)
 				// sem_check_names(p)
-				rt.Line = 2299
+				rt.Line = 2303
 				sem_check_names(p)
 			} else {
 				if rt.SEq(rt.Type(p), rt.Str("a_Invocable")) {
 					// every i := !p.invocList do {
-					rt.Line = 2302
+					rt.Line = 2306
 					for i = range rt.Bang(rt.Field(p, "invocList")) {
 						// if type(i) == "a_Ident" & i.id ~== "all" then {
 						if rt.SEq(rt.Type(i), rt.Str("a_Ident")) && rt.SNe(rt.Field(i, "id"), rt.Str("all")) {
 							// semantic_error(image(i.id) ||
-							rt.Line = 2304
+							rt.Line = 2308
 							semantic_error(rt.Cat(rt.ImageOf(rt.Field(i, "id")), rt.Str(": invalid operand to invocable")), rt.Field(i, "coord"))
 						}
 					}
@@ -6182,13 +6153,13 @@ func ast_sem(parse, flagList rt.V) iter.Seq[rt.V] {
 			}
 		}
 		// sem_globals := table()
-		rt.Line = 2313
+		rt.Line = 2317
 		sem_globals = rt.TableOf(rt.Null)
 		// sem_global_decls := table()
-		rt.Line = 2314
+		rt.Line = 2318
 		sem_global_decls = rt.TableOf(rt.Null)
 		// every p := !decls do {
-		rt.Line = 2315
+		rt.Line = 2319
 		for p = range rt.Bang(decls) {
 			// case type(p) of {
 			t4 := rt.Type(p)
@@ -6196,19 +6167,19 @@ func ast_sem(parse, flagList rt.V) iter.Seq[rt.V] {
 			case rt.Same(t4, rt.Str("a_Global")):
 				// "a_Global": {
 				// every i := !p.idList do {
-				rt.Line = 2318
+				rt.Line = 2322
 				for i = range rt.Bang(rt.Field(p, "idList")) {
 					// if /sem_globals[i.id] then {
-					rt.Line = 2319
+					rt.Line = 2323
 					if t5, ok := rt.Index(sem_globals, rt.Field(i, "id")); ok {
 						if t5.IsNull() {
 							// sem_globals[i.id] := "variable"
-							rt.Line = 2320
+							rt.Line = 2324
 							if t6, ok := rt.IndexVar(&sem_globals, rt.Field(i, "id")); ok {
 								rt.Assign(t6, rt.Str("variable"))
 							}
 							// sem_global_decls[i.id] := i
-							rt.Line = 2321
+							rt.Line = 2325
 							if t7, ok := rt.IndexVar(&sem_global_decls, rt.Field(i, "id")); ok {
 								rt.Assign(t7, i)
 							}
@@ -6218,41 +6189,41 @@ func ast_sem(parse, flagList rt.V) iter.Seq[rt.V] {
 			case rt.Same(t4, rt.Str("a_Record")):
 				// "a_Record": {
 				// sem_globals[p.ident.id] := "record"
-				rt.Line = 2326
+				rt.Line = 2330
 				if t8, ok := rt.IndexVar(&sem_globals, rt.Field(rt.Field(p, "ident"), "id")); ok {
 					rt.Assign(t8, rt.Str("record"))
 				}
 				// sem_global_decls[p.ident.id] := p
-				rt.Line = 2327
+				rt.Line = 2331
 				if t9, ok := rt.IndexVar(&sem_global_decls, rt.Field(rt.Field(p, "ident"), "id")); ok {
 					rt.Assign(t9, p)
 				}
 			case rt.Same(t4, rt.Str("a_ProcDecl")):
 				// "a_ProcDecl": {
 				// sem_globals[p.ident.id] := "procedure"
-				rt.Line = 2330
+				rt.Line = 2334
 				if t10, ok := rt.IndexVar(&sem_globals, rt.Field(rt.Field(p, "ident"), "id")); ok {
 					rt.Assign(t10, rt.Str("procedure"))
 				}
 				// sem_global_decls[p.ident.id] := p
-				rt.Line = 2331
+				rt.Line = 2335
 				if t11, ok := rt.IndexVar(&sem_global_decls, rt.Field(rt.Field(p, "ident"), "id")); ok {
 					rt.Assign(t11, p)
 				}
 			}
 		}
 		// every p := !decls do {
-		rt.Line = 2338
+		rt.Line = 2342
 		for p = range rt.Bang(decls) {
 			// if type(p) == "a_ProcDecl" then {
 			if rt.SEq(rt.Type(p), rt.Str("a_ProcDecl")) {
 				// sem_proc(p)
-				rt.Line = 2340
+				rt.Line = 2344
 				sem_proc(p)
 			}
 		}
 		// suspend !decls
-		rt.Line = 2343
+		rt.Line = 2347
 		for t12 := range rt.BangOf(decls) {
 			if !yield(t12) {
 				call_.Fail()
@@ -6260,8 +6231,8 @@ func ast_sem(parse, flagList rt.V) iter.Seq[rt.V] {
 			}
 		}
 		// end
-		rt.Line = 2344
-		rt.Line = 2344
+		rt.Line = 2348
+		rt.Line = 2348
 		call_.Fail()
 	}
 }
@@ -6274,39 +6245,39 @@ func sem_check_names(p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_check_names_info, p)
 	defer func() { call_.Leave(recover(), p) }()
 	// how := table()		# name -> how it was declared
-	rt.Line = 2350
+	rt.Line = 2354
 	how = rt.TableOf(rt.Null)
 	// if type(p) == "a_Record" then {
 	if rt.SEq(rt.Type(p), rt.Str("a_Record")) {
 		// every i := !p.idlist do {
-		rt.Line = 2352
+		rt.Line = 2356
 		for i = range rt.Bang(rt.Field(p, "idlist")) {
 			// if \how[i.id] then {
-			rt.Line = 2353
+			rt.Line = 2357
 			if t1, ok := rt.Index(how, rt.Field(i, "id")); ok {
 				if !t1.IsNull() {
 					// semantic_error(image(i.id) || ": redeclared identifier",
-					rt.Line = 2354
+					rt.Line = 2358
 					semantic_error(rt.Cat(rt.ImageOf(rt.Field(i, "id")), rt.Str(": redeclared identifier")), rt.Field(i, "coord"))
 				}
 			}
 			// how[i.id] := "field"
-			rt.Line = 2357
+			rt.Line = 2361
 			if t2, ok := rt.IndexVar(&how, rt.Field(i, "id")); ok {
 				rt.Assign(t2, rt.Str("field"))
 			}
 		}
 		// return
-		rt.Line = 2359
+		rt.Line = 2363
 		return call_.Return(rt.Null)
 	}
 	// every d := [p.paramList, "parameter"] |
-	rt.Line = 2361
+	rt.Line = 2365
 	alt1 := func(yield func(rt.V) bool) {
 		if !yield(rt.NewList(rt.Field(p, "paramList"), rt.Str("parameter"))) {
 			return
 		}
-		rt.Line = 2362
+		rt.Line = 2366
 		for i = range rt.Bang(rt.Field(p, "localsList")) {
 			t3 := rt.FieldVar(i, "idList")
 			if !yield(rt.NewList(rt.Deref(t3), rt.Type(i))) {
@@ -6315,24 +6286,24 @@ func sem_check_names(p rt.V) (rt.V, bool) {
 		}
 	}
 	for d = range alt1 {
-		rt.Line = 2361
+		rt.Line = 2365
 		// [(i := !p.localsList).idList, type(i)] do {
 		// every i := !d[1] do {
-		rt.Line = 2363
+		rt.Line = 2367
 		if t4, ok := rt.Index(d, rt.Int(1)); ok {
 			for i = range rt.Bang(t4) {
 				// if h := \how[i.id] then {
-				rt.Line = 2364
+				rt.Line = 2368
 				if t5, ok := rt.Index(how, rt.Field(i, "id")); ok {
 					if !t5.IsNull() {
 						h = t5
 						// semantic_error(image(i.id) || (if h == d[2]
-						rt.Line = 2365
+						rt.Line = 2369
 						t6 := rt.ImageOf(rt.Field(i, "id"))
-						rt.Line = 2365
+						rt.Line = 2369
 						var t7 rt.V
 						ok1 := false
-						rt.Line = 2365
+						rt.Line = 2369
 						if t8, ok := rt.Index(d, rt.Int(2)); ok {
 							if rt.SEq(h, t8) {
 								ok1 = true
@@ -6343,12 +6314,12 @@ func sem_check_names(p rt.V) (rt.V, bool) {
 						} else {
 							t7 = rt.Str(": inconsistent redeclaration")
 						}
-						rt.Line = 2365
+						rt.Line = 2369
 						semantic_error(rt.Cat(t6, t7), rt.Field(i, "coord"))
 					}
 				}
 				// how[i.id] := d[2]
-				rt.Line = 2370
+				rt.Line = 2374
 				if t9, ok := rt.IndexVar(&how, rt.Field(i, "id")); ok {
 					if t10, ok := rt.Index(d, rt.Int(2)); ok {
 						rt.Assign(t9, t10)
@@ -6358,7 +6329,7 @@ func sem_check_names(p rt.V) (rt.V, bool) {
 		}
 	}
 	// return
-	rt.Line = 2373
+	rt.Line = 2377
 	return call_.Return(rt.Null)
 }
 
@@ -6370,117 +6341,117 @@ func sem_proc(p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_proc_info, p)
 	defer func() { call_.Leave(recover(), p) }()
 	// sem_scope := table()
-	rt.Line = 2379
+	rt.Line = 2383
 	sem_scope = rt.TableOf(rt.Null)
 	// sem_local_decls := table()
-	rt.Line = 2380
+	rt.Line = 2384
 	sem_local_decls = rt.TableOf(rt.Null)
 	// every i := !p.paramList do {
-	rt.Line = 2381
+	rt.Line = 2385
 	for i = range rt.Bang(rt.Field(p, "paramList")) {
 		// sem_scope[i.id] := "parameter"
-		rt.Line = 2382
+		rt.Line = 2386
 		if t1, ok := rt.IndexVar(&sem_scope, rt.Field(i, "id")); ok {
 			rt.Assign(t1, rt.Str("parameter"))
 		}
 		// sem_local_decls[i.id] := i
-		rt.Line = 2383
+		rt.Line = 2387
 		if t2, ok := rt.IndexVar(&sem_local_decls, rt.Field(i, "id")); ok {
 			rt.Assign(t2, i)
 		}
 	}
 	// every d := !p.localsList do {
-	rt.Line = 2385
+	rt.Line = 2389
 	for d = range rt.Bang(rt.Field(p, "localsList")) {
 		// every i := !d.idList do {
-		rt.Line = 2386
+		rt.Line = 2390
 		for i = range rt.Bang(rt.Field(d, "idList")) {
 			// sem_scope[i.id] := if type(d) == "a_Statics" then "static"
-			rt.Line = 2387
+			rt.Line = 2391
 			if t3, ok := rt.IndexVar(&sem_scope, rt.Field(i, "id")); ok {
-				rt.Line = 2387
+				rt.Line = 2391
 				var t4 rt.V
 				if rt.SEq(rt.Type(d), rt.Str("a_Statics")) {
 					t4 = rt.Str("static")
 				} else {
 					t4 = rt.Str("local")
 				}
-				rt.Line = 2387
+				rt.Line = 2391
 				rt.Assign(t3, t4)
 			}
 			// sem_local_decls[i.id] := i
-			rt.Line = 2389
+			rt.Line = 2393
 			if t5, ok := rt.IndexVar(&sem_local_decls, rt.Field(i, "id")); ok {
 				rt.Assign(t5, i)
 			}
 		}
 	}
 	// sem_used := table()
-	rt.Line = 2392
+	rt.Line = 2396
 	sem_used = rt.TableOf(rt.Null)
 	// sem_used["global"] := set()
-	rt.Line = 2393
+	rt.Line = 2397
 	if t6, ok := rt.IndexVar(&sem_used, rt.Str("global")); ok {
 		rt.Assign(t6, rt.SetOf(rt.Null))
 	}
 	// sem_used["undeclared"] := set()
-	rt.Line = 2394
+	rt.Line = 2398
 	if t7, ok := rt.IndexVar(&sem_used, rt.Str("undeclared")); ok {
 		rt.Assign(t7, rt.SetOf(rt.Null))
 	}
 	// sem_lvalues := set()
-	rt.Line = 2395
+	rt.Line = 2399
 	sem_lvalues = rt.SetOf(rt.Null)
 	// sem_copied := set()
-	rt.Line = 2396
+	rt.Line = 2400
 	sem_copied = rt.SetOf(rt.Null)
 	// sem_loops := []
-	rt.Line = 2397
+	rt.Line = 2401
 	sem_loops = rt.NewList()
 	// sem_scans := []
-	rt.Line = 2398
+	rt.Line = 2402
 	sem_scans = rt.NewList()
 	// sem_creates := []
-	rt.Line = 2399
+	rt.Line = 2403
 	sem_creates = rt.NewList()
 	// sem_expr(p.code, "rval")
-	rt.Line = 2401
+	rt.Line = 2405
 	sem_expr(rt.Field(p, "code"), rt.Str("rval"), rt.Null)
 	// p.semantics := sem_Proc(sort(sem_used["global"]), sort(sem_used["undeclared"]),
-	rt.Line = 2403
+	rt.Line = 2407
 	t8 := rt.FieldVar(p, "semantics")
-	rt.Line = 2403
+	rt.Line = 2407
 	if t9, ok := rt.Index(sem_used, rt.Str("global")); ok {
 		t10 := rt.Sort(t9, rt.Null)
-		rt.Line = 2403
+		rt.Line = 2407
 		if t11, ok := rt.Index(sem_used, rt.Str("undeclared")); ok {
 			t12 := rt.Sort(t11, rt.Null)
 			t13 := rt.Sort(sem_lvalues, rt.Null)
 			t14 := rt.Sort(sem_copied, rt.Null)
-			rt.Line = 2405
+			rt.Line = 2409
 			if t15, ok := sem_escapes(rt.Field(p, "code")); ok {
 				if t16, ok := sem_escape_list(t15); ok {
-					rt.Line = 2403
+					rt.Line = 2407
 					rt.Assign(t8, rt.NewRecord(sem_Proc, t10, t12, t13, t14, t16))
 				}
 			}
 		}
 	}
 	// sem_results(p.code)
-	rt.Line = 2406
+	rt.Line = 2410
 	sem_results(rt.Field(p, "code"))
 	// sem_bounded(p.code, "bounded")
-	rt.Line = 2407
+	rt.Line = 2411
 	sem_bounded(rt.Field(p, "code"), rt.Str("bounded"), rt.Null)
 	// sem_yields(p.code)
-	rt.Line = 2408
+	rt.Line = 2412
 	sem_yields(rt.Field(p, "code"))
 	// sem_reach(p.code)
-	rt.Line = 2409
+	rt.Line = 2413
 	sem_reach(rt.Field(p, "code"), rt.Null)
 	// end
-	rt.Line = 2410
-	rt.Line = 2410
+	rt.Line = 2414
+	rt.Line = 2414
 	return call_.Fail()
 }
 
@@ -6492,77 +6463,77 @@ func sem_escapes(p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_escapes_info, p)
 	defer func() { call_.Leave(recover(), p) }()
 	// e := sem_escaping(set(), set(), set())
-	rt.Line = 2416
+	rt.Line = 2420
 	e = rt.NewRecord(sem_escaping, rt.SetOf(rt.Null), rt.SetOf(rt.Null), rt.SetOf(rt.Null))
 	// if type(p) == "list" then {
 	if rt.SEq(rt.Type(p), rt.Str("list")) {
 		// every c := sem_escapes(!p) do {
-		rt.Line = 2418
+		rt.Line = 2422
 		for t1 := range rt.Bang(p) {
 			if t2, ok := sem_escapes(t1); ok {
 				c = t2
 				// e.kinds ++:= c.kinds
-				rt.Line = 2419
+				rt.Line = 2423
 				t3 := rt.FieldVar(e, "kinds")
 				rt.Assign(t3, rt.Union(rt.Deref(t3), rt.Field(c, "kinds")))
 				// e.breaks ++:= c.breaks
-				rt.Line = 2420
+				rt.Line = 2424
 				t4 := rt.FieldVar(e, "breaks")
 				rt.Assign(t4, rt.Union(rt.Deref(t4), rt.Field(c, "breaks")))
 				// e.nexts ++:= c.nexts
-				rt.Line = 2421
+				rt.Line = 2425
 				t5 := rt.FieldVar(e, "nexts")
 				rt.Assign(t5, rt.Union(rt.Deref(t5), rt.Field(c, "nexts")))
 			}
 		}
 		// return e
-		rt.Line = 2423
+		rt.Line = 2427
 		return call_.Return(e)
 	}
 	// if not match("record a_", image(p)) then {
-	rt.Line = 2425
+	rt.Line = 2429
 	ok1 := false
-	rt.Line = 2425
+	rt.Line = 2429
 	if _, ok := rt.Match(rt.Str("record a_"), rt.ImageOf(p)); ok {
 		ok1 = true
 	}
 	if !ok1 {
 		// return e
-		rt.Line = 2426
+		rt.Line = 2430
 		return call_.Return(e)
 	}
 	// every x := !p do {
-	rt.Line = 2428
+	rt.Line = 2432
 	for x = range rt.Bang(p) {
 		// if type(x) == "list" | match("record a_", image(x)) then {
-		rt.Line = 2429
+		rt.Line = 2433
 		ok2 := false
-		rt.Line = 2429
+		rt.Line = 2433
 		if rt.SEq(rt.Type(x), rt.Str("list")) {
 			ok2 = true
 		}
 		if !ok2 {
-			rt.Line = 2429
+			rt.Line = 2433
 			if _, ok := rt.Match(rt.Str("record a_"), rt.ImageOf(x)); ok {
 				ok2 = true
 			}
 		}
 		if ok2 {
 			// c := sem_escapes(x)
-			rt.Line = 2430
+			rt.Line = 2434
 			if t6, ok := sem_escapes(x); ok {
 				c = t6
 			}
 			// e.kinds ++:= c.kinds
-			rt.Line = 2431
+			rt.Line = 2435
 			t7 := rt.FieldVar(e, "kinds")
 			rt.Assign(t7, rt.Union(rt.Deref(t7), rt.Field(c, "kinds")))
 			// e.breaks ++:= c.breaks
-			rt.Line = 2432
+			rt.Line = 2436
 			t8 := rt.FieldVar(e, "breaks")
 			rt.Assign(t8, rt.Union(rt.Deref(t8), rt.Field(c, "breaks")))
 			// e.nexts ++:= c.nexts
-			rt.Line = 2433
+			rt.Line = 2437
 			t9 := rt.FieldVar(e, "nexts")
 			rt.Assign(t9, rt.Union(rt.Deref(t9), rt.Field(c, "nexts")))
 		}
@@ -6572,41 +6543,41 @@ func sem_escapes(p rt.V) (rt.V, bool) {
 	switch {
 	case rt.Same(t10, rt.Str("a_Break")):
 		// "a_Break":   insert(e.breaks, p.semantics.target_loop)
-		rt.Line = 2437
+		rt.Line = 2441
 		rt.Insert(rt.Field(e, "breaks"), rt.Field(rt.Field(p, "semantics"), "target_loop"), rt.Null)
 	case rt.Same(t10, rt.Str("a_Next")):
 		// "a_Next":    insert(e.nexts, p.semantics.target_loop)
-		rt.Line = 2438
+		rt.Line = 2442
 		rt.Insert(rt.Field(e, "nexts"), rt.Field(rt.Field(p, "semantics"), "target_loop"), rt.Null)
 	case rt.Same(t10, rt.Str("a_Return")):
 		// "a_Return":  insert(e.kinds, "return")
-		rt.Line = 2439
+		rt.Line = 2443
 		rt.Insert(rt.Field(e, "kinds"), rt.Str("return"), rt.Null)
 	case rt.Same(t10, rt.Str("a_Fail")):
 		// "a_Fail":    insert(e.kinds, "fail")
-		rt.Line = 2440
+		rt.Line = 2444
 		rt.Insert(rt.Field(e, "kinds"), rt.Str("fail"), rt.Null)
 	case rt.Same(t10, rt.Str("a_Suspend")):
 		// "a_Suspend": insert(e.kinds, "suspend")
-		rt.Line = 2441
+		rt.Line = 2445
 		rt.Insert(rt.Field(e, "kinds"), rt.Str("suspend"), rt.Null)
 	case rt.Same(t10, rt.Str("a_Create")):
 		// "a_Create":  e := sem_escaping(set(), set(), set())
-		rt.Line = 2443
+		rt.Line = 2447
 		e = rt.NewRecord(sem_escaping, rt.SetOf(rt.Null), rt.SetOf(rt.Null), rt.SetOf(rt.Null))
 	case rt.Same(t10, rt.Str("a_CoexpList")):
 		// "a_CoexpList":  return sem_escaping(set(), set(), set())
-		rt.Line = 2446
+		rt.Line = 2450
 		return call_.Return(rt.NewRecord(sem_escaping, rt.SetOf(rt.Null), rt.SetOf(rt.Null), rt.SetOf(rt.Null)))
 	}
 	// delete(e.breaks, p)
-	rt.Line = 2449
+	rt.Line = 2453
 	rt.Delete(rt.Field(e, "breaks"), p)
 	// delete(e.nexts, p)
-	rt.Line = 2450
+	rt.Line = 2454
 	rt.Delete(rt.Field(e, "nexts"), p)
 	// (\p.semantics).escapes := sem_escape_list(e)
-	rt.Line = 2451
+	rt.Line = 2455
 	t11 := rt.Field(p, "semantics")
 	if !t11.IsNull() {
 		t12 := rt.FieldVar(t11, "escapes")
@@ -6615,7 +6586,7 @@ func sem_escapes(p rt.V) (rt.V, bool) {
 		}
 	}
 	// return e
-	rt.Line = 2452
+	rt.Line = 2456
 	return call_.Return(e)
 }
 
@@ -6627,40 +6598,40 @@ func sem_escape_list(e rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_escape_list_info, e)
 	defer func() { call_.Leave(recover(), e) }()
 	// L := []
-	rt.Line = 2459
+	rt.Line = 2463
 	L = rt.NewList()
 	// if *e.breaks > 0 then put(L, "break")
-	rt.Line = 2460
+	rt.Line = 2464
 	if rt.Gt(rt.Size(rt.Field(e, "breaks")), rt.Int(0)) {
-		rt.Line = 2460
+		rt.Line = 2464
 		rt.Put(L, rt.Str("break"))
 	}
 	// if member(e.kinds, "fail") then put(L, "fail")
-	rt.Line = 2461
+	rt.Line = 2465
 	if _, ok := rt.Member(rt.Field(e, "kinds"), rt.Str("fail")); ok {
-		rt.Line = 2461
+		rt.Line = 2465
 		rt.Put(L, rt.Str("fail"))
 	}
 	// if *e.nexts > 0 then put(L, "next")
-	rt.Line = 2462
+	rt.Line = 2466
 	if rt.Gt(rt.Size(rt.Field(e, "nexts")), rt.Int(0)) {
-		rt.Line = 2462
+		rt.Line = 2466
 		rt.Put(L, rt.Str("next"))
 	}
 	// if member(e.kinds, "return") then put(L, "return")
-	rt.Line = 2463
+	rt.Line = 2467
 	if _, ok := rt.Member(rt.Field(e, "kinds"), rt.Str("return")); ok {
-		rt.Line = 2463
+		rt.Line = 2467
 		rt.Put(L, rt.Str("return"))
 	}
 	// if member(e.kinds, "suspend") then put(L, "suspend")
-	rt.Line = 2464
+	rt.Line = 2468
 	if _, ok := rt.Member(rt.Field(e, "kinds"), rt.Str("suspend")); ok {
-		rt.Line = 2464
+		rt.Line = 2468
 		rt.Put(L, rt.Str("suspend"))
 	}
 	// return L
-	rt.Line = 2465
+	rt.Line = 2469
 	return call_.Return(L)
 }
 
@@ -6672,12 +6643,12 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_expr_info, p, rv, nd)
 	defer func() { call_.Leave(recover(), p, rv, nd) }()
 	// /nd := "value"
-	rt.Line = 2475
+	rt.Line = 2479
 	if nd.IsNull() {
 		nd = rt.Str("value")
 	}
 	// use := if /rv then "variable" else "value"
-	rt.Line = 2477
+	rt.Line = 2481
 	var t1 rt.V
 	if rv.IsNull() {
 		t1 = rt.Str("variable")
@@ -6686,7 +6657,7 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 	}
 	use = t1
 	// scan := sem_scans[-1] | &null
-	rt.Line = 2478
+	rt.Line = 2482
 	var t2 rt.V
 	ok1 := false
 	if t3, ok := rt.Index(sem_scans, rt.Int(-1)); ok {
@@ -6703,18 +6674,18 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 	case rt.Same(t4, rt.Str("null")):
 		// "null": {
 		// }
-		rt.Line = 2482
+		rt.Line = 2486
 	case rt.Same(t4, rt.Str("a_Empty")), rt.Same(t4, rt.Str("a_NoOp")), rt.Same(t4, rt.Str("a_Key")), rt.Same(t4, rt.Str("a_Intlit")), rt.Same(t4, rt.Str("a_Reallit")), rt.Same(t4, rt.Str("a_Stringlit")), rt.Same(t4, rt.Str("a_Csetlit")):
 		// "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2485
+		rt.Line = 2489
 		t5 := rt.FieldVar(p, "semantics")
 		rt.Assign(t5, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 	case rt.Same(t4, rt.Str("a_Ident")):
 		// "a_Ident": {
 		// if scope := \sem_scope[p.id] then {
 		ok2 := false
-		rt.Line = 2488
+		rt.Line = 2492
 		if t6, ok := rt.Index(sem_scope, rt.Field(p, "id")); ok {
 			if !t6.IsNull() {
 				scope = t6
@@ -6723,11 +6694,11 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 		}
 		if ok2 {
 			// kind := &null
-			rt.Line = 2489
+			rt.Line = 2493
 			kind = rt.Null
 		} else {
 			ok3 := false
-			rt.Line = 2490
+			rt.Line = 2494
 			if t7, ok := rt.Index(sem_globals, rt.Field(p, "id")); ok {
 				if !t7.IsNull() {
 					kind = t7
@@ -6736,17 +6707,17 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 			}
 			if ok3 {
 				// scope := "global"
-				rt.Line = 2491
+				rt.Line = 2495
 				scope = rt.Str("global")
 			} else {
 				// } else {
 				// scope := "undeclared"
-				rt.Line = 2493
+				rt.Line = 2497
 				scope = rt.Str("undeclared")
 			}
 		}
 		// insert(\sem_used[scope], p.id)
-		rt.Line = 2495
+		rt.Line = 2499
 		if t8, ok := rt.Index(sem_used, scope); ok {
 			if !t8.IsNull() {
 				rt.Insert(t8, rt.Field(p, "id"), rt.Null)
@@ -6756,7 +6727,7 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 		switch {
 		case rt.Same(scope, rt.Str("parameter")), rt.Same(scope, rt.Str("local")):
 			// "parameter" | "local":  every insert((!sem_creates)[1], p.id)
-			rt.Line = 2497
+			rt.Line = 2501
 			for t9 := range rt.Bang(sem_creates) {
 				if t10, ok := rt.Index(t9, rt.Int(1)); ok {
 					rt.Insert(t10, rt.Field(p, "id"), rt.Null)
@@ -6764,7 +6735,7 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 			}
 		case rt.Same(scope, rt.Str("undeclared")):
 			// "undeclared":           every insert((!sem_creates)[2], p.id)
-			rt.Line = 2498
+			rt.Line = 2502
 			for t11 := range rt.Bang(sem_creates) {
 				if t12, ok := rt.Index(t11, rt.Int(2)); ok {
 					rt.Insert(t12, rt.Field(p, "id"), rt.Null)
@@ -6772,16 +6743,16 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 			}
 		}
 		// if *sem_creates > 0 & scope == ("parameter" | "local" | "undeclared") then {
-		rt.Line = 2500
+		rt.Line = 2504
 		if rt.Gt(rt.Size(sem_creates), rt.Int(0)) {
-			rt.Line = 2500
+			rt.Line = 2504
 			alt1 := func(yield func(rt.V) bool) {
 				_ = yield(rt.Str("parameter")) && yield(rt.Str("local")) && yield(rt.Str("undeclared"))
 			}
 			for t13 := range alt1 {
 				if rt.SEq(scope, t13) {
 					// insert(sem_copied, p.id)
-					rt.Line = 2501
+					rt.Line = 2505
 					rt.Insert(sem_copied, rt.Field(p, "id"), rt.Null)
 					break
 				}
@@ -6790,16 +6761,16 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 		// if /rv then {
 		if rv.IsNull() {
 			// insert(sem_lvalues, p.id)
-			rt.Line = 2504
+			rt.Line = 2508
 			rt.Insert(sem_lvalues, rt.Field(p, "id"), rt.Null)
 		}
 		// p.semantics := sem_Ident(scope, kind,
-		rt.Line = 2506
+		rt.Line = 2510
 		t14 := rt.FieldVar(p, "semantics")
-		rt.Line = 2506
-		rt.Line = 2507
+		rt.Line = 2510
+		rt.Line = 2511
 		alt2 := func(yield func(rt.V) bool) {
-			rt.Line = 2507
+			rt.Line = 2511
 			if t15, ok := rt.Index(sem_local_decls, rt.Field(p, "id")); ok {
 				if !t15.IsNull() {
 					if !yield(t15) {
@@ -6807,7 +6778,7 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 					}
 				}
 			}
-			rt.Line = 2507
+			rt.Line = 2511
 			if t16, ok := rt.Index(sem_global_decls, rt.Field(p, "id")); ok {
 				if !yield(t16) {
 					return
@@ -6815,59 +6786,59 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 			}
 		}
 		for t17 := range alt2 {
-			rt.Line = 2506
+			rt.Line = 2510
 			rt.Assign(t14, rt.NewRecord(sem_Ident, scope, kind, t17, use, rt.Null, nd))
 			break
 		}
 	case rt.Same(t4, rt.Str("a_ProcCode")):
 		// "a_ProcCode": {
 		// sem_expr(p.init, "rval")
-		rt.Line = 2511
+		rt.Line = 2515
 		sem_expr(rt.Field(p, "init"), rt.Str("rval"), rt.Null)
 		// sem_expr(p.body, "rval")
-		rt.Line = 2512
+		rt.Line = 2516
 		sem_expr(rt.Field(p, "body"), rt.Str("rval"), rt.Null)
 	case rt.Same(t4, rt.Str("a_Initial")):
 		// "a_Initial": {
 		// sem_loops := []
-		rt.Line = 2515
+		rt.Line = 2519
 		sem_loops = rt.NewList()
 		// sem_scans := []
-		rt.Line = 2516
+		rt.Line = 2520
 		sem_scans = rt.NewList()
 		// sem_expr(p.expr, "rval", "nothing")
-		rt.Line = 2517
+		rt.Line = 2521
 		sem_expr(rt.Field(p, "expr"), rt.Str("rval"), rt.Str("nothing"))
 	case rt.Same(t4, rt.Str("a_ProcBody")):
 		// "a_ProcBody": {
 		// sem_loops := []
-		rt.Line = 2520
+		rt.Line = 2524
 		sem_loops = rt.NewList()
 		// sem_scans := []
-		rt.Line = 2521
+		rt.Line = 2525
 		sem_scans = rt.NewList()
 		// every sem_expr(!p.nexprList, "rval", "nothing")
-		rt.Line = 2522
+		rt.Line = 2526
 		for t18 := range rt.Bang(rt.Field(p, "nexprList")) {
 			sem_expr(t18, rt.Str("rval"), rt.Str("nothing"))
 		}
 	case rt.Same(t4, rt.Str("a_Field")):
 		// "a_Field": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2525
+		rt.Line = 2529
 		t19 := rt.FieldVar(p, "semantics")
 		rt.Assign(t19, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// sem_expr(p.expr, rv)
-		rt.Line = 2526
+		rt.Line = 2530
 		sem_expr(rt.Field(p, "expr"), rv, rt.Null)
 	case rt.Same(t4, rt.Str("a_Scan")):
 		// "a_Scan": {
 		// p.semantics := sem_Scan(scan, use, &null, nd)
-		rt.Line = 2529
+		rt.Line = 2533
 		t20 := rt.FieldVar(p, "semantics")
 		rt.Assign(t20, rt.NewRecord(sem_Scan, scan, use, rt.Null, nd))
 		// sem_expr(p.expr, if p.op == "?" then "rval" else &null)
-		rt.Line = 2530
+		rt.Line = 2534
 		t21 := rt.Field(p, "expr")
 		var t22 rt.V
 		if rt.SEq(rt.Field(p, "op"), rt.Str("?")) {
@@ -6877,10 +6848,10 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 		}
 		sem_expr(t21, t22, rt.Null)
 		// put(sem_scans, p)
-		rt.Line = 2531
+		rt.Line = 2535
 		rt.Put(sem_scans, p)
 		// sem_expr(p.body, rv, if p.op == "?" then nd else "value")
-		rt.Line = 2532
+		rt.Line = 2536
 		t23 := rt.Field(p, "body")
 		var t24 rt.V
 		if rt.SEq(rt.Field(p, "op"), rt.Str("?")) {
@@ -6890,125 +6861,125 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 		}
 		sem_expr(t23, rv, t24)
 		// pull(sem_scans)
-		rt.Line = 2533
+		rt.Line = 2537
 		rt.Pull(sem_scans)
 	case rt.Same(t4, rt.Str("a_Limitation")):
 		// "a_Limitation": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2536
+		rt.Line = 2540
 		t25 := rt.FieldVar(p, "semantics")
 		rt.Assign(t25, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// sem_expr(p.limit, "rval")
-		rt.Line = 2537
+		rt.Line = 2541
 		sem_expr(rt.Field(p, "limit"), rt.Str("rval"), rt.Null)
 		// sem_expr(p.expr, rv, nd)
-		rt.Line = 2538
+		rt.Line = 2542
 		sem_expr(rt.Field(p, "expr"), rv, nd)
 	case rt.Same(t4, rt.Str("a_Not")):
 		// "a_Not": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2541
+		rt.Line = 2545
 		t26 := rt.FieldVar(p, "semantics")
 		rt.Assign(t26, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// sem_expr(p.expr, "rval", "success")
-		rt.Line = 2542
+		rt.Line = 2546
 		sem_expr(rt.Field(p, "expr"), rt.Str("rval"), rt.Str("success"))
 	case rt.Same(t4, rt.Str("a_Alt")):
 		// "a_Alt": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2545
+		rt.Line = 2549
 		t27 := rt.FieldVar(p, "semantics")
 		rt.Assign(t27, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// every sem_expr(!p.eList, rv, nd)
-		rt.Line = 2546
+		rt.Line = 2550
 		for t28 := range rt.Bang(rt.Field(p, "eList")) {
 			sem_expr(t28, rv, nd)
 		}
 	case rt.Same(t4, rt.Str("a_RepAlt")):
 		// "a_RepAlt": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2549
+		rt.Line = 2553
 		t29 := rt.FieldVar(p, "semantics")
 		rt.Assign(t29, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// sem_expr(p.expr, rv, nd)
-		rt.Line = 2550
+		rt.Line = 2554
 		sem_expr(rt.Field(p, "expr"), rv, nd)
 	case rt.Same(t4, rt.Str("a_Case")):
 		// "a_Case": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2553
+		rt.Line = 2557
 		t30 := rt.FieldVar(p, "semantics")
 		rt.Assign(t30, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// sem_expr(p.expr, "rval")
-		rt.Line = 2554
+		rt.Line = 2558
 		sem_expr(rt.Field(p, "expr"), rt.Str("rval"), rt.Null)
 		// every c := !p.clauseList do {
-		rt.Line = 2555
+		rt.Line = 2559
 		for c = range rt.Bang(rt.Field(p, "clauseList")) {
 			// sem_expr(c.expr, "rval")
-			rt.Line = 2556
+			rt.Line = 2560
 			sem_expr(rt.Field(c, "expr"), rt.Str("rval"), rt.Null)
 			// sem_expr(c.body, rv, nd)
-			rt.Line = 2557
+			rt.Line = 2561
 			sem_expr(rt.Field(c, "body"), rv, nd)
 		}
 		// sem_expr(p.dflt, rv, nd)
-		rt.Line = 2559
+		rt.Line = 2563
 		sem_expr(rt.Field(p, "dflt"), rv, nd)
 	case rt.Same(t4, rt.Str("a_If")):
 		// "a_If": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2562
+		rt.Line = 2566
 		t31 := rt.FieldVar(p, "semantics")
 		rt.Assign(t31, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// sem_expr(p.expr, "rval", "success")
-		rt.Line = 2563
+		rt.Line = 2567
 		sem_expr(rt.Field(p, "expr"), rt.Str("rval"), rt.Str("success"))
 		// sem_expr(p.thenexpr, rv, nd)
-		rt.Line = 2564
+		rt.Line = 2568
 		sem_expr(rt.Field(p, "thenexpr"), rv, nd)
 		// sem_expr(p.elseexpr, rv, nd)
-		rt.Line = 2565
+		rt.Line = 2569
 		sem_expr(rt.Field(p, "elseexpr"), rv, nd)
 	case rt.Same(t4, rt.Str("a_Sectionop")):
 		// "a_Sectionop": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2568
+		rt.Line = 2572
 		t32 := rt.FieldVar(p, "semantics")
 		rt.Assign(t32, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// sem_expr(p.val, rv)
-		rt.Line = 2569
+		rt.Line = 2573
 		sem_expr(rt.Field(p, "val"), rv, rt.Null)
 		// sem_expr(p.left, "rval")
-		rt.Line = 2570
+		rt.Line = 2574
 		sem_expr(rt.Field(p, "left"), rt.Str("rval"), rt.Null)
 		// sem_expr(p.right, "rval")
-		rt.Line = 2571
+		rt.Line = 2575
 		sem_expr(rt.Field(p, "right"), rt.Str("rval"), rt.Null)
 	case rt.Same(t4, rt.Str("a_Binop")):
 		// "a_Binop": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2574
+		rt.Line = 2578
 		t33 := rt.FieldVar(p, "semantics")
 		rt.Assign(t33, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// if p.op == "&" then {
 		if rt.SEq(rt.Field(p, "op"), rt.Str("&")) {
 			// sem_expr(p.left, "rval", "success")
-			rt.Line = 2576
+			rt.Line = 2580
 			sem_expr(rt.Field(p, "left"), rt.Str("rval"), rt.Str("success"))
 			// sem_expr(p.right, rv, nd)
-			rt.Line = 2577
+			rt.Line = 2581
 			sem_expr(rt.Field(p, "right"), rv, nd)
 		} else {
 			// } else {
 			// sem_expr(p.left, sem_rval(p.op, 2, 1, rv))
-			rt.Line = 2579
+			rt.Line = 2583
 			t34 := rt.FieldVar(p, "left")
 			if t35, ok := sem_rval(rt.Field(p, "op"), rt.Int(2), rt.Int(1), rv); ok {
 				sem_expr(rt.Deref(t34), t35, rt.Null)
 			}
 			// sem_expr(p.right, sem_rval(p.op, 2, 2, rv))
-			rt.Line = 2580
+			rt.Line = 2584
 			t36 := rt.FieldVar(p, "right")
 			if t37, ok := sem_rval(rt.Field(p, "op"), rt.Int(2), rt.Int(2), rv); ok {
 				sem_expr(rt.Deref(t36), t37, rt.Null)
@@ -7017,18 +6988,18 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 	case rt.Same(t4, rt.Str("a_Unop")):
 		// "a_Unop": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2584
+		rt.Line = 2588
 		t38 := rt.FieldVar(p, "semantics")
 		rt.Assign(t38, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// if p.op == "@" then {
 		if rt.SEq(rt.Field(p, "op"), rt.Str("@")) {
 			// sem_expr(p.operand, "rval")
-			rt.Line = 2586
+			rt.Line = 2590
 			sem_expr(rt.Field(p, "operand"), rt.Str("rval"), rt.Null)
 		} else {
 			// } else {
 			// sem_expr(p.operand, sem_rval(p.op, 1, 1, rv))
-			rt.Line = 2588
+			rt.Line = 2592
 			t39 := rt.FieldVar(p, "operand")
 			if t40, ok := sem_rval(rt.Field(p, "op"), rt.Int(1), rt.Int(1), rv); ok {
 				sem_expr(rt.Deref(t39), t40, rt.Null)
@@ -7037,11 +7008,11 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 	case rt.Same(t4, rt.Str("a_ToBy")):
 		// "a_ToBy": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2592
+		rt.Line = 2596
 		t41 := rt.FieldVar(p, "semantics")
 		rt.Assign(t41, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// every sem_expr(p.fromexpr | p.toexpr | p.byexpr, "rval")
-		rt.Line = 2593
+		rt.Line = 2597
 		alt3 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Field(p, "fromexpr")) && yield(rt.Field(p, "toexpr")) && yield(rt.Field(p, "byexpr"))
 		}
@@ -7051,112 +7022,112 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 	case rt.Same(t4, rt.Str("a_Mutual")):
 		// "a_Mutual": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2596
+		rt.Line = 2600
 		t43 := rt.FieldVar(p, "semantics")
 		rt.Assign(t43, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// every i := 1 to *p.exprList - 1 do {
-		rt.Line = 2597
+		rt.Line = 2601
 		for i = range rt.To(rt.Int(1), rt.Sub(rt.Size(rt.Field(p, "exprList")), rt.Int(1))) {
 			// sem_expr(p.exprList[i], "rval", "success")
-			rt.Line = 2598
+			rt.Line = 2602
 			if t44, ok := rt.Index(rt.Field(p, "exprList"), i); ok {
 				sem_expr(t44, rt.Str("rval"), rt.Str("success"))
 			}
 		}
 		// sem_expr(p.exprList[-1], rv, nd)
-		rt.Line = 2600
+		rt.Line = 2604
 		if t45, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(-1)); ok {
 			sem_expr(t45, rv, nd)
 		}
 	case rt.Same(t4, rt.Str("a_Compound")):
 		// "a_Compound": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2603
+		rt.Line = 2607
 		t46 := rt.FieldVar(p, "semantics")
 		rt.Assign(t46, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// every i := 1 to *p.exprList - 1 do {
-		rt.Line = 2604
+		rt.Line = 2608
 		for i = range rt.To(rt.Int(1), rt.Sub(rt.Size(rt.Field(p, "exprList")), rt.Int(1))) {
 			// sem_expr(p.exprList[i], "rval", "nothing")
-			rt.Line = 2605
+			rt.Line = 2609
 			if t47, ok := rt.Index(rt.Field(p, "exprList"), i); ok {
 				sem_expr(t47, rt.Str("rval"), rt.Str("nothing"))
 			}
 		}
 		// sem_expr(p.exprList[-1], rv, nd)
-		rt.Line = 2607
+		rt.Line = 2611
 		if t48, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(-1)); ok {
 			sem_expr(t48, rv, nd)
 		}
 	case rt.Same(t4, rt.Str("a_ListConstructor")):
 		// "a_ListConstructor": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2610
+		rt.Line = 2614
 		t49 := rt.FieldVar(p, "semantics")
 		rt.Assign(t49, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// every sem_expr(!p.exprList, "rval")
-		rt.Line = 2611
+		rt.Line = 2615
 		for t50 := range rt.Bang(rt.Field(p, "exprList")) {
 			sem_expr(t50, rt.Str("rval"), rt.Null)
 		}
 	case rt.Same(t4, rt.Str("a_Call")):
 		// "a_Call": {
 		// p.semantics := sem_Expr(use, &null, nd)
-		rt.Line = 2614
+		rt.Line = 2618
 		t51 := rt.FieldVar(p, "semantics")
 		rt.Assign(t51, rt.NewRecord(sem_Expr, use, rt.Null, nd))
 		// sem_expr(p.fn, "rval")
-		rt.Line = 2615
+		rt.Line = 2619
 		sem_expr(rt.Field(p, "fn"), rt.Str("rval"), rt.Null)
 		// if type(p.args) == "a_CoexpList" then {
 		if rt.SEq(rt.Type(rt.Field(p, "args")), rt.Str("a_CoexpList")) {
 			// p.args.semantics := sem_CoexpList([], [])
-			rt.Line = 2618
+			rt.Line = 2622
 			t52 := rt.FieldVar(rt.Field(p, "args"), "semantics")
 			rt.Assign(t52, rt.NewRecord(sem_CoexpList, rt.NewList(), rt.NewList()))
 			// saved_loops := sem_loops
-			rt.Line = 2619
+			rt.Line = 2623
 			saved_loops = sem_loops
 			// every c := !p.args.exprList do {
-			rt.Line = 2620
+			rt.Line = 2624
 			for c = range rt.Bang(rt.Field(rt.Field(p, "args"), "exprList")) {
 				// put(sem_creates, [set(), set()])
-				rt.Line = 2621
+				rt.Line = 2625
 				rt.Put(sem_creates, rt.NewList(rt.SetOf(rt.Null), rt.SetOf(rt.Null)))
 				// sem_loops := []
-				rt.Line = 2622
+				rt.Line = 2626
 				sem_loops = rt.NewList()
 				// sem_expr(c, &null)
-				rt.Line = 2623
+				rt.Line = 2627
 				sem_expr(c, rt.Null, rt.Null)
 				// c := pull(sem_creates)
-				rt.Line = 2624
+				rt.Line = 2628
 				if t53, ok := rt.Pull(sem_creates); ok {
 					c = t53
 				}
 				// put(p.args.semantics.local_names, sort(c[1]))
-				rt.Line = 2625
+				rt.Line = 2629
 				t54 := rt.FieldVar(rt.Field(rt.Field(p, "args"), "semantics"), "local_names")
 				if t55, ok := rt.Index(c, rt.Int(1)); ok {
 					rt.Put(rt.Deref(t54), rt.Sort(t55, rt.Null))
 				}
 				// put(p.args.semantics.undeclared_names, sort(c[2]))
-				rt.Line = 2626
+				rt.Line = 2630
 				t56 := rt.FieldVar(rt.Field(rt.Field(p, "args"), "semantics"), "undeclared_names")
 				if t57, ok := rt.Index(c, rt.Int(2)); ok {
 					rt.Put(rt.Deref(t56), rt.Sort(t57, rt.Null))
 				}
 			}
 			// sem_loops := saved_loops
-			rt.Line = 2628
+			rt.Line = 2632
 			sem_loops = saved_loops
 		} else {
 			// } else {
 			// every c := !p.args.exprList do {
-			rt.Line = 2630
+			rt.Line = 2634
 			for c = range rt.Bang(rt.Field(rt.Field(p, "args"), "exprList")) {
 				// sem_expr(c, if type(c) == "a_Ident" then "rval" else &null)
-				rt.Line = 2631
+				rt.Line = 2635
 				var t58 rt.V
 				if rt.SEq(rt.Type(c), rt.Str("a_Ident")) {
 					t58 = rt.Str("rval")
@@ -7169,27 +7140,27 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 	case rt.Same(t4, rt.Str("a_Create")):
 		// "a_Create": {
 		// put(sem_creates, [set(), set()])
-		rt.Line = 2638
+		rt.Line = 2642
 		rt.Put(sem_creates, rt.NewList(rt.SetOf(rt.Null), rt.SetOf(rt.Null)))
 		// saved_loops := sem_loops
-		rt.Line = 2639
+		rt.Line = 2643
 		saved_loops = sem_loops
 		// sem_loops := []
-		rt.Line = 2640
+		rt.Line = 2644
 		sem_loops = rt.NewList()
 		// sem_expr(p.expr, &null)
-		rt.Line = 2641
+		rt.Line = 2645
 		sem_expr(rt.Field(p, "expr"), rt.Null, rt.Null)
 		// sem_loops := saved_loops
-		rt.Line = 2642
+		rt.Line = 2646
 		sem_loops = saved_loops
 		// c := pull(sem_creates)
-		rt.Line = 2643
+		rt.Line = 2647
 		if t59, ok := rt.Pull(sem_creates); ok {
 			c = t59
 		}
 		// p.semantics := sem_Create(sort(c[1]), sort(c[2]), use, &null, nd)
-		rt.Line = 2644
+		rt.Line = 2648
 		t60 := rt.FieldVar(p, "semantics")
 		if t61, ok := rt.Index(c, rt.Int(1)); ok {
 			t62 := rt.Sort(t61, rt.Null)
@@ -7200,67 +7171,67 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 	case rt.Same(t4, rt.Str("a_Every")):
 		// "a_Every": {
 		// sem_enter_loop(p, rv, nd)
-		rt.Line = 2647
+		rt.Line = 2651
 		sem_enter_loop(p, rv, nd)
 		// sem_expr(p.expr, "rval", "success")
-		rt.Line = 2648
+		rt.Line = 2652
 		sem_expr(rt.Field(p, "expr"), rt.Str("rval"), rt.Str("success"))
 		// sem_loops[-1][4] := "body"
-		rt.Line = 2649
+		rt.Line = 2653
 		if t64, ok := rt.IndexVar(&sem_loops, rt.Int(-1)); ok {
 			if t65, ok := rt.IndexOf(t64, rt.Int(4)); ok {
 				rt.Assign(t65, rt.Str("body"))
 			}
 		}
 		// sem_expr(p.body, "rval", "nothing")
-		rt.Line = 2650
+		rt.Line = 2654
 		sem_expr(rt.Field(p, "body"), rt.Str("rval"), rt.Str("nothing"))
 		// pull(sem_loops)
-		rt.Line = 2651
+		rt.Line = 2655
 		rt.Pull(sem_loops)
 	case rt.Same(t4, rt.Str("a_While")), rt.Same(t4, rt.Str("a_Until")):
 		// "a_While" | "a_Until": {
 		// sem_enter_loop(p, rv, nd)
-		rt.Line = 2654
+		rt.Line = 2658
 		sem_enter_loop(p, rv, nd)
 		// sem_expr(p.expr, "rval", "success")
-		rt.Line = 2655
+		rt.Line = 2659
 		sem_expr(rt.Field(p, "expr"), rt.Str("rval"), rt.Str("success"))
 		// sem_loops[-1][4] := "body"
-		rt.Line = 2656
+		rt.Line = 2660
 		if t66, ok := rt.IndexVar(&sem_loops, rt.Int(-1)); ok {
 			if t67, ok := rt.IndexOf(t66, rt.Int(4)); ok {
 				rt.Assign(t67, rt.Str("body"))
 			}
 		}
 		// sem_expr(p.body, "rval", "nothing")
-		rt.Line = 2657
+		rt.Line = 2661
 		sem_expr(rt.Field(p, "body"), rt.Str("rval"), rt.Str("nothing"))
 		// pull(sem_loops)
-		rt.Line = 2658
+		rt.Line = 2662
 		rt.Pull(sem_loops)
 	case rt.Same(t4, rt.Str("a_Repeat")):
 		// "a_Repeat": {
 		// sem_enter_loop(p, rv, nd)
-		rt.Line = 2661
+		rt.Line = 2665
 		sem_enter_loop(p, rv, nd)
 		// sem_loops[-1][4] := "body"
-		rt.Line = 2662
+		rt.Line = 2666
 		if t68, ok := rt.IndexVar(&sem_loops, rt.Int(-1)); ok {
 			if t69, ok := rt.IndexOf(t68, rt.Int(4)); ok {
 				rt.Assign(t69, rt.Str("body"))
 			}
 		}
 		// sem_expr(p.expr, "rval", "nothing")
-		rt.Line = 2663
+		rt.Line = 2667
 		sem_expr(rt.Field(p, "expr"), rt.Str("rval"), rt.Str("nothing"))
 		// pull(sem_loops)
-		rt.Line = 2664
+		rt.Line = 2668
 		rt.Pull(sem_loops)
 	case rt.Same(t4, rt.Str("a_Suspend")):
 		// "a_Suspend": {
 		// *sem_creates = 0 | semantic_error("invalid context for suspend", p.coord)
-		rt.Line = 2667
+		rt.Line = 2671
 		ok4 := false
 		if rt.Eq(rt.Size(sem_creates), rt.Int(0)) {
 			ok4 = true
@@ -7273,35 +7244,35 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 		if ok4 {
 		}
 		// sem_enter_loop(p, rv, nd)
-		rt.Line = 2668
+		rt.Line = 2672
 		sem_enter_loop(p, rv, nd)
 		// sem_expr(p.expr, &null)
-		rt.Line = 2670
+		rt.Line = 2674
 		sem_expr(rt.Field(p, "expr"), rt.Null, rt.Null)
 		// sem_loops[-1][4] := "body"
-		rt.Line = 2671
+		rt.Line = 2675
 		if t70, ok := rt.IndexVar(&sem_loops, rt.Int(-1)); ok {
 			if t71, ok := rt.IndexOf(t70, rt.Int(4)); ok {
 				rt.Assign(t71, rt.Str("body"))
 			}
 		}
 		// sem_expr(p.body, &null, "nothing")
-		rt.Line = 2672
+		rt.Line = 2676
 		sem_expr(rt.Field(p, "body"), rt.Null, rt.Str("nothing"))
 		// pull(sem_loops)
-		rt.Line = 2673
+		rt.Line = 2677
 		rt.Pull(sem_loops)
 	case rt.Same(t4, rt.Str("a_Return")):
 		// "a_Return": {
 		// *sem_creates = 0 |
-		rt.Line = 2676
+		rt.Line = 2680
 		ok5 := false
-		rt.Line = 2676
+		rt.Line = 2680
 		if rt.Eq(rt.Size(sem_creates), rt.Int(0)) {
 			ok5 = true
 		}
 		if !ok5 {
-			rt.Line = 2677
+			rt.Line = 2681
 			if _, ok := semantic_error(rt.Str("invalid context for return or fail"), rt.Field(p, "coord")); ok {
 				ok5 = true
 			}
@@ -7309,23 +7280,23 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 		if ok5 {
 		}
 		// p.semantics := sem_Return(scan, use, &null, nd)
-		rt.Line = 2678
+		rt.Line = 2682
 		t72 := rt.FieldVar(p, "semantics")
 		rt.Assign(t72, rt.NewRecord(sem_Return, scan, use, rt.Null, nd))
 		// sem_expr(p.expr, &null)
-		rt.Line = 2679
+		rt.Line = 2683
 		sem_expr(rt.Field(p, "expr"), rt.Null, rt.Null)
 	case rt.Same(t4, rt.Str("a_Fail")):
 		// "a_Fail": {
 		// *sem_creates = 0 |
-		rt.Line = 2682
+		rt.Line = 2686
 		ok6 := false
-		rt.Line = 2682
+		rt.Line = 2686
 		if rt.Eq(rt.Size(sem_creates), rt.Int(0)) {
 			ok6 = true
 		}
 		if !ok6 {
-			rt.Line = 2683
+			rt.Line = 2687
 			if _, ok := semantic_error(rt.Str("invalid context for return or fail"), rt.Field(p, "coord")); ok {
 				ok6 = true
 			}
@@ -7333,24 +7304,24 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 		if ok6 {
 		}
 		// p.semantics := sem_Return(scan, use, &null, nd)
-		rt.Line = 2684
+		rt.Line = 2688
 		t73 := rt.FieldVar(p, "semantics")
 		rt.Assign(t73, rt.NewRecord(sem_Return, scan, use, rt.Null, nd))
 	case rt.Same(t4, rt.Str("a_Next")):
 		// "a_Next": {
 		// p.semantics := sem_Exit(sem_loops[-1][1], &null, sem_loops[-1][4],
-		rt.Line = 2687
+		rt.Line = 2691
 		t74 := rt.FieldVar(p, "semantics")
-		rt.Line = 2688
+		rt.Line = 2692
 		var t75 rt.V
 		ok7 := false
-		rt.Line = 2687
+		rt.Line = 2691
 		if t76, ok := rt.Index(sem_loops, rt.Int(-1)); ok {
 			if t77, ok := rt.Index(t76, rt.Int(1)); ok {
-				rt.Line = 2687
+				rt.Line = 2691
 				if t78, ok := rt.Index(sem_loops, rt.Int(-1)); ok {
 					if t79, ok := rt.Index(t78, rt.Int(4)); ok {
-						rt.Line = 2687
+						rt.Line = 2691
 						t75 = rt.NewRecord(sem_Exit, t77, rt.Null, t79, scan, use, rt.Null, nd)
 						ok7 = true
 					}
@@ -7358,78 +7329,78 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 			}
 		}
 		if !ok7 {
-			rt.Line = 2689
+			rt.Line = 2693
 			if t80, ok := semantic_error(rt.Str("invalid context for next"), rt.Field(p, "coord")); ok {
 				t75 = t80
 				ok7 = true
 			}
 		}
 		if ok7 {
-			rt.Line = 2687
+			rt.Line = 2691
 			rt.Assign(t74, t75)
 		}
 	case rt.Same(t4, rt.Str("a_Break")):
 		// "a_Break": {
 		// c := sem_loops[-1] |
-		rt.Line = 2692
+		rt.Line = 2696
 		var t81 rt.V
 		ok8 := false
-		rt.Line = 2692
+		rt.Line = 2696
 		if t82, ok := rt.Index(sem_loops, rt.Int(-1)); ok {
 			t81 = t82
 			ok8 = true
 		}
 		if !ok8 {
-			rt.Line = 2693
+			rt.Line = 2697
 			if t83, ok := semantic_error(rt.Str("invalid context for break"), rt.Field(p, "coord")); ok {
 				t81 = t83
 				ok8 = true
 			}
 		}
 		if ok8 {
-			rt.Line = 2692
+			rt.Line = 2696
 			c = t81
 		}
 		// put(c[1].semantics.breaks, p)
-		rt.Line = 2694
+		rt.Line = 2698
 		if t84, ok := rt.Index(c, rt.Int(1)); ok {
 			rt.Put(rt.Field(rt.Field(t84, "semantics"), "breaks"), p)
 		}
 		// p.semantics := sem_Exit(c[1], *c[1].semantics.breaks, c[4],
-		rt.Line = 2695
+		rt.Line = 2699
 		t85 := rt.FieldVar(p, "semantics")
-		rt.Line = 2695
+		rt.Line = 2699
 		if t86, ok := rt.Index(c, rt.Int(1)); ok {
-			rt.Line = 2695
+			rt.Line = 2699
 			if t87, ok := rt.Index(c, rt.Int(1)); ok {
 				t88 := rt.Size(rt.Field(rt.Field(t87, "semantics"), "breaks"))
-				rt.Line = 2695
+				rt.Line = 2699
 				if t89, ok := rt.Index(c, rt.Int(4)); ok {
-					rt.Line = 2695
+					rt.Line = 2699
 					rt.Assign(t85, rt.NewRecord(sem_Exit, t86, t88, t89, scan, use, rt.Null, nd))
 				}
 			}
 		}
 		// saved_loops := sem_loops
-		rt.Line = 2698
+		rt.Line = 2702
 		saved_loops = sem_loops
 		// saved_scans := sem_scans
-		rt.Line = 2699
+		rt.Line = 2703
 		saved_scans = sem_scans
 		// sem_loops := sem_loops[1:-1]
-		rt.Line = 2700
+		rt.Line = 2704
 		if t90, ok := rt.Section(sem_loops, rt.Int(1), rt.Int(-1)); ok {
 			sem_loops = t90
 		}
 		// sem_scans := sem_scans[1:c[3] + 1]
-		rt.Line = 2701
+		rt.Line = 2705
 		if t91, ok := rt.Index(c, rt.Int(3)); ok {
 			if t92, ok := rt.Section(sem_scans, rt.Int(1), rt.Add(t91, rt.Int(1))); ok {
 				sem_scans = t92
 			}
 		}
 		// sem_expr(p.expr, c[2], c[5])
-		rt.Line = 2702
+		rt.Line = 2706
 		t93 := rt.Field(p, "expr")
 		if t94, ok := rt.Index(c, rt.Int(2)); ok {
 			if t95, ok := rt.Index(c, rt.Int(5)); ok {
@@ -7437,19 +7408,19 @@ func sem_expr(p, rv, nd rt.V) (rt.V, bool) {
 			}
 		}
 		// sem_loops := saved_loops
-		rt.Line = 2703
+		rt.Line = 2707
 		sem_loops = saved_loops
 		// sem_scans := saved_scans
-		rt.Line = 2704
+		rt.Line = 2708
 		sem_scans = saved_scans
 	default:
 		// default: {
 		// stop("ERROR: ast_sem: unexpected value in AST: ", image(p))
-		rt.Line = 2707
+		rt.Line = 2711
 		rt.Stop(rt.Str("ERROR: ast_sem: unexpected value in AST: "), rt.ImageOf(p))
 	}
 	// return
-	rt.Line = 2710
+	rt.Line = 2714
 	return call_.Return(rt.Null)
 }
 
@@ -7467,49 +7438,49 @@ func sem_results(p rt.V) (rt.V, bool) {
 		sem_results_started = true
 		// initial {
 		// names := ["one", "at_most_one", "any_number", "any_number", "none"]
-		rt.Line = 2722
+		rt.Line = 2726
 		sem_results_names = rt.NewList(rt.Str("one"), rt.Str("at_most_one"), rt.Str("any_number"), rt.Str("any_number"), rt.Str("none"))
 		// codes := table()
-		rt.Line = 2723
+		rt.Line = 2727
 		sem_results_codes = rt.TableOf(rt.Null)
 		// codes["one"] := 0
-		rt.Line = 2724
+		rt.Line = 2728
 		if t1, ok := rt.IndexVar(&sem_results_codes, rt.Str("one")); ok {
 			rt.Assign(t1, rt.Int(0))
 		}
 		// codes["at_most_one"] := 1
-		rt.Line = 2725
+		rt.Line = 2729
 		if t2, ok := rt.IndexVar(&sem_results_codes, rt.Str("at_most_one")); ok {
 			rt.Assign(t2, rt.Int(1))
 		}
 		// codes["any_number"] := 3
-		rt.Line = 2726
+		rt.Line = 2730
 		if t3, ok := rt.IndexVar(&sem_results_codes, rt.Str("any_number")); ok {
 			rt.Assign(t3, rt.Int(3))
 		}
 		// codes["none"] := 4
-		rt.Line = 2727
+		rt.Line = 2731
 		if t4, ok := rt.IndexVar(&sem_results_codes, rt.Str("none")); ok {
 			rt.Assign(t4, rt.Int(4))
 		}
 		// keys := table(3)
-		rt.Line = 2731
+		rt.Line = 2735
 		sem_results_keys = rt.TableOf(rt.Int(3))
 		// every keys["ascii" | "clock" | "cset" | "current" | "date" |
-		rt.Line = 2738
-		rt.Line = 2732
+		rt.Line = 2742
+		rt.Line = 2736
 		alt1 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("ascii")) && yield(rt.Str("clock")) && yield(rt.Str("cset")) && yield(rt.Str("current")) && yield(rt.Str("date")) && yield(rt.Str("dateline")) && yield(rt.Str("digits")) && yield(rt.Str("dump")) && yield(rt.Str("e")) && yield(rt.Str("error")) && yield(rt.Str("errout")) && yield(rt.Str("file")) && yield(rt.Str("host")) && yield(rt.Str("input")) && yield(rt.Str("lcase")) && yield(rt.Str("letters")) && yield(rt.Str("level")) && yield(rt.Str("line")) && yield(rt.Str("main")) && yield(rt.Str("null")) && yield(rt.Str("output")) && yield(rt.Str("phi")) && yield(rt.Str("pi")) && yield(rt.Str("pos")) && yield(rt.Str("progname")) && yield(rt.Str("random")) && yield(rt.Str("source")) && yield(rt.Str("subject")) && yield(rt.Str("time")) && yield(rt.Str("trace")) && yield(rt.Str("ucase")) && yield(rt.Str("version"))
 		}
 		for t5 := range alt1 {
-			rt.Line = 2732
+			rt.Line = 2736
 			if t6, ok := rt.IndexVar(&sem_results_keys, t5); ok {
-				rt.Line = 2738
+				rt.Line = 2742
 				rt.Assign(t6, rt.Int(0))
 			}
 		}
 		// every keys["errornumber" | "errortext" | "errorvalue"] := 1
-		rt.Line = 2739
+		rt.Line = 2743
 		alt2 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("errornumber")) && yield(rt.Str("errortext")) && yield(rt.Str("errorvalue"))
 		}
@@ -7519,20 +7490,20 @@ func sem_results(p rt.V) (rt.V, bool) {
 			}
 		}
 		// keys["fail"] := 4
-		rt.Line = 2740
+		rt.Line = 2744
 		if t9, ok := rt.IndexVar(&sem_results_keys, rt.Str("fail")); ok {
 			rt.Assign(t9, rt.Int(4))
 		}
 		// every keys["allocated" | "collections" | "features" | "regions" |
-		rt.Line = 2742
-		rt.Line = 2741
+		rt.Line = 2746
+		rt.Line = 2745
 		alt3 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("allocated")) && yield(rt.Str("collections")) && yield(rt.Str("features")) && yield(rt.Str("regions")) && yield(rt.Str("storage"))
 		}
 		for t10 := range alt3 {
-			rt.Line = 2741
+			rt.Line = 2745
 			if t11, ok := rt.IndexVar(&sem_results_keys, t10); ok {
-				rt.Line = 2742
+				rt.Line = 2746
 				rt.Assign(t11, rt.Int(3))
 			}
 		}
@@ -7543,73 +7514,73 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("null")):
 		// "null": {
 		// return 0                # an absent clause: the caller decides
-		rt.Line = 2747
+		rt.Line = 2751
 		return call_.Return(rt.Int(0))
 	case rt.Same(t12, rt.Str("list")):
 		// "list": {
 		// r := 0
-		rt.Line = 2750
+		rt.Line = 2754
 		r = rt.Int(0)
 		// every r := ior(r, sem_results(!p))
-		rt.Line = 2751
+		rt.Line = 2755
 		for t13 := range rt.Bang(p) {
 			if t14, ok := sem_results(t13); ok {
 				r = rt.Ior(r, t14)
 			}
 		}
 		// return r
-		rt.Line = 2752
+		rt.Line = 2756
 		return call_.Return(r)
 	case rt.Same(t12, rt.Str("a_ProcCode")):
 		// "a_ProcCode": {
 		// sem_results(p.init)
-		rt.Line = 2755
+		rt.Line = 2759
 		sem_results(rt.Field(p, "init"))
 		// sem_results(p.body)
-		rt.Line = 2756
+		rt.Line = 2760
 		sem_results(rt.Field(p, "body"))
 		// return 0
-		rt.Line = 2757
+		rt.Line = 2761
 		return call_.Return(rt.Int(0))
 	case rt.Same(t12, rt.Str("a_Initial")):
 		// "a_Initial": {
 		// sem_results(p.expr)
-		rt.Line = 2760
+		rt.Line = 2764
 		sem_results(rt.Field(p, "expr"))
 		// return 0
-		rt.Line = 2761
+		rt.Line = 2765
 		return call_.Return(rt.Int(0))
 	case rt.Same(t12, rt.Str("a_ProcBody")):
 		// "a_ProcBody": {
 		// sem_results(p.nexprList)
-		rt.Line = 2764
+		rt.Line = 2768
 		sem_results(rt.Field(p, "nexprList"))
 		// return 0
-		rt.Line = 2765
+		rt.Line = 2769
 		return call_.Return(rt.Int(0))
 	case rt.Same(t12, rt.Str("a_Empty")), rt.Same(t12, rt.Str("a_NoOp")), rt.Same(t12, rt.Str("a_Ident")), rt.Same(t12, rt.Str("a_Intlit")), rt.Same(t12, rt.Str("a_Reallit")), rt.Same(t12, rt.Str("a_Stringlit")), rt.Same(t12, rt.Str("a_Csetlit")):
 		// "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
 		// r := 0
-		rt.Line = 2769
+		rt.Line = 2773
 		r = rt.Int(0)
 	case rt.Same(t12, rt.Str("a_Key")):
 		// "a_Key": {
 		// r := keys[p.id]
-		rt.Line = 2772
+		rt.Line = 2776
 		if t15, ok := rt.Index(sem_results_keys, rt.Field(p, "id")); ok {
 			r = t15
 		}
 	case rt.Same(t12, rt.Str("a_Field")):
 		// "a_Field": {
 		// r := sem_results(p.expr)
-		rt.Line = 2775
+		rt.Line = 2779
 		if t16, ok := sem_results(rt.Field(p, "expr")); ok {
 			r = t16
 		}
 	case rt.Same(t12, rt.Str("a_Scan")):
 		// "a_Scan": {
 		// r := ior(sem_results(p.expr), sem_results(p.body))
-		rt.Line = 2778
+		rt.Line = 2782
 		if t17, ok := sem_results(rt.Field(p, "expr")); ok {
 			if t18, ok := sem_results(rt.Field(p, "body")); ok {
 				r = rt.Ior(t17, t18)
@@ -7618,7 +7589,7 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("a_Limitation")):
 		// "a_Limitation": {
 		// r := ior(1, ior(sem_results(p.limit), sem_results(p.expr)))
-		rt.Line = 2781
+		rt.Line = 2785
 		if t19, ok := sem_results(rt.Field(p, "limit")); ok {
 			if t20, ok := sem_results(rt.Field(p, "expr")); ok {
 				r = rt.Ior(rt.Int(1), rt.Ior(t19, t20))
@@ -7627,23 +7598,23 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("a_Not")):
 		// "a_Not": {
 		// sem_results(p.expr)
-		rt.Line = 2784
+		rt.Line = 2788
 		sem_results(rt.Field(p, "expr"))
 		// r := 1
-		rt.Line = 2785
+		rt.Line = 2789
 		r = rt.Int(1)
 	case rt.Same(t12, rt.Str("a_Alt")):
 		// "a_Alt": {
 		// r := 5
-		rt.Line = 2790
+		rt.Line = 2794
 		r = rt.Int(5)
 		// every c := sem_results(!p.eList) do {
-		rt.Line = 2791
+		rt.Line = 2795
 		for t21 := range rt.Bang(rt.Field(p, "eList")) {
 			if t22, ok := sem_results(t21); ok {
 				c = t22
 				// r := iand(r, if c = 4 then 5 else c)
-				rt.Line = 2792
+				rt.Line = 2796
 				var t23 rt.V
 				if rt.Eq(c, rt.Int(4)) {
 					t23 = rt.Int(5)
@@ -7656,23 +7627,23 @@ func sem_results(p rt.V) (rt.V, bool) {
 		// if r ~= 5 then {
 		if rt.Ne(r, rt.Int(5)) {
 			// r := ior(iand(r, 1), 2)
-			rt.Line = 2795
+			rt.Line = 2799
 			r = rt.Ior(rt.Iand(r, rt.Int(1)), rt.Int(2))
 		}
 	case rt.Same(t12, rt.Str("a_RepAlt")):
 		// "a_RepAlt": {
 		// r := ior(sem_results(p.expr), 3)
-		rt.Line = 2799
+		rt.Line = 2803
 		if t24, ok := sem_results(rt.Field(p, "expr")); ok {
 			r = rt.Ior(t24, rt.Int(3))
 		}
 	case rt.Same(t12, rt.Str("a_Case")):
 		// "a_Case": {
 		// sem_results(p.expr)
-		rt.Line = 2802
+		rt.Line = 2806
 		sem_results(rt.Field(p, "expr"))
 		// r := if /p.dflt then 1 else sem_results(p.dflt)
-		rt.Line = 2803
+		rt.Line = 2807
 		var t25 rt.V
 		ok1 := false
 		ok2 := false
@@ -7691,13 +7662,13 @@ func sem_results(p rt.V) (rt.V, bool) {
 			r = t25
 		}
 		// every c := !p.clauseList do {
-		rt.Line = 2804
+		rt.Line = 2808
 		for c = range rt.Bang(rt.Field(p, "clauseList")) {
 			// sem_results(c.expr)
-			rt.Line = 2805
+			rt.Line = 2809
 			sem_results(rt.Field(c, "expr"))
 			// r := sem_either(r, sem_results(c.body))
-			rt.Line = 2806
+			rt.Line = 2810
 			if t28, ok := sem_results(rt.Field(c, "body")); ok {
 				if t29, ok := sem_either(r, t28); ok {
 					r = t29
@@ -7707,20 +7678,20 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("a_If")):
 		// "a_If": {
 		// sem_results(p.expr)
-		rt.Line = 2810
+		rt.Line = 2814
 		sem_results(rt.Field(p, "expr"))
 		// r := sem_results(p.thenexpr)
-		rt.Line = 2811
+		rt.Line = 2815
 		if t30, ok := sem_results(rt.Field(p, "thenexpr")); ok {
 			r = t30
 		}
 		// r := sem_either(r,
-		rt.Line = 2812
-		rt.Line = 2813
+		rt.Line = 2816
+		rt.Line = 2817
 		var t31 rt.V
 		ok3 := false
 		ok4 := false
-		rt.Line = 2813
+		rt.Line = 2817
 		t32 := rt.Field(p, "elseexpr")
 		if t32.IsNull() {
 			ok4 = true
@@ -7729,29 +7700,29 @@ func sem_results(p rt.V) (rt.V, bool) {
 			t31 = rt.Int(1)
 			ok3 = true
 		} else {
-			rt.Line = 2813
+			rt.Line = 2817
 			if t33, ok := sem_results(rt.Field(p, "elseexpr")); ok {
 				t31 = t33
 				ok3 = true
 			}
 		}
 		if ok3 {
-			rt.Line = 2812
+			rt.Line = 2816
 			if t34, ok := sem_either(r, t31); ok {
-				rt.Line = 2812
+				rt.Line = 2816
 				r = t34
 			}
 		}
 	case rt.Same(t12, rt.Str("a_Sectionop")):
 		// "a_Sectionop": {
 		// r := ior(1, ior(sem_results(p.val),
-		rt.Line = 2816
+		rt.Line = 2820
 		if t35, ok := sem_results(rt.Field(p, "val")); ok {
-			rt.Line = 2817
+			rt.Line = 2821
 			if t36, ok := sem_results(rt.Field(p, "left")); ok {
-				rt.Line = 2817
+				rt.Line = 2821
 				if t37, ok := sem_results(rt.Field(p, "right")); ok {
-					rt.Line = 2816
+					rt.Line = 2820
 					r = rt.Ior(rt.Int(1), rt.Ior(t35, rt.Ior(t36, t37)))
 				}
 			}
@@ -7759,13 +7730,13 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("a_Binop")):
 		// "a_Binop": {
 		// r := ior(sem_operator(p), ior(sem_results(p.left),
-		rt.Line = 2820
+		rt.Line = 2824
 		if t38, ok := sem_operator(p); ok {
-			rt.Line = 2820
+			rt.Line = 2824
 			if t39, ok := sem_results(rt.Field(p, "left")); ok {
-				rt.Line = 2821
+				rt.Line = 2825
 				if t40, ok := sem_results(rt.Field(p, "right")); ok {
-					rt.Line = 2820
+					rt.Line = 2824
 					r = rt.Ior(rt.Deref(t38), rt.Ior(t39, t40))
 				}
 			}
@@ -7773,7 +7744,7 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("a_Unop")):
 		// "a_Unop": {
 		// r := ior(sem_operator(p), sem_results(p.operand))
-		rt.Line = 2824
+		rt.Line = 2828
 		if t41, ok := sem_operator(p); ok {
 			if t42, ok := sem_results(rt.Field(p, "operand")); ok {
 				r = rt.Ior(rt.Deref(t41), t42)
@@ -7782,7 +7753,7 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("a_ToBy")):
 		// "a_ToBy": {
 		// every sem_results(p.fromexpr | p.toexpr | p.byexpr)
-		rt.Line = 2827
+		rt.Line = 2831
 		alt4 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Field(p, "fromexpr")) && yield(rt.Field(p, "toexpr")) && yield(rt.Field(p, "byexpr"))
 		}
@@ -7790,22 +7761,22 @@ func sem_results(p rt.V) (rt.V, bool) {
 			sem_results(t43)
 		}
 		// r := 3
-		rt.Line = 2828
+		rt.Line = 2832
 		r = rt.Int(3)
 	case rt.Same(t12, rt.Str("a_Mutual")), rt.Same(t12, rt.Str("a_ListConstructor")):
 		// "a_Mutual" | "a_ListConstructor": {
 		// r := sem_results(p.exprList)
-		rt.Line = 2831
+		rt.Line = 2835
 		if t44, ok := sem_results(rt.Field(p, "exprList")); ok {
 			r = t44
 		}
 	case rt.Same(t12, rt.Str("a_Compound")):
 		// "a_Compound": {
 		// r := 0
-		rt.Line = 2835
+		rt.Line = 2839
 		r = rt.Int(0)
 		// every r := sem_results(!p.exprList)
-		rt.Line = 2836
+		rt.Line = 2840
 		for t45 := range rt.Bang(rt.Field(p, "exprList")) {
 			if t46, ok := sem_results(t45); ok {
 				r = t46
@@ -7814,7 +7785,7 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("a_Call")):
 		// "a_Call": {
 		// r := ior(3, ior(sem_results(p.fn), sem_results(p.args.exprList)))
-		rt.Line = 2840
+		rt.Line = 2844
 		if t47, ok := sem_results(rt.Field(p, "fn")); ok {
 			if t48, ok := sem_results(rt.Field(rt.Field(p, "args"), "exprList")); ok {
 				r = rt.Ior(rt.Int(3), rt.Ior(t47, t48))
@@ -7823,31 +7794,31 @@ func sem_results(p rt.V) (rt.V, bool) {
 	case rt.Same(t12, rt.Str("a_Create")):
 		// "a_Create": {
 		// sem_results(p.expr)
-		rt.Line = 2843
+		rt.Line = 2847
 		sem_results(rt.Field(p, "expr"))
 		// r := 0
-		rt.Line = 2844
+		rt.Line = 2848
 		r = rt.Int(0)
 	case rt.Same(t12, rt.Str("a_Every")), rt.Same(t12, rt.Str("a_While")), rt.Same(t12, rt.Str("a_Until")), rt.Same(t12, rt.Str("a_Suspend")), rt.Same(t12, rt.Str("a_Repeat")):
 		// "a_Every" | "a_While" | "a_Until" | "a_Suspend" | "a_Repeat": {
 		// sem_results(p.expr)
-		rt.Line = 2847
+		rt.Line = 2851
 		sem_results(rt.Field(p, "expr"))
 		// if type(p) ~== "a_Repeat" then {
 		if rt.SNe(rt.Type(p), rt.Str("a_Repeat")) {
 			// sem_results(p.body)
-			rt.Line = 2849
+			rt.Line = 2853
 			sem_results(rt.Field(p, "body"))
 		}
 		// r := &null
-		rt.Line = 2854
+		rt.Line = 2858
 		r = rt.Null
 		// every c := (!p.semantics.breaks).expr do {
-		rt.Line = 2855
+		rt.Line = 2859
 		for t49 := range rt.Bang(rt.Field(rt.Field(p, "semantics"), "breaks")) {
 			c = rt.Field(t49, "expr")
 			// c := if /c then 0 else codes[c.semantics.results]
-			rt.Line = 2856
+			rt.Line = 2860
 			var t50 rt.V
 			ok5 := false
 			if c.IsNull() {
@@ -7861,7 +7832,7 @@ func sem_results(p rt.V) (rt.V, bool) {
 				c = t50
 			}
 			// r := if /r then c else sem_either(r, c)
-			rt.Line = 2857
+			rt.Line = 2861
 			var t52 rt.V
 			ok6 := false
 			if r.IsNull() {
@@ -7876,49 +7847,49 @@ func sem_results(p rt.V) (rt.V, bool) {
 			}
 		}
 		// /r := 4
-		rt.Line = 2859
+		rt.Line = 2863
 		if r.IsNull() {
 			r = rt.Int(4)
 		}
 		// if r ~= 4 & type(p) ~== "a_Repeat" then {
 		if rt.Ne(r, rt.Int(4)) && rt.SNe(rt.Type(p), rt.Str("a_Repeat")) {
 			// r := ior(r, 1)
-			rt.Line = 2861
+			rt.Line = 2865
 			r = rt.Ior(r, rt.Int(1))
 		}
 	case rt.Same(t12, rt.Str("a_Return")), rt.Same(t12, rt.Str("a_Break")):
 		// "a_Return" | "a_Break": {
 		// sem_results(p.expr)
-		rt.Line = 2865
+		rt.Line = 2869
 		sem_results(rt.Field(p, "expr"))
 		// r := 4
-		rt.Line = 2866
+		rt.Line = 2870
 		r = rt.Int(4)
 	case rt.Same(t12, rt.Str("a_Fail")), rt.Same(t12, rt.Str("a_Next")):
 		// "a_Fail" | "a_Next": {
 		// r := 4
-		rt.Line = 2869
+		rt.Line = 2873
 		r = rt.Int(4)
 	default:
 		// default: {
 		// stop("ERROR: ast_sem: unexpected value in AST: ", image(p))
-		rt.Line = 2872
+		rt.Line = 2876
 		rt.Stop(rt.Str("ERROR: ast_sem: unexpected value in AST: "), rt.ImageOf(p))
 	}
 	// if iand(r, 4) ~= 0 then {
 	if rt.Ne(rt.Iand(r, rt.Int(4)), rt.Int(0)) {
 		// r := 4
-		rt.Line = 2877
+		rt.Line = 2881
 		r = rt.Int(4)
 	}
 	// p.semantics.results := names[r + 1]
-	rt.Line = 2879
+	rt.Line = 2883
 	t54 := rt.FieldVar(rt.Field(p, "semantics"), "results")
 	if t55, ok := rt.Index(sem_results_names, rt.Add(r, rt.Int(1))); ok {
 		rt.Assign(t54, t55)
 	}
 	// return r
-	rt.Line = 2880
+	rt.Line = 2884
 	return call_.Return(r)
 }
 
@@ -7935,10 +7906,10 @@ func sem_operator(p rt.V) (rt.V, bool) {
 		sem_operator_started = true
 		// initial {
 		// unops := table(3)
-		rt.Line = 2891
+		rt.Line = 2895
 		sem_operator_unops = rt.TableOf(rt.Int(3))
 		// every unops["+" | "-" | "~" | "*" | "." | "^"] := 0
-		rt.Line = 2892
+		rt.Line = 2896
 		alt1 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("+")) && yield(rt.Str("-")) && yield(rt.Str("~")) && yield(rt.Str("*")) && yield(rt.Str(".")) && yield(rt.Str("^"))
 		}
@@ -7948,7 +7919,7 @@ func sem_operator(p rt.V) (rt.V, bool) {
 			}
 		}
 		// every unops["/" | "\\" | "?" | "@"] := 1
-		rt.Line = 2893
+		rt.Line = 2897
 		alt2 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("/")) && yield(rt.Str("\\")) && yield(rt.Str("?")) && yield(rt.Str("@"))
 		}
@@ -7958,31 +7929,31 @@ func sem_operator(p rt.V) (rt.V, bool) {
 			}
 		}
 		// binops := table(3)
-		rt.Line = 2894
+		rt.Line = 2898
 		sem_operator_binops = rt.TableOf(rt.Int(3))
 		// every binops["+" | "-" | "*" | "/" | "%" | "^" | "||" | "|||" |
-		rt.Line = 2896
-		rt.Line = 2895
+		rt.Line = 2900
+		rt.Line = 2899
 		alt3 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("+")) && yield(rt.Str("-")) && yield(rt.Str("*")) && yield(rt.Str("/")) && yield(rt.Str("%")) && yield(rt.Str("^")) && yield(rt.Str("||")) && yield(rt.Str("|||")) && yield(rt.Str("++")) && yield(rt.Str("--")) && yield(rt.Str("**")) && yield(rt.Str("&")) && yield(rt.Str(":=")) && yield(rt.Str(":=:"))
 		}
 		for t5 := range alt3 {
-			rt.Line = 2895
+			rt.Line = 2899
 			if t6, ok := rt.IndexVar(&sem_operator_binops, t5); ok {
-				rt.Line = 2896
+				rt.Line = 2900
 				rt.Assign(t6, rt.Int(0))
 			}
 		}
 		// every binops["<" | "<=" | "=" | ">=" | ">" | "~=" |
-		rt.Line = 2899
-		rt.Line = 2897
+		rt.Line = 2903
+		rt.Line = 2901
 		alt4 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("<")) && yield(rt.Str("<=")) && yield(rt.Str("=")) && yield(rt.Str(">=")) && yield(rt.Str(">")) && yield(rt.Str("~=")) && yield(rt.Str("<<")) && yield(rt.Str("<<=")) && yield(rt.Str("==")) && yield(rt.Str(">>=")) && yield(rt.Str(">>")) && yield(rt.Str("~==")) && yield(rt.Str("===")) && yield(rt.Str("~===")) && yield(rt.Str("[]")) && yield(rt.Str("@"))
 		}
 		for t7 := range alt4 {
-			rt.Line = 2897
+			rt.Line = 2901
 			if t8, ok := rt.IndexVar(&sem_operator_binops, t7); ok {
-				rt.Line = 2899
+				rt.Line = 2903
 				rt.Assign(t8, rt.Int(1))
 			}
 		}
@@ -7990,28 +7961,28 @@ func sem_operator(p rt.V) (rt.V, bool) {
 	// if type(p) == "a_Unop" then {
 	if rt.SEq(rt.Type(p), rt.Str("a_Unop")) {
 		// return unops[p.op]
-		rt.Line = 2903
+		rt.Line = 2907
 		if t9, ok := rt.IndexVar(&sem_operator_unops, rt.Field(p, "op")); ok {
 			return call_.Return(t9)
 		}
 		return call_.Fail()
 	}
 	// c := p.op
-	rt.Line = 2905
+	rt.Line = 2909
 	c = rt.Field(p, "op")
 	// if not member(binops, c) & c[-2:0] == ":=" then {
-	rt.Line = 2906
+	rt.Line = 2910
 	ok1 := false
-	rt.Line = 2906
+	rt.Line = 2910
 	if _, ok := rt.Member(sem_operator_binops, c); ok {
 		ok1 = true
 	}
 	if !ok1 {
-		rt.Line = 2906
+		rt.Line = 2910
 		if t10, ok := rt.Section(c, rt.Int(-2), rt.Int(0)); ok {
 			if rt.SEq(t10, rt.Str(":=")) {
 				// c := c[1:-2]            # an augmented assignment is as its operator
-				rt.Line = 2907
+				rt.Line = 2911
 				if t11, ok := rt.Section(c, rt.Int(1), rt.Int(-2)); ok {
 					c = t11
 				}
@@ -8019,20 +7990,20 @@ func sem_operator(p rt.V) (rt.V, bool) {
 		}
 	}
 	// r := binops[c]
-	rt.Line = 2909
+	rt.Line = 2913
 	if t12, ok := rt.Index(sem_operator_binops, c); ok {
 		r = t12
 	}
 	// if (p.op == ":=:" | p.op[-2:0] == ":=") & not sem_assignable(p) then {
-	rt.Line = 2910
+	rt.Line = 2914
 	alt5 := func(yield func(rt.V) bool) {
-		rt.Line = 2910
+		rt.Line = 2914
 		if rt.SEq(rt.Field(p, "op"), rt.Str(":=:")) {
 			if !yield(rt.Null) {
 				return
 			}
 		}
-		rt.Line = 2910
+		rt.Line = 2914
 		if t13, ok := rt.Section(rt.Field(p, "op"), rt.Int(-2), rt.Int(0)); ok {
 			if rt.SEq(t13, rt.Str(":=")) {
 				if !yield(rt.Null) {
@@ -8042,21 +8013,21 @@ func sem_operator(p rt.V) (rt.V, bool) {
 		}
 	}
 	for range alt5 {
-		rt.Line = 2910
+		rt.Line = 2914
 		ok2 := false
-		rt.Line = 2910
+		rt.Line = 2914
 		if _, ok := sem_assignable(p, rt.Null); ok {
 			ok2 = true
 		}
 		if !ok2 {
 			// r := ior(r, 1)
-			rt.Line = 2911
+			rt.Line = 2915
 			r = rt.Ior(r, rt.Int(1))
 			break
 		}
 	}
 	// return r
-	rt.Line = 2913
+	rt.Line = 2917
 	return call_.Return(r)
 }
 
@@ -8068,19 +8039,19 @@ func sem_assignable(p, errs rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_assignable_info, p, errs)
 	defer func() { call_.Leave(recover(), p, errs) }()
 	// every x := if type(p) == "a_Scan" then p.expr
-	rt.Line = 2922
+	rt.Line = 2926
 	alt1 := func(yield func(rt.V) bool) {
 		if rt.SEq(rt.Type(p), rt.Str("a_Scan")) {
 			if !yield(rt.Field(p, "expr")) {
 				return
 			}
 		} else {
-			rt.Line = 2923
+			rt.Line = 2927
 			alt2 := func(yield func(rt.V) bool) {
 				ok1 := false
-				rt.Line = 2923
+				rt.Line = 2927
 				t1 := rt.FieldVar(p, "op")
-				rt.Line = 2923
+				rt.Line = 2927
 				alt3 := func(yield func(rt.V) bool) {
 					_ = yield(rt.Str(":=:")) && yield(rt.Str("<->"))
 				}
@@ -8091,7 +8062,7 @@ func sem_assignable(p, errs rt.V) (rt.V, bool) {
 					}
 				}
 				if ok1 {
-					rt.Line = 2923
+					rt.Line = 2927
 					alt4 := func(yield func(rt.V) bool) {
 						_ = yield(rt.Field(p, "left")) && yield(rt.Field(p, "right"))
 					}
@@ -8112,25 +8083,25 @@ func sem_assignable(p, errs rt.V) (rt.V, bool) {
 		}
 	}
 	for x = range alt1 {
-		rt.Line = 2922
+		rt.Line = 2926
 		// else p.left do {
 		// if not (type(x) == "a_Ident" |
-		rt.Line = 2925
+		rt.Line = 2929
 		ok2 := false
-		rt.Line = 2925
+		rt.Line = 2929
 		ok3 := false
-		rt.Line = 2925
+		rt.Line = 2929
 		if rt.SEq(rt.Type(x), rt.Str("a_Ident")) {
 			ok3 = true
 		}
 		if !ok3 {
-			rt.Line = 2926
+			rt.Line = 2930
 			if errs.IsNull() {
-				rt.Line = 2926
+				rt.Line = 2930
 				ok4 := false
-				rt.Line = 2926
+				rt.Line = 2930
 				t5 := rt.Type(x)
-				rt.Line = 2926
+				rt.Line = 2930
 				alt5 := func(yield func(rt.V) bool) {
 					_ = yield(rt.Str("a_Field")) && yield(rt.Str("a_Sectionop"))
 				}
@@ -8141,9 +8112,9 @@ func sem_assignable(p, errs rt.V) (rt.V, bool) {
 					}
 				}
 				if !ok4 {
-					rt.Line = 2927
+					rt.Line = 2931
 					if rt.SEq(rt.Type(x), rt.Str("a_Binop")) {
-						rt.Line = 2927
+						rt.Line = 2931
 						if rt.SEq(rt.Field(x, "op"), rt.Str("[]")) {
 							ok4 = true
 						}
@@ -8160,12 +8131,12 @@ func sem_assignable(p, errs rt.V) (rt.V, bool) {
 		if !ok2 {
 			// (type(x) == "a_Binop" & x.op == "[]")))) then {
 			// fail
-			rt.Line = 2928
+			rt.Line = 2932
 			return call_.Fail()
 		}
 	}
 	// return
-	rt.Line = 2931
+	rt.Line = 2935
 	return call_.Return(rt.Null)
 }
 
@@ -8177,14 +8148,14 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_bounded_info, p, bd, errs)
 	defer func() { call_.Leave(recover(), p, bd, errs) }()
 	// always := "bounded"
-	rt.Line = 2942
+	rt.Line = 2946
 	always = rt.Str("bounded")
 	// if not (type(p) == ("null" | "a_ProcCode" | "a_ProcBody" | "a_Initial")) then {
-	rt.Line = 2943
+	rt.Line = 2947
 	ok1 := false
-	rt.Line = 2943
+	rt.Line = 2947
 	t1 := rt.Type(p)
-	rt.Line = 2943
+	rt.Line = 2947
 	alt1 := func(yield func(rt.V) bool) {
 		_ = yield(rt.Str("null")) && yield(rt.Str("a_ProcCode")) && yield(rt.Str("a_ProcBody")) && yield(rt.Str("a_Initial"))
 	}
@@ -8196,7 +8167,7 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	}
 	if !ok1 {
 		// p.semantics.boundedness := if /bd then "unbounded" else "bounded"
-		rt.Line = 2944
+		rt.Line = 2948
 		t3 := rt.FieldVar(rt.Field(p, "semantics"), "boundedness")
 		var t4 rt.V
 		if bd.IsNull() {
@@ -8212,11 +8183,11 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("null")), rt.Same(t5, rt.Str("a_Empty")), rt.Same(t5, rt.Str("a_NoOp")), rt.Same(t5, rt.Str("a_Key")), rt.Same(t5, rt.Str("a_Ident")), rt.Same(t5, rt.Str("a_Intlit")), rt.Same(t5, rt.Str("a_Reallit")), rt.Same(t5, rt.Str("a_Stringlit")), rt.Same(t5, rt.Str("a_Csetlit")), rt.Same(t5, rt.Str("a_Fail")), rt.Same(t5, rt.Str("a_Next")):
 		// "a_Stringlit" | "a_Csetlit" | "a_Fail" | "a_Next": {
 		// }
-		rt.Line = 2951
+		rt.Line = 2955
 	case rt.Same(t5, rt.Str("a_ProcCode")):
 		// "a_ProcCode": {
 		// every sem_bounded(p.init | p.body, always, errs)
-		rt.Line = 2953
+		rt.Line = 2957
 		alt2 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Field(p, "init")) && yield(rt.Field(p, "body"))
 		}
@@ -8226,19 +8197,19 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("a_ProcBody")):
 		// "a_ProcBody": {
 		// every sem_bounded(!p.nexprList, always, errs)
-		rt.Line = 2956
+		rt.Line = 2960
 		for t7 := range rt.Bang(rt.Field(p, "nexprList")) {
 			sem_bounded(t7, always, errs)
 		}
 	case rt.Same(t5, rt.Str("a_Initial")), rt.Same(t5, rt.Str("a_Not")), rt.Same(t5, rt.Str("a_Return")), rt.Same(t5, rt.Str("a_Repeat")):
 		// "a_Initial" | "a_Not" | "a_Return" | "a_Repeat": {
 		// sem_bounded(p.expr, always, errs)
-		rt.Line = 2959
+		rt.Line = 2963
 		sem_bounded(rt.Field(p, "expr"), always, errs)
 	case rt.Same(t5, rt.Str("a_While")), rt.Same(t5, rt.Str("a_Until")):
 		// "a_While" | "a_Until": {
 		// every sem_bounded(p.expr | p.body, always, errs)
-		rt.Line = 2962
+		rt.Line = 2966
 		alt3 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Field(p, "expr")) && yield(rt.Field(p, "body"))
 		}
@@ -8248,18 +8219,18 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("a_Every")), rt.Same(t5, rt.Str("a_Suspend")):
 		// "a_Every" | "a_Suspend": {
 		// sem_bounded(p.expr, &null, errs)
-		rt.Line = 2965
+		rt.Line = 2969
 		sem_bounded(rt.Field(p, "expr"), rt.Null, errs)
 		// sem_bounded(p.body, always, errs)
-		rt.Line = 2966
+		rt.Line = 2970
 		sem_bounded(rt.Field(p, "body"), always, errs)
 	case rt.Same(t5, rt.Str("a_Break")):
 		// "a_Break": {
 		// c := p.semantics.target_loop.semantics.boundedness
-		rt.Line = 2970
+		rt.Line = 2974
 		c = rt.Field(rt.Field(rt.Field(rt.Field(p, "semantics"), "target_loop"), "semantics"), "boundedness")
 		// sem_bounded(p.expr, if c == "bounded" then always else &null, errs)
-		rt.Line = 2971
+		rt.Line = 2975
 		t9 := rt.Field(p, "expr")
 		var t10 rt.V
 		if rt.SEq(c, rt.Str("bounded")) {
@@ -8271,35 +8242,35 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("a_Create")):
 		// "a_Create": {
 		// sem_bounded(p.expr, &null, errs)
-		rt.Line = 2974
+		rt.Line = 2978
 		sem_bounded(rt.Field(p, "expr"), rt.Null, errs)
 	case rt.Same(t5, rt.Str("a_Alt")):
 		// "a_Alt": {
 		// every sem_bounded(!p.eList, bd, errs)
-		rt.Line = 2977
+		rt.Line = 2981
 		for t11 := range rt.Bang(rt.Field(p, "eList")) {
 			sem_bounded(t11, bd, errs)
 		}
 	case rt.Same(t5, rt.Str("a_RepAlt")):
 		// "a_RepAlt": {
 		// sem_bounded(p.expr, bd, errs)
-		rt.Line = 2980
+		rt.Line = 2984
 		sem_bounded(rt.Field(p, "expr"), bd, errs)
 	case rt.Same(t5, rt.Str("a_Limitation")):
 		// "a_Limitation": {
 		// sem_bounded(p.limit, &null, errs)
-		rt.Line = 2983
+		rt.Line = 2987
 		sem_bounded(rt.Field(p, "limit"), rt.Null, errs)
 		// sem_bounded(p.expr, bd, errs)
-		rt.Line = 2984
+		rt.Line = 2988
 		sem_bounded(rt.Field(p, "expr"), bd, errs)
 	case rt.Same(t5, rt.Str("a_If")):
 		// "a_If": {
 		// sem_bounded(p.expr, always, errs)
-		rt.Line = 2987
+		rt.Line = 2991
 		sem_bounded(rt.Field(p, "expr"), always, errs)
 		// every sem_bounded(p.thenexpr | p.elseexpr, bd, errs)
-		rt.Line = 2988
+		rt.Line = 2992
 		alt4 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Field(p, "thenexpr")) && yield(rt.Field(p, "elseexpr"))
 		}
@@ -8309,25 +8280,25 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("a_Case")):
 		// "a_Case": {
 		// sem_bounded(p.expr, always, errs)
-		rt.Line = 2991
+		rt.Line = 2995
 		sem_bounded(rt.Field(p, "expr"), always, errs)
 		// every c := !p.clauseList do {
-		rt.Line = 2992
+		rt.Line = 2996
 		for c = range rt.Bang(rt.Field(p, "clauseList")) {
 			// sem_bounded(c.expr, &null, errs)
-			rt.Line = 2993
+			rt.Line = 2997
 			sem_bounded(rt.Field(c, "expr"), rt.Null, errs)
 			// sem_bounded(c.body, bd, errs)
-			rt.Line = 2994
+			rt.Line = 2998
 			sem_bounded(rt.Field(c, "body"), bd, errs)
 		}
 		// sem_bounded(p.dflt, bd, errs)
-		rt.Line = 2996
+		rt.Line = 3000
 		sem_bounded(rt.Field(p, "dflt"), bd, errs)
 	case rt.Same(t5, rt.Str("a_Compound")):
 		// "a_Compound": {
 		// every sem_bounded(p.exprList[1 to *p.exprList - 1], always, errs)
-		rt.Line = 2999
+		rt.Line = 3003
 		t13 := rt.FieldVar(p, "exprList")
 		for t14 := range rt.To(rt.Int(1), rt.Sub(rt.Size(rt.Field(p, "exprList")), rt.Int(1))) {
 			if t15, ok := rt.Index(rt.Deref(t13), t14); ok {
@@ -8335,19 +8306,19 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 			}
 		}
 		// sem_bounded(p.exprList[-1], bd, errs)
-		rt.Line = 3000
+		rt.Line = 3004
 		if t16, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(-1)); ok {
 			sem_bounded(t16, bd, errs)
 		}
 	case rt.Same(t5, rt.Str("a_Mutual")), rt.Same(t5, rt.Str("a_ListConstructor")):
 		// "a_Mutual" | "a_ListConstructor": {
 		// sem_bounded_ops(p.exprList, bd, errs)
-		rt.Line = 3005
+		rt.Line = 3009
 		sem_bounded_ops(rt.Field(p, "exprList"), bd, errs)
 	case rt.Same(t5, rt.Str("a_Field")):
 		// "a_Field": {
 		// sem_bounded(p.expr, if /errs then bd else &null, errs)
-		rt.Line = 3008
+		rt.Line = 3012
 		t17 := rt.Field(p, "expr")
 		var t18 rt.V
 		if errs.IsNull() {
@@ -8359,32 +8330,32 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("a_Scan")):
 		// "a_Scan": {
 		// if p.op ~== "?" & not sem_assignable(p, errs) then {
-		rt.Line = 3011
+		rt.Line = 3015
 		if rt.SNe(rt.Field(p, "op"), rt.Str("?")) {
-			rt.Line = 3011
+			rt.Line = 3015
 			ok2 := false
-			rt.Line = 3011
+			rt.Line = 3015
 			if _, ok := sem_assignable(p, errs); ok {
 				ok2 = true
 			}
 			if !ok2 {
 				// bd := &null
-				rt.Line = 3012
+				rt.Line = 3016
 				bd = rt.Null
 			}
 		}
 		// sem_bounded(p.body, bd, errs)
-		rt.Line = 3014
+		rt.Line = 3018
 		sem_bounded(rt.Field(p, "body"), bd, errs)
 		// sem_bounded(p.expr, if /errs & sem_sure(p.body) then bd else &null,
-		rt.Line = 3016
+		rt.Line = 3020
 		t19 := rt.FieldVar(p, "expr")
-		rt.Line = 3016
+		rt.Line = 3020
 		var t20 rt.V
 		ok3 := false
-		rt.Line = 3016
+		rt.Line = 3020
 		if errs.IsNull() {
-			rt.Line = 3016
+			rt.Line = 3020
 			if _, ok := sem_sure(rt.Field(p, "body"), rt.Null); ok {
 				ok3 = true
 			}
@@ -8394,19 +8365,19 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 		} else {
 			t20 = rt.Null
 		}
-		rt.Line = 3016
+		rt.Line = 3020
 		sem_bounded(rt.Deref(t19), t20, errs)
 	case rt.Same(t5, rt.Str("a_Unop")):
 		// "a_Unop": {
 		// sem_bounded(p.operand,
-		rt.Line = 3020
+		rt.Line = 3024
 		t21 := rt.FieldVar(p, "operand")
-		rt.Line = 3021
+		rt.Line = 3025
 		var t22 rt.V
 		ok4 := false
-		rt.Line = 3021
+		rt.Line = 3025
 		if errs.IsNull() {
-			rt.Line = 3021
+			rt.Line = 3025
 			if t23, ok := sem_operator(p); ok {
 				if rt.Eq(rt.Iand(rt.Deref(t23), rt.Int(1)), rt.Int(0)) {
 					ok4 = true
@@ -8418,20 +8389,20 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 		} else {
 			t22 = rt.Null
 		}
-		rt.Line = 3020
+		rt.Line = 3024
 		sem_bounded(rt.Deref(t21), t22, errs)
 	case rt.Same(t5, rt.Str("a_Binop")):
 		// "a_Binop": {
 		// if p.op == "&" then {
 		if rt.SEq(rt.Field(p, "op"), rt.Str("&")) {
 			// c := 1
-			rt.Line = 3026
+			rt.Line = 3030
 			c = rt.Int(1)
 		} else {
 			ok5 := false
-			rt.Line = 3027
+			rt.Line = 3031
 			t24 := rt.FieldVar(p, "op")
-			rt.Line = 3027
+			rt.Line = 3031
 			alt5 := func(yield func(rt.V) bool) {
 				_ = yield(rt.Str(":=")) && yield(rt.Str(":=:")) && yield(rt.Str("<-")) && yield(rt.Str("<->"))
 			}
@@ -8443,18 +8414,18 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 			}
 			if ok5 {
 				// sem_assignable(p, errs) & c := 1
-				rt.Line = 3029
+				rt.Line = 3033
 				if _, ok := sem_assignable(p, errs); ok {
 					c = rt.Int(1)
 				}
 			} else {
-				rt.Line = 3030
+				rt.Line = 3034
 				if errs.IsNull() {
-					rt.Line = 3030
+					rt.Line = 3034
 					if t26, ok := sem_operator(p); ok {
 						if rt.Eq(rt.Iand(rt.Deref(t26), rt.Int(1)), rt.Int(0)) {
 							// c := 1
-							rt.Line = 3031
+							rt.Line = 3035
 							c = rt.Int(1)
 						}
 					}
@@ -8462,7 +8433,7 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 			}
 		}
 		// sem_bounded_ops([p.left, p.right], if /c then &null else bd, errs)
-		rt.Line = 3033
+		rt.Line = 3037
 		t27 := rt.NewList(rt.Field(p, "left"), rt.Field(p, "right"))
 		var t28 rt.V
 		if c.IsNull() {
@@ -8474,7 +8445,7 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("a_Sectionop")):
 		// "a_Sectionop": {
 		// every sem_bounded(p.val | p.left | p.right, &null, errs)
-		rt.Line = 3037
+		rt.Line = 3041
 		alt6 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Field(p, "val")) && yield(rt.Field(p, "left")) && yield(rt.Field(p, "right"))
 		}
@@ -8484,7 +8455,7 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("a_ToBy")):
 		// "a_ToBy": {
 		// every sem_bounded(p.fromexpr | p.toexpr | p.byexpr, &null, errs)
-		rt.Line = 3040
+		rt.Line = 3044
 		alt7 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Field(p, "fromexpr")) && yield(rt.Field(p, "toexpr")) && yield(rt.Field(p, "byexpr"))
 		}
@@ -8494,21 +8465,21 @@ func sem_bounded(p, bd, errs rt.V) (rt.V, bool) {
 	case rt.Same(t5, rt.Str("a_Call")):
 		// "a_Call": {
 		// sem_bounded(p.fn, &null, errs)
-		rt.Line = 3043
+		rt.Line = 3047
 		sem_bounded(rt.Field(p, "fn"), rt.Null, errs)
 		// every sem_bounded(!p.args.exprList, &null, errs)
-		rt.Line = 3044
+		rt.Line = 3048
 		for t31 := range rt.Bang(rt.Field(rt.Field(p, "args"), "exprList")) {
 			sem_bounded(t31, rt.Null, errs)
 		}
 	default:
 		// default: {
 		// stop("ERROR: ast_sem: unexpected value in AST: ", image(p))
-		rt.Line = 3047
+		rt.Line = 3051
 		rt.Stop(rt.Str("ERROR: ast_sem: unexpected value in AST: "), rt.ImageOf(p))
 	}
 	// return
-	rt.Line = 3050
+	rt.Line = 3054
 	return call_.Return(rt.Null)
 }
 
@@ -8520,18 +8491,18 @@ func sem_bounded_ops(L, bd, errs rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_bounded_ops_info, L, bd, errs)
 	defer func() { call_.Leave(recover(), L, bd, errs) }()
 	// every i := *L to 1 by -1 do {
-	rt.Line = 3059
+	rt.Line = 3063
 	for t1 := rt.Len(L); t1 >= 1; t1-- {
 		i = rt.Int(t1)
 		// sem_bounded(L[i], bd, errs)
-		rt.Line = 3060
+		rt.Line = 3064
 		if t2, ok := rt.Index(L, i); ok {
 			sem_bounded(t2, bd, errs)
 		}
 		// if not sem_sure(L[i], errs) then {
-		rt.Line = 3061
+		rt.Line = 3065
 		ok1 := false
-		rt.Line = 3061
+		rt.Line = 3065
 		if t3, ok := rt.Index(L, i); ok {
 			if _, ok := sem_sure(t3, errs); ok {
 				ok1 = true
@@ -8539,12 +8510,12 @@ func sem_bounded_ops(L, bd, errs rt.V) (rt.V, bool) {
 		}
 		if !ok1 {
 			// bd := &null
-			rt.Line = 3062
+			rt.Line = 3066
 			bd = rt.Null
 		}
 	}
 	// return
-	rt.Line = 3065
+	rt.Line = 3069
 	return call_.Return(rt.Null)
 }
 
@@ -8557,27 +8528,27 @@ func sem_sure(x, errs rt.V) (rt.V, bool) {
 	// if /x then {
 	if x.IsNull() {
 		// return
-		rt.Line = 3071
+		rt.Line = 3075
 		return call_.Return(rt.Null)
 	}
 	// if x.semantics.results == "one" &
-	rt.Line = 3073
+	rt.Line = 3077
 	if rt.SEq(rt.Field(rt.Field(x, "semantics"), "results"), rt.Str("one")) {
-		rt.Line = 3074
+		rt.Line = 3078
 		ok1 := false
-		rt.Line = 3074
+		rt.Line = 3078
 		if errs.IsNull() {
 			ok1 = true
 		}
 		if !ok1 {
-			rt.Line = 3074
+			rt.Line = 3078
 			t1 := rt.Type(x)
-			rt.Line = 3074
+			rt.Line = 3078
 			alt1 := func(yield func(rt.V) bool) {
 				_ = yield(rt.Str("a_Empty")) && yield(rt.Str("a_NoOp")) && yield(rt.Str("a_Key")) && yield(rt.Str("a_Ident")) && yield(rt.Str("a_Intlit")) && yield(rt.Str("a_Reallit")) && yield(rt.Str("a_Stringlit")) && yield(rt.Str("a_Csetlit")) && yield(rt.Str("a_Create"))
 			}
 			for t2 := range alt1 {
-				rt.Line = 3074
+				rt.Line = 3078
 				if rt.SEq(t1, t2) {
 					ok1 = true
 					break
@@ -8587,13 +8558,13 @@ func sem_sure(x, errs rt.V) (rt.V, bool) {
 		if ok1 {
 			// "a_Create")) then {
 			// return
-			rt.Line = 3078
+			rt.Line = 3082
 			return call_.Return(rt.Null)
 		}
 	}
 	// end
-	rt.Line = 3080
-	rt.Line = 3080
+	rt.Line = 3084
+	rt.Line = 3084
 	return call_.Fail()
 }
 
@@ -8606,7 +8577,7 @@ func sem_either(a, b rt.V) (rt.V, bool) {
 	// if a = 4 then {
 	if rt.Eq(a, rt.Int(4)) {
 		// return if b = 4 then 4 else ior(b, 1)
-		rt.Line = 3086
+		rt.Line = 3090
 		var t1 rt.V
 		if rt.Eq(b, rt.Int(4)) {
 			t1 = rt.Int(4)
@@ -8616,7 +8587,7 @@ func sem_either(a, b rt.V) (rt.V, bool) {
 		return call_.Return(t1)
 	}
 	// return if b = 4 then ior(a, 1) else ior(a, b)
-	rt.Line = 3088
+	rt.Line = 3092
 	var t2 rt.V
 	if rt.Eq(b, rt.Int(4)) {
 		t2 = rt.Ior(a, rt.Int(1))
@@ -8639,77 +8610,77 @@ func sem_yields(p rt.V) (rt.V, bool) {
 		sem_yields_started = true
 		// initial {
 		// valuekeys := set()
-		rt.Line = 3098
+		rt.Line = 3102
 		sem_yields_valuekeys = rt.SetOf(rt.Null)
 		// every insert(valuekeys, "allocated" | "ascii" | "clock" |
-		rt.Line = 3099
+		rt.Line = 3103
 		alt1 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("allocated")) && yield(rt.Str("ascii")) && yield(rt.Str("clock")) && yield(rt.Str("collections")) && yield(rt.Str("cset")) && yield(rt.Str("current")) && yield(rt.Str("date")) && yield(rt.Str("dateline")) && yield(rt.Str("digits")) && yield(rt.Str("e")) && yield(rt.Str("errornumber")) && yield(rt.Str("errortext")) && yield(rt.Str("errorvalue")) && yield(rt.Str("errout")) && yield(rt.Str("fail")) && yield(rt.Str("features")) && yield(rt.Str("file")) && yield(rt.Str("host")) && yield(rt.Str("input")) && yield(rt.Str("lcase")) && yield(rt.Str("letters")) && yield(rt.Str("level")) && yield(rt.Str("line")) && yield(rt.Str("main")) && yield(rt.Str("null")) && yield(rt.Str("output")) && yield(rt.Str("phi")) && yield(rt.Str("pi")) && yield(rt.Str("regions")) && yield(rt.Str("source")) && yield(rt.Str("storage")) && yield(rt.Str("time")) && yield(rt.Str("ucase")) && yield(rt.Str("version"))
 		}
 		for t1 := range alt1 {
-			rt.Line = 3099
+			rt.Line = 3103
 			rt.Insert(sem_yields_valuekeys, t1, rt.Null)
 		}
 		// valueops := set()
-		rt.Line = 3108
+		rt.Line = 3112
 		sem_yields_valueops = rt.SetOf(rt.Null)
 		// every insert(valueops, "+" | "-" | "*" | "/" | "%" | "^" | "||" |
-		rt.Line = 3109
+		rt.Line = 3113
 		alt2 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("+")) && yield(rt.Str("-")) && yield(rt.Str("*")) && yield(rt.Str("/")) && yield(rt.Str("%")) && yield(rt.Str("^")) && yield(rt.Str("||")) && yield(rt.Str("|||")) && yield(rt.Str("++")) && yield(rt.Str("--")) && yield(rt.Str("**")) && yield(rt.Str("<")) && yield(rt.Str("<=")) && yield(rt.Str("=")) && yield(rt.Str(">=")) && yield(rt.Str(">")) && yield(rt.Str("~=")) && yield(rt.Str("<<")) && yield(rt.Str("<<=")) && yield(rt.Str("==")) && yield(rt.Str(">>=")) && yield(rt.Str(">>")) && yield(rt.Str("~==")) && yield(rt.Str("===")) && yield(rt.Str("~==="))
 		}
 		for t2 := range alt2 {
-			rt.Line = 3109
+			rt.Line = 3113
 			rt.Insert(sem_yields_valueops, t2, rt.Null)
 		}
 	}
 	// if type(p) == "list" then {
 	if rt.SEq(rt.Type(p), rt.Str("list")) {
 		// every sem_yields(!p)
-		rt.Line = 3116
+		rt.Line = 3120
 		for t3 := range rt.Bang(p) {
 			sem_yields(t3)
 		}
 		// return
-		rt.Line = 3117
+		rt.Line = 3121
 		return call_.Return(rt.Null)
 	}
 	// if not match("record a_", image(p)) then {
-	rt.Line = 3119
+	rt.Line = 3123
 	ok1 := false
-	rt.Line = 3119
+	rt.Line = 3123
 	if _, ok := rt.Match(rt.Str("record a_"), rt.ImageOf(p)); ok {
 		ok1 = true
 	}
 	if !ok1 {
 		// return
-		rt.Line = 3120
+		rt.Line = 3124
 		return call_.Return(rt.Null)
 	}
 	// every x := !p do {
-	rt.Line = 3122
+	rt.Line = 3126
 	for x = range rt.Bang(p) {
 		// if type(x) == "list" | match("record a_", image(x)) then {
-		rt.Line = 3123
+		rt.Line = 3127
 		ok2 := false
-		rt.Line = 3123
+		rt.Line = 3127
 		if rt.SEq(rt.Type(x), rt.Str("list")) {
 			ok2 = true
 		}
 		if !ok2 {
-			rt.Line = 3123
+			rt.Line = 3127
 			if _, ok := rt.Match(rt.Str("record a_"), rt.ImageOf(x)); ok {
 				ok2 = true
 			}
 		}
 		if ok2 {
 			// sem_yields(x)
-			rt.Line = 3124
+			rt.Line = 3128
 			sem_yields(x)
 		}
 	}
 	// s := \p.semantics | return
-	rt.Line = 3127
+	rt.Line = 3131
 	var t4 rt.V
 	ok3 := false
 	t5 := rt.Field(p, "semantics")
@@ -8724,11 +8695,11 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	// if type(s) == "sem_CoexpList" then {
 	if rt.SEq(rt.Type(s), rt.Str("sem_CoexpList")) {
 		// return
-		rt.Line = 3129
+		rt.Line = 3133
 		return call_.Return(rt.Null)
 	}
 	// v := &null
-	rt.Line = 3131
+	rt.Line = 3135
 	v = rt.Null
 	// case type(p) of {
 	t6 := rt.Type(p)
@@ -8736,24 +8707,24 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	case rt.Same(t6, rt.Str("a_Ident")), rt.Same(t6, rt.Str("a_Field")), rt.Same(t6, rt.Str("a_Call")):
 		// "a_Ident" | "a_Field" | "a_Call": {
 		// v := 1
-		rt.Line = 3134
+		rt.Line = 3138
 		v = rt.Int(1)
 	case rt.Same(t6, rt.Str("a_Key")):
 		// "a_Key": {
 		// if not member(valuekeys, p.id) then v := 1
-		rt.Line = 3137
+		rt.Line = 3141
 		ok4 := false
 		if _, ok := rt.Member(sem_yields_valuekeys, rt.Field(p, "id")); ok {
 			ok4 = true
 		}
 		if !ok4 {
-			rt.Line = 3137
+			rt.Line = 3141
 			v = rt.Int(1)
 		}
 	case rt.Same(t6, rt.Str("a_Sectionop")):
 		// "a_Sectionop": {
 		// v := sem_var(p.val)
-		rt.Line = 3140
+		rt.Line = 3144
 		if t7, ok := sem_var(rt.Field(p, "val")); ok {
 			v = t7
 		}
@@ -8761,9 +8732,9 @@ func sem_yields(p rt.V) (rt.V, bool) {
 		// "a_Unop": {
 		// if p.op == ("/" | "\\") then {
 		ok5 := false
-		rt.Line = 3143
+		rt.Line = 3147
 		t8 := rt.FieldVar(p, "op")
-		rt.Line = 3143
+		rt.Line = 3147
 		alt3 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str("/")) && yield(rt.Str("\\"))
 		}
@@ -8775,16 +8746,16 @@ func sem_yields(p rt.V) (rt.V, bool) {
 		}
 		if ok5 {
 			// v := sem_var(p.operand)
-			rt.Line = 3144
+			rt.Line = 3148
 			if t10, ok := sem_var(rt.Field(p, "operand")); ok {
 				v = t10
 			}
 		} else {
-			rt.Line = 3145
+			rt.Line = 3149
 			ok6 := false
-			rt.Line = 3145
+			rt.Line = 3149
 			t11 := rt.FieldVar(p, "op")
-			rt.Line = 3145
+			rt.Line = 3149
 			alt4 := func(yield func(rt.V) bool) {
 				_ = yield(rt.Str("+")) && yield(rt.Str("-")) && yield(rt.Str("~")) && yield(rt.Str("*")) && yield(rt.Str(".")) && yield(rt.Str("^")) && yield(rt.Str("="))
 			}
@@ -8796,7 +8767,7 @@ func sem_yields(p rt.V) (rt.V, bool) {
 			}
 			if !ok6 {
 				// v := 1              # !x, ?x, @x, and any other
-				rt.Line = 3146
+				rt.Line = 3150
 				v = rt.Int(1)
 			}
 		}
@@ -8805,27 +8776,27 @@ func sem_yields(p rt.V) (rt.V, bool) {
 		// if p.op == "&" then {
 		if rt.SEq(rt.Field(p, "op"), rt.Str("&")) {
 			// v := sem_var(p.right)
-			rt.Line = 3151
+			rt.Line = 3155
 			if t13, ok := sem_var(rt.Field(p, "right")); ok {
 				v = t13
 			}
 		} else {
-			rt.Line = 3152
+			rt.Line = 3156
 			ok7 := false
-			rt.Line = 3152
+			rt.Line = 3156
 			if _, ok := rt.Member(sem_yields_valueops, rt.Field(p, "op")); ok {
 				ok7 = true
 			}
 			if !ok7 {
 				// v := 1              # assignments, x[i], and any other
-				rt.Line = 3153
+				rt.Line = 3157
 				v = rt.Int(1)
 			}
 		}
 	case rt.Same(t6, rt.Str("a_Scan")):
 		// "a_Scan": {
 		// v := if p.op == "?" then sem_var(p.body) else 1
-		rt.Line = 3157
+		rt.Line = 3161
 		var t14 rt.V
 		ok8 := false
 		if rt.SEq(rt.Field(p, "op"), rt.Str("?")) {
@@ -8843,14 +8814,14 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	case rt.Same(t6, rt.Str("a_Limitation")), rt.Same(t6, rt.Str("a_RepAlt")):
 		// "a_Limitation" | "a_RepAlt": {
 		// v := sem_var(p.expr)
-		rt.Line = 3160
+		rt.Line = 3164
 		if t16, ok := sem_var(rt.Field(p, "expr")); ok {
 			v = t16
 		}
 	case rt.Same(t6, rt.Str("a_Alt")):
 		// "a_Alt": {
 		// v := sem_var(!p.eList)
-		rt.Line = 3163
+		rt.Line = 3167
 		for t17 := range rt.Bang(rt.Field(p, "eList")) {
 			if t18, ok := sem_var(t17); ok {
 				v = t18
@@ -8860,7 +8831,7 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	case rt.Same(t6, rt.Str("a_If")):
 		// "a_If": {
 		// v := sem_var(p.thenexpr | p.elseexpr)
-		rt.Line = 3166
+		rt.Line = 3170
 		alt5 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Field(p, "thenexpr")) && yield(rt.Field(p, "elseexpr"))
 		}
@@ -8873,7 +8844,7 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	case rt.Same(t6, rt.Str("a_Case")):
 		// "a_Case": {
 		// v := sem_var((!p.clauseList).body | p.dflt)
-		rt.Line = 3169
+		rt.Line = 3173
 		alt6 := func(yield func(rt.V) bool) {
 			for t21 := range rt.Bang(rt.Field(p, "clauseList")) {
 				if !yield(rt.Field(t21, "body")) {
@@ -8893,7 +8864,7 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	case rt.Same(t6, rt.Str("a_Compound")), rt.Same(t6, rt.Str("a_Mutual")):
 		// "a_Compound" | "a_Mutual": {
 		// v := sem_var(p.exprList[-1])
-		rt.Line = 3172
+		rt.Line = 3176
 		if t24, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(-1)); ok {
 			if t25, ok := sem_var(t24); ok {
 				v = t25
@@ -8902,7 +8873,7 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	case rt.Same(t6, rt.Str("a_Every")), rt.Same(t6, rt.Str("a_While")), rt.Same(t6, rt.Str("a_Until")), rt.Same(t6, rt.Str("a_Repeat")), rt.Same(t6, rt.Str("a_Suspend")):
 		// "a_Every" | "a_While" | "a_Until" | "a_Repeat" | "a_Suspend": {
 		// v := sem_var((!s.breaks).expr)
-		rt.Line = 3175
+		rt.Line = 3179
 		for t26 := range rt.Bang(rt.Field(s, "breaks")) {
 			if t27, ok := sem_var(rt.Field(t26, "expr")); ok {
 				v = t27
@@ -8913,11 +8884,11 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	// if s.results == "none" then {
 	if rt.SEq(rt.Field(s, "results"), rt.Str("none")) {
 		// v := &null
-		rt.Line = 3180
+		rt.Line = 3184
 		v = rt.Null
 	}
 	// s.yields := if \v then "variable" else "value"
-	rt.Line = 3182
+	rt.Line = 3186
 	t28 := rt.FieldVar(s, "yields")
 	var t29 rt.V
 	if !v.IsNull() {
@@ -8927,7 +8898,7 @@ func sem_yields(p rt.V) (rt.V, bool) {
 	}
 	rt.Assign(t28, t29)
 	// return
-	rt.Line = 3183
+	rt.Line = 3187
 	return call_.Return(rt.Null)
 }
 
@@ -8938,17 +8909,17 @@ func sem_var(x rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_var_info, x)
 	defer func() { call_.Leave(recover(), x) }()
 	// if (\x).semantics.yields == "variable" then {
-	rt.Line = 3189
+	rt.Line = 3193
 	if !x.IsNull() {
 		if rt.SEq(rt.Field(rt.Field(x, "semantics"), "yields"), rt.Str("variable")) {
 			// return 1
-			rt.Line = 3190
+			rt.Line = 3194
 			return call_.Return(rt.Int(1))
 		}
 	}
 	// end
-	rt.Line = 3192
-	rt.Line = 3192
+	rt.Line = 3196
+	rt.Line = 3196
 	return call_.Fail()
 }
 
@@ -8965,38 +8936,38 @@ func sem_reach(p, dead rt.V) (rt.V, bool) {
 	case rt.Same(t1, rt.Str("null")):
 		// "null": {
 		// return
-		rt.Line = 3202
+		rt.Line = 3206
 		return call_.Return(rt.Null)
 	case rt.Same(t1, rt.Str("a_ProcCode")):
 		// "a_ProcCode": {
 		// sem_reach(p.init, dead)
-		rt.Line = 3205
+		rt.Line = 3209
 		sem_reach(rt.Field(p, "init"), dead)
 		// sem_reach(p.body, dead)
-		rt.Line = 3206
+		rt.Line = 3210
 		sem_reach(rt.Field(p, "body"), dead)
 		// return
-		rt.Line = 3207
+		rt.Line = 3211
 		return call_.Return(rt.Null)
 	case rt.Same(t1, rt.Str("a_Initial")):
 		// "a_Initial": {
 		// sem_reach(p.expr, dead)
-		rt.Line = 3210
+		rt.Line = 3214
 		sem_reach(rt.Field(p, "expr"), dead)
 		// return
-		rt.Line = 3211
+		rt.Line = 3215
 		return call_.Return(rt.Null)
 	case rt.Same(t1, rt.Str("a_ProcBody")):
 		// "a_ProcBody": {
 		// sem_reach_stmts(p.nexprList, dead)
-		rt.Line = 3214
+		rt.Line = 3218
 		sem_reach_stmts(rt.Field(p, "nexprList"), dead)
 		// return
-		rt.Line = 3215
+		rt.Line = 3219
 		return call_.Return(rt.Null)
 	}
 	// p.semantics.reachable := if /dead then "yes" else "no"
-	rt.Line = 3218
+	rt.Line = 3222
 	t2 := rt.FieldVar(rt.Field(p, "semantics"), "reachable")
 	var t3 rt.V
 	if dead.IsNull() {
@@ -9006,7 +8977,7 @@ func sem_reach(p, dead rt.V) (rt.V, bool) {
 	}
 	rt.Assign(t2, t3)
 	// nc := &null
-	rt.Line = 3219
+	rt.Line = 3223
 	nc = rt.Null
 	// case type(p) of {
 	t4 := rt.Type(p)
@@ -9014,78 +8985,78 @@ func sem_reach(p, dead rt.V) (rt.V, bool) {
 	case rt.Same(t4, rt.Str("a_Empty")), rt.Same(t4, rt.Str("a_NoOp")), rt.Same(t4, rt.Str("a_Ident")), rt.Same(t4, rt.Str("a_Key")), rt.Same(t4, rt.Str("a_Intlit")), rt.Same(t4, rt.Str("a_Reallit")), rt.Same(t4, rt.Str("a_Stringlit")), rt.Same(t4, rt.Str("a_Csetlit")):
 		// "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
 		// }
-		rt.Line = 3223
+		rt.Line = 3227
 	case rt.Same(t4, rt.Str("a_Field")), rt.Same(t4, rt.Str("a_Not")), rt.Same(t4, rt.Str("a_RepAlt")):
 		// "a_Field" | "a_Not" | "a_RepAlt": {
 		// nc := sem_reach(p.expr, dead)
-		rt.Line = 3225
+		rt.Line = 3229
 		if t5, ok := sem_reach(rt.Field(p, "expr"), dead); ok {
 			nc = t5
 		}
 	case rt.Same(t4, rt.Str("a_Unop")):
 		// "a_Unop": {
 		// nc := sem_reach(p.operand, dead)
-		rt.Line = 3228
+		rt.Line = 3232
 		if t6, ok := sem_reach(rt.Field(p, "operand"), dead); ok {
 			nc = t6
 		}
 	case rt.Same(t4, rt.Str("a_Create")):
 		// "a_Create": {
 		// sem_reach(p.expr, dead)
-		rt.Line = 3231
+		rt.Line = 3235
 		sem_reach(rt.Field(p, "expr"), dead)
 	case rt.Same(t4, rt.Str("a_Return")), rt.Same(t4, rt.Str("a_Break")):
 		// "a_Return" | "a_Break": {
 		// sem_reach(p.expr, dead)
-		rt.Line = 3234
+		rt.Line = 3238
 		sem_reach(rt.Field(p, "expr"), dead)
 		// nc := 1
-		rt.Line = 3235
+		rt.Line = 3239
 		nc = rt.Int(1)
 	case rt.Same(t4, rt.Str("a_Fail")), rt.Same(t4, rt.Str("a_Next")):
 		// "a_Fail" | "a_Next": {
 		// nc := 1
-		rt.Line = 3238
+		rt.Line = 3242
 		nc = rt.Int(1)
 	case rt.Same(t4, rt.Str("a_Binop")):
 		// "a_Binop": {
 		// nc := sem_reach_ops([p.left, p.right], dead)
-		rt.Line = 3241
+		rt.Line = 3245
 		if t7, ok := sem_reach_ops(rt.NewList(rt.Field(p, "left"), rt.Field(p, "right")), dead); ok {
 			nc = t7
 		}
 	case rt.Same(t4, rt.Str("a_Mutual")), rt.Same(t4, rt.Str("a_ListConstructor")):
 		// "a_Mutual" | "a_ListConstructor": {
 		// nc := sem_reach_ops(p.exprList, dead)
-		rt.Line = 3244
+		rt.Line = 3248
 		if t8, ok := sem_reach_ops(rt.Field(p, "exprList"), dead); ok {
 			nc = t8
 		}
 	case rt.Same(t4, rt.Str("a_ToBy")):
 		// "a_ToBy": {
 		// nc := sem_reach_ops([p.fromexpr, p.toexpr, p.byexpr], dead)
-		rt.Line = 3247
+		rt.Line = 3251
 		if t9, ok := sem_reach_ops(rt.NewList(rt.Field(p, "fromexpr"), rt.Field(p, "toexpr"), rt.Field(p, "byexpr")), dead); ok {
 			nc = t9
 		}
 	case rt.Same(t4, rt.Str("a_Sectionop")):
 		// "a_Sectionop": {
 		// nc := sem_reach_ops([p.val, p.left, p.right], dead)
-		rt.Line = 3250
+		rt.Line = 3254
 		if t10, ok := sem_reach_ops(rt.NewList(rt.Field(p, "val"), rt.Field(p, "left"), rt.Field(p, "right")), dead); ok {
 			nc = t10
 		}
 	case rt.Same(t4, rt.Str("a_Limitation")):
 		// "a_Limitation": {
 		// nc := sem_reach_ops([p.limit, p.expr], dead)        # limit first
-		rt.Line = 3253
+		rt.Line = 3257
 		if t11, ok := sem_reach_ops(rt.NewList(rt.Field(p, "limit"), rt.Field(p, "expr")), dead); ok {
 			nc = t11
 		}
 	case rt.Same(t4, rt.Str("a_Scan")):
 		// "a_Scan": {
 		// nc := sem_reach_ops([p.expr, p.body], dead)
-		rt.Line = 3256
+		rt.Line = 3260
 		if t12, ok := sem_reach_ops(rt.NewList(rt.Field(p, "expr"), rt.Field(p, "body")), dead); ok {
 			nc = t12
 		}
@@ -9094,37 +9065,37 @@ func sem_reach(p, dead rt.V) (rt.V, bool) {
 		// if type(p.args) == "a_CoexpList" then {
 		if rt.SEq(rt.Type(rt.Field(p, "args")), rt.Str("a_CoexpList")) {
 			// nc := sem_reach(p.fn, dead)
-			rt.Line = 3260
+			rt.Line = 3264
 			if t13, ok := sem_reach(rt.Field(p, "fn"), dead); ok {
 				nc = t13
 			}
 			// if \nc | sem_none(p.fn) then {
-			rt.Line = 3261
+			rt.Line = 3265
 			ok1 := false
-			rt.Line = 3261
+			rt.Line = 3265
 			if !nc.IsNull() {
 				ok1 = true
 			}
 			if !ok1 {
-				rt.Line = 3261
+				rt.Line = 3265
 				if _, ok := sem_none(rt.Field(p, "fn")); ok {
 					ok1 = true
 				}
 			}
 			if ok1 {
 				// dead := 1
-				rt.Line = 3262
+				rt.Line = 3266
 				dead = rt.Int(1)
 			}
 			// every sem_reach(!p.args.exprList, dead)
-			rt.Line = 3264
+			rt.Line = 3268
 			for t14 := range rt.Bang(rt.Field(rt.Field(p, "args"), "exprList")) {
 				sem_reach(t14, dead)
 			}
 		} else {
 			// } else {
 			// nc := sem_reach_ops([p.fn] ||| p.args.exprList, dead)
-			rt.Line = 3266
+			rt.Line = 3270
 			if t15, ok := sem_reach_ops(rt.LCat(rt.NewList(rt.Field(p, "fn")), rt.Field(rt.Field(p, "args"), "exprList")), dead); ok {
 				nc = t15
 			}
@@ -9132,11 +9103,11 @@ func sem_reach(p, dead rt.V) (rt.V, bool) {
 	case rt.Same(t4, rt.Str("a_Alt")):
 		// "a_Alt": {
 		// every i := 1 to *p.eList do {
-		rt.Line = 3270
+		rt.Line = 3274
 		for t16, t17 := 1, rt.Len(rt.Field(p, "eList")); t16 <= t17; t16++ {
 			i = rt.Int(t16)
 			// c := sem_reach(p.eList[i], dead)
-			rt.Line = 3271
+			rt.Line = 3275
 			if t18, ok := rt.Index(rt.Field(p, "eList"), i); ok {
 				if t19, ok := sem_reach(t18, dead); ok {
 					c = t19
@@ -9145,38 +9116,38 @@ func sem_reach(p, dead rt.V) (rt.V, bool) {
 			// if i = 1 then {
 			if rt.Eq(i, rt.Int(1)) {
 				// nc := c
-				rt.Line = 3273
+				rt.Line = 3277
 				nc = c
 			}
 			// if \c then {
 			if !c.IsNull() {
 				// dead := 1
-				rt.Line = 3276
+				rt.Line = 3280
 				dead = rt.Int(1)
 			}
 		}
 	case rt.Same(t4, rt.Str("a_Compound")):
 		// "a_Compound": {
 		// nc := sem_reach_stmts(p.exprList, dead)
-		rt.Line = 3281
+		rt.Line = 3285
 		if t20, ok := sem_reach_stmts(rt.Field(p, "exprList"), dead); ok {
 			nc = t20
 		}
 	case rt.Same(t4, rt.Str("a_If")):
 		// "a_If": {
 		// nc := sem_reach(p.expr, dead)
-		rt.Line = 3284
+		rt.Line = 3288
 		if t21, ok := sem_reach(rt.Field(p, "expr"), dead); ok {
 			nc = t21
 		}
 		// if \nc then {
 		if !nc.IsNull() {
 			// dead := 1
-			rt.Line = 3286
+			rt.Line = 3290
 			dead = rt.Int(1)
 		}
 		// t := sem_reach(p.thenexpr, if sem_none(p.expr) then 1 else dead)
-		rt.Line = 3288
+		rt.Line = 3292
 		t22 := rt.FieldVar(p, "thenexpr")
 		var t23 rt.V
 		ok2 := false
@@ -9192,72 +9163,72 @@ func sem_reach(p, dead rt.V) (rt.V, bool) {
 			t = t24
 		}
 		// c := sem_reach(p.elseexpr, dead)
-		rt.Line = 3289
+		rt.Line = 3293
 		if t25, ok := sem_reach(rt.Field(p, "elseexpr"), dead); ok {
 			c = t25
 		}
 		// if \t & \c then {
 		if !t.IsNull() && !c.IsNull() {
 			// nc := 1
-			rt.Line = 3291
+			rt.Line = 3295
 			nc = rt.Int(1)
 		}
 	case rt.Same(t4, rt.Str("a_Case")):
 		// "a_Case": {
 		// nc := sem_reach(p.expr, dead)
-		rt.Line = 3295
+		rt.Line = 3299
 		if t26, ok := sem_reach(rt.Field(p, "expr"), dead); ok {
 			nc = t26
 		}
 		// if \nc | sem_none(p.expr) then {
-		rt.Line = 3296
+		rt.Line = 3300
 		ok3 := false
-		rt.Line = 3296
+		rt.Line = 3300
 		if !nc.IsNull() {
 			ok3 = true
 		}
 		if !ok3 {
-			rt.Line = 3296
+			rt.Line = 3300
 			if _, ok := sem_none(rt.Field(p, "expr")); ok {
 				ok3 = true
 			}
 		}
 		if ok3 {
 			// dead := 1
-			rt.Line = 3297
+			rt.Line = 3301
 			dead = rt.Int(1)
 		}
 		// every c := !p.clauseList do {
-		rt.Line = 3299
+		rt.Line = 3303
 		for c = range rt.Bang(rt.Field(p, "clauseList")) {
 			// sem_reach(c.expr, dead)
-			rt.Line = 3300
+			rt.Line = 3304
 			sem_reach(rt.Field(c, "expr"), dead)
 			// sem_reach(c.body, dead)
-			rt.Line = 3301
+			rt.Line = 3305
 			sem_reach(rt.Field(c, "body"), dead)
 		}
 		// sem_reach(p.dflt, dead)
-		rt.Line = 3303
+		rt.Line = 3307
 		sem_reach(rt.Field(p, "dflt"), dead)
 	case rt.Same(t4, rt.Str("a_While")), rt.Same(t4, rt.Str("a_Until")), rt.Same(t4, rt.Str("a_Every")), rt.Same(t4, rt.Str("a_Suspend")):
 		// "a_While" | "a_Until" | "a_Every" | "a_Suspend": {
 		// nc := sem_reach(p.expr, dead)
-		rt.Line = 3306
+		rt.Line = 3310
 		if t27, ok := sem_reach(rt.Field(p, "expr"), dead); ok {
 			nc = t27
 		}
 		// if \nc | (type(p) ~== "a_Until" & sem_none(p.expr)) then {
-		rt.Line = 3307
+		rt.Line = 3311
 		ok4 := false
-		rt.Line = 3307
+		rt.Line = 3311
 		if !nc.IsNull() {
 			ok4 = true
 		}
 		if !ok4 {
-			rt.Line = 3307
+			rt.Line = 3311
 			if rt.SNe(rt.Type(p), rt.Str("a_Until")) {
-				rt.Line = 3307
+				rt.Line = 3311
 				if _, ok := sem_none(rt.Field(p, "expr")); ok {
 					ok4 = true
 				}
@@ -9265,37 +9236,37 @@ func sem_reach(p, dead rt.V) (rt.V, bool) {
 		}
 		if ok4 {
 			// dead := 1
-			rt.Line = 3308
+			rt.Line = 3312
 			dead = rt.Int(1)
 		}
 		// sem_reach(p.body, dead)
-		rt.Line = 3310
+		rt.Line = 3314
 		sem_reach(rt.Field(p, "body"), dead)
 		// if *p.semantics.breaks > 0 then {
 		if rt.Gt(rt.Size(rt.Field(rt.Field(p, "semantics"), "breaks")), rt.Int(0)) {
 			// nc := &null
-			rt.Line = 3313
+			rt.Line = 3317
 			nc = rt.Null
 		}
 	case rt.Same(t4, rt.Str("a_Repeat")):
 		// "a_Repeat": {
 		// sem_reach(p.expr, dead)
-		rt.Line = 3317
+		rt.Line = 3321
 		sem_reach(rt.Field(p, "expr"), dead)
 		// if *p.semantics.breaks = 0 then {
 		if rt.Eq(rt.Size(rt.Field(rt.Field(p, "semantics"), "breaks")), rt.Int(0)) {
 			// nc := 1
-			rt.Line = 3319
+			rt.Line = 3323
 			nc = rt.Int(1)
 		}
 	default:
 		// default: {
 		// stop("ERROR: ast_sem: unexpected value in AST: ", image(p))
-		rt.Line = 3323
+		rt.Line = 3327
 		rt.Stop(rt.Str("ERROR: ast_sem: unexpected value in AST: "), rt.ImageOf(p))
 	}
 	// return nc
-	rt.Line = 3326
+	rt.Line = 3330
 	return call_.Return(nc)
 }
 
@@ -9307,11 +9278,11 @@ func sem_reach_ops(L, dead rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_reach_ops_info, L, dead)
 	defer func() { call_.Leave(recover(), L, dead) }()
 	// every i := 1 to *L do {
-	rt.Line = 3335
+	rt.Line = 3339
 	for t1, t2 := 1, rt.Len(L); t1 <= t2; t1++ {
 		i = rt.Int(t1)
 		// c := sem_reach(L[i], dead)
-		rt.Line = 3336
+		rt.Line = 3340
 		if t3, ok := rt.Index(L, i); ok {
 			if t4, ok := sem_reach(t3, dead); ok {
 				c = t4
@@ -9320,18 +9291,18 @@ func sem_reach_ops(L, dead rt.V) (rt.V, bool) {
 		// if i = 1 then {
 		if rt.Eq(i, rt.Int(1)) {
 			// nc := c
-			rt.Line = 3338
+			rt.Line = 3342
 			nc = c
 		}
 		// if \c | sem_none(L[i]) then {
-		rt.Line = 3340
+		rt.Line = 3344
 		ok1 := false
-		rt.Line = 3340
+		rt.Line = 3344
 		if !c.IsNull() {
 			ok1 = true
 		}
 		if !ok1 {
-			rt.Line = 3340
+			rt.Line = 3344
 			if t5, ok := rt.Index(L, i); ok {
 				if _, ok := sem_none(t5); ok {
 					ok1 = true
@@ -9340,12 +9311,12 @@ func sem_reach_ops(L, dead rt.V) (rt.V, bool) {
 		}
 		if ok1 {
 			// dead := 1
-			rt.Line = 3341
+			rt.Line = 3345
 			dead = rt.Int(1)
 		}
 	}
 	// return nc
-	rt.Line = 3344
+	rt.Line = 3348
 	return call_.Return(nc)
 }
 
@@ -9357,16 +9328,16 @@ func sem_reach_stmts(L, dead rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_reach_stmts_info, L, dead)
 	defer func() { call_.Leave(recover(), L, dead) }()
 	// every i := 1 to *L do {
-	rt.Line = 3353
+	rt.Line = 3357
 	for t1, t2 := 1, rt.Len(L); t1 <= t2; t1++ {
 		i = rt.Int(t1)
 		// if \sem_reach(L[i], dead) then {
-		rt.Line = 3354
+		rt.Line = 3358
 		if t3, ok := rt.Index(L, i); ok {
 			if t4, ok := sem_reach(t3, dead); ok {
 				if !t4.IsNull() {
 					// nc := dead := 1
-					rt.Line = 3355
+					rt.Line = 3359
 					dead = rt.Int(1)
 					nc = dead
 				}
@@ -9374,7 +9345,7 @@ func sem_reach_stmts(L, dead rt.V) (rt.V, bool) {
 		}
 	}
 	// return nc
-	rt.Line = 3358
+	rt.Line = 3362
 	return call_.Return(nc)
 }
 
@@ -9385,17 +9356,17 @@ func sem_none(x rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_none_info, x)
 	defer func() { call_.Leave(recover(), x) }()
 	// if (\x).semantics.results == "none" then {
-	rt.Line = 3364
+	rt.Line = 3368
 	if !x.IsNull() {
 		if rt.SEq(rt.Field(rt.Field(x, "semantics"), "results"), rt.Str("none")) {
 			// return 1
-			rt.Line = 3365
+			rt.Line = 3369
 			return call_.Return(rt.Int(1))
 		}
 	}
 	// end
-	rt.Line = 3367
-	rt.Line = 3367
+	rt.Line = 3371
+	rt.Line = 3371
 	return call_.Fail()
 }
 
@@ -9406,11 +9377,11 @@ func sem_enter_loop(p, rv, nd rt.V) (rt.V, bool) {
 	call_ := rt.Begin(sem_enter_loop_info, p, rv, nd)
 	defer func() { call_.Leave(recover(), p, rv, nd) }()
 	// p.semantics := sem_Loop(sem_loops[-1][1] | &null, [],
-	rt.Line = 3371
+	rt.Line = 3375
 	t1 := rt.FieldVar(p, "semantics")
-	rt.Line = 3371
+	rt.Line = 3375
 	alt1 := func(yield func(rt.V) bool) {
-		rt.Line = 3371
+		rt.Line = 3375
 		if t2, ok := rt.Index(sem_loops, rt.Int(-1)); ok {
 			if t3, ok := rt.Index(t2, rt.Int(1)); ok {
 				if !yield(t3) {
@@ -9425,9 +9396,9 @@ func sem_enter_loop(p, rv, nd rt.V) (rt.V, bool) {
 L1:
 	for t4 := range alt1 {
 		t5 := rt.NewList()
-		rt.Line = 3372
+		rt.Line = 3376
 		alt2 := func(yield func(rt.V) bool) {
-			rt.Line = 3372
+			rt.Line = 3376
 			if t6, ok := rt.Index(sem_scans, rt.Int(-1)); ok {
 				if !yield(t6) {
 					return
@@ -9438,23 +9409,23 @@ L1:
 			}
 		}
 		for t7 := range alt2 {
-			rt.Line = 3373
+			rt.Line = 3377
 			var t8 rt.V
 			if rv.IsNull() {
 				t8 = rt.Str("variable")
 			} else {
 				t8 = rt.Str("value")
 			}
-			rt.Line = 3371
+			rt.Line = 3375
 			rt.Assign(t1, rt.NewRecord(sem_Loop, rt.Deref(t4), t5, t7, t8, rt.Null, nd))
 			break L1
 		}
 	}
 	// put(sem_loops, [p, rv, *sem_scans, "control", nd])
-	rt.Line = 3374
+	rt.Line = 3378
 	rt.Put(sem_loops, rt.NewList(p, rv, rt.Size(sem_scans), rt.Str("control"), nd))
 	// return
-	rt.Line = 3375
+	rt.Line = 3379
 	return call_.Return(rt.Null)
 }
 
@@ -9466,23 +9437,23 @@ func sem_rval(op, arity, arg, parent rt.V) (rt.V, bool) {
 	defer func() { call_.Leave(recover(), op, arity, arg, parent) }()
 	// if find(":=", op) & arg = 1 then return &null
 	ok1 := false
-	rt.Line = 3381
+	rt.Line = 3385
 	for range rt.Find(rt.Str(":="), op) {
-		rt.Line = 3381
+		rt.Line = 3385
 		if rt.Eq(arg, rt.Int(1)) {
 			ok1 = true
 			break
 		}
 	}
 	if ok1 {
-		rt.Line = 3381
+		rt.Line = 3385
 		return call_.Return(rt.Null)
 	} else if rt.SEq(op, rt.Str("<-")) && rt.Eq(arg, rt.Int(1)) {
-		rt.Line = 3382
+		rt.Line = 3386
 		return call_.Return(rt.Null)
 	} else {
 		ok2 := false
-		rt.Line = 3383
+		rt.Line = 3387
 		alt1 := func(yield func(rt.V) bool) {
 			_ = yield(rt.Str(":=:")) && yield(rt.Str("<->"))
 		}
@@ -9493,26 +9464,26 @@ func sem_rval(op, arity, arg, parent rt.V) (rt.V, bool) {
 			}
 		}
 		if ok2 {
-			rt.Line = 3383
+			rt.Line = 3387
 			return call_.Return(rt.Null)
 		} else if rt.SEq(op, rt.Str("[]")) && rt.Eq(arg, rt.Int(1)) {
-			rt.Line = 3384
+			rt.Line = 3388
 			return call_.Return(parent)
 		} else if rt.SEq(op, rt.Str("!")) && rt.Eq(arity, rt.Int(1)) {
-			rt.Line = 3385
+			rt.Line = 3389
 			return call_.Return(parent)
 		} else if rt.SEq(op, rt.Str("?")) && rt.Eq(arity, rt.Int(1)) {
-			rt.Line = 3386
+			rt.Line = 3390
 			return call_.Return(parent)
 		} else if rt.SEq(op, rt.Str("/")) && rt.Eq(arity, rt.Int(1)) {
-			rt.Line = 3387
+			rt.Line = 3391
 			return call_.Return(parent)
 		} else if rt.SEq(op, rt.Str("\\")) && rt.Eq(arity, rt.Int(1)) {
-			rt.Line = 3388
+			rt.Line = 3392
 			return call_.Return(parent)
 		} else {
 			// else return "rval"
-			rt.Line = 3389
+			rt.Line = 3393
 			return call_.Return(rt.Str("rval"))
 		}
 	}
@@ -9528,35 +9499,35 @@ func parse(lex rt.V) iter.Seq[rt.V] {
 		defer func() { call_.Leave(recover(), lex) }()
 		yield = call_.Yield(yield)
 		// parse_tok := lex
-		rt.Line = 3405
+		rt.Line = 3409
 		parse_tok = lex
 		// parse_tok_rec := @parse_tok
-		rt.Line = 3406
+		rt.Line = 3410
 		if t1, ok := rt.Activate(parse_tok); ok {
 			parse_tok_rec = t1
 		}
 		// parse_nid := 0
-		rt.Line = 3407
+		rt.Line = 3411
 		parse_nid = rt.Int(0)
 		// parse_note := table()
-		rt.Line = 3408
+		rt.Line = 3412
 		parse_note = rt.TableOf(rt.Null)
 		// every d := parse_program() do {
-		rt.Line = 3409
+		rt.Line = 3413
 		for d = range parse_program() {
 			// parse_number(d)
-			rt.Line = 3410
+			rt.Line = 3414
 			parse_number(d)
 			// suspend d
-			rt.Line = 3411
+			rt.Line = 3415
 			if !yield(d) {
 				call_.Fail()
 				return
 			}
 		}
 		// end
-		rt.Line = 3413
-		rt.Line = 3413
+		rt.Line = 3417
+		rt.Line = 3417
 		call_.Fail()
 	}
 }
@@ -9570,23 +9541,23 @@ func parse_number(p rt.V) (rt.V, bool) {
 	// if type(p) == "list" then {
 	if rt.SEq(rt.Type(p), rt.Str("list")) {
 		// every parse_number(!p)
-		rt.Line = 3436
+		rt.Line = 3440
 		for t1 := range rt.Bang(p) {
 			parse_number(t1)
 		}
 	} else {
-		rt.Line = 3437
+		rt.Line = 3441
 		if _, ok := rt.Match(rt.Str("a_"), rt.Type(p)); ok {
-			rt.Line = 3437
+			rt.Line = 3441
 			t2 := rt.Field(p, "node_id")
 			if t2.IsNull() {
 				// p.node_id := (parse_nid +:= 1)
-				rt.Line = 3438
+				rt.Line = 3442
 				t3 := rt.FieldVar(p, "node_id")
 				parse_nid = rt.Add(parse_nid, rt.Int(1))
 				rt.Assign(t3, parse_nid)
 				// every parse_number(!p)
-				rt.Line = 3439
+				rt.Line = 3443
 				for t4 := range rt.Bang(p) {
 					parse_number(t4)
 				}
@@ -9594,7 +9565,7 @@ func parse_number(p rt.V) (rt.V, bool) {
 		}
 	}
 	// return
-	rt.Line = 3441
+	rt.Line = 3445
 	return call_.Return(rt.Null)
 }
 
@@ -9607,66 +9578,66 @@ func parse_do_case() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_case_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 3448
+	rt.Line = 3452
 	coord = rt.Field(parse_tok_rec, "coord")
 	// bodyList := []
-	rt.Line = 3449
+	rt.Line = 3453
 	bodyList = rt.NewList()
 	// parse_eat_token()
-	rt.Line = 3450
+	rt.Line = 3454
 	parse_eat_token()
 	// e := parse_expr()
-	rt.Line = 3451
+	rt.Line = 3455
 	if t1, ok := parse_expr(); ok {
 		e = t1
 	}
 	// parse_match_token(lex_OF)
-	rt.Line = 3452
+	rt.Line = 3456
 	parse_match_token(lex_OF)
 	// parse_match_token(lex_LBRACE)
-	rt.Line = 3453
+	rt.Line = 3457
 	parse_match_token(lex_LBRACE)
 	// body := []
-	rt.Line = 3454
+	rt.Line = 3458
 	body = rt.NewList()
 	// element := parse_cclause()
-	rt.Line = 3455
+	rt.Line = 3459
 	if t2, ok := parse_cclause(); ok {
 		element = t2
 	}
 	// if element.expr === lex_DEFAULT then {
 	if rt.Same(rt.Field(element, "expr"), lex_DEFAULT) {
 		// dflt := element.body
-		rt.Line = 3457
+		rt.Line = 3461
 		dflt = rt.Field(element, "body")
 	} else {
 		// } else {
 		// put(body, element)
-		rt.Line = 3459
+		rt.Line = 3463
 		rt.Put(body, element)
 	}
 	// while parse_tok_rec === lex_SEMICOL do {
 	for rt.Same(parse_tok_rec, lex_SEMICOL) {
 		// parse_match_token(lex_SEMICOL)
-		rt.Line = 3462
+		rt.Line = 3466
 		parse_match_token(lex_SEMICOL)
 		// element := parse_cclause()
-		rt.Line = 3463
+		rt.Line = 3467
 		if t3, ok := parse_cclause(); ok {
 			element = t3
 		}
 		// if element.expr === lex_DEFAULT then {
 		if rt.Same(rt.Field(element, "expr"), lex_DEFAULT) {
 			// (/dflt := element.body) |
-			rt.Line = 3465
+			rt.Line = 3469
 			ok1 := false
-			rt.Line = 3465
+			rt.Line = 3469
 			if dflt.IsNull() {
 				dflt = rt.Field(element, "body")
 				ok1 = true
 			}
 			if !ok1 {
-				rt.Line = 3466
+				rt.Line = 3470
 				if _, ok := parse_error(rt.Str("more than one default clause")); ok {
 					ok1 = true
 				}
@@ -9676,15 +9647,15 @@ func parse_do_case() (rt.V, bool) {
 		} else {
 			// } else {
 			// put(body, element)
-			rt.Line = 3468
+			rt.Line = 3472
 			rt.Put(body, element)
 		}
 	}
 	// parse_match_token(lex_RBRACE)
-	rt.Line = 3471
+	rt.Line = 3475
 	parse_match_token(lex_RBRACE)
 	// return a_Case(e, body, dflt, coord)
-	rt.Line = 3472
+	rt.Line = 3476
 	return call_.Return(rt.NewRecord(a_Case, e, body, dflt, coord))
 }
 
@@ -9700,60 +9671,60 @@ func parse_cclause() (rt.V, bool) {
 		parse_cclause_started = true
 		// initial {
 		// cclause_set := set([lex_AND, lex_AT, lex_BACKSLASH, lex_BANG,
-		rt.Line = 3480
+		rt.Line = 3484
 		parse_cclause_cclause_set = rt.SetOf(rt.NewList(lex_AND, lex_AT, lex_BACKSLASH, lex_BANG, lex_BAR, lex_BREAK, lex_CARET, lex_CASE, lex_CONCAT, lex_CREATE, lex_CSETLIT, lex_DIFF, lex_DOT, lex_EQUIV, lex_EVERY, lex_FAIL, lex_IDENT, lex_IF, lex_INTER, lex_INTLIT, lex_LBRACE, lex_LBRACK, lex_LCONCAT, lex_LPAREN, lex_MINUS, lex_NEQUIV, lex_NEXT, lex_NMEQ, lex_NMNE, lex_NOT, lex_PLUS, lex_QMARK, lex_REALLIT, lex_REPEAT, lex_RETURN, lex_SEQ, lex_SLASH, lex_SNE, lex_STAR, lex_STRINGLIT, lex_SUSPEND, lex_TILDE, lex_UNION, lex_UNTIL, lex_WHILE))
 	}
 	// if parse_tok_rec === lex_DEFAULT then {
 	if rt.Same(parse_tok_rec, lex_DEFAULT) {
 		// e := lex_DEFAULT
-		rt.Line = 3494
+		rt.Line = 3498
 		e = lex_DEFAULT
 		// parse_eat_token()
-		rt.Line = 3495
+		rt.Line = 3499
 		parse_eat_token()
 		// coord := parse_tok_rec.coord
-		rt.Line = 3496
+		rt.Line = 3500
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_match_token(lex_COLON)
-		rt.Line = 3497
+		rt.Line = 3501
 		parse_match_token(lex_COLON)
 		// body := parse_expr()
-		rt.Line = 3498
+		rt.Line = 3502
 		if t1, ok := parse_expr(); ok {
 			body = t1
 		}
 	} else {
 		ok1 := false
-		rt.Line = 3499
+		rt.Line = 3503
 		if _, ok := rt.Member(parse_cclause_cclause_set, parse_tok_rec); ok {
 			ok1 = true
 		}
 		if ok1 {
 			// e := parse_expr()
-			rt.Line = 3500
+			rt.Line = 3504
 			if t2, ok := parse_expr(); ok {
 				e = t2
 			}
 			// coord := parse_tok_rec.coord
-			rt.Line = 3501
+			rt.Line = 3505
 			coord = rt.Field(parse_tok_rec, "coord")
 			// parse_match_token(lex_COLON)
-			rt.Line = 3502
+			rt.Line = 3506
 			parse_match_token(lex_COLON)
 			// body := parse_expr()
-			rt.Line = 3503
+			rt.Line = 3507
 			if t3, ok := parse_expr(); ok {
 				body = t3
 			}
 		} else {
 			// } else {
 			// parse_error("\""||parse_tok_rec.str||"\": invalid case clause")
-			rt.Line = 3505
+			rt.Line = 3509
 			parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid case clause")))
 		}
 	}
 	// return a_Cclause(e, body, coord)
-	rt.Line = 3507
+	rt.Line = 3511
 	return call_.Return(rt.NewRecord(a_Cclause, e, body, coord))
 }
 
@@ -9765,33 +9736,33 @@ func parse_compound() (rt.V, bool) {
 	call_ := rt.Begin(parse_compound_info)
 	defer func() { call_.Leave(recover()) }()
 	// l := [parse_nexpr()]
-	rt.Line = 3514
+	rt.Line = 3518
 	if t1, ok := parse_nexpr(); ok {
 		l = rt.NewList(t1)
 	}
 	// while parse_tok_rec === lex_SEMICOL do {
 	for rt.Same(parse_tok_rec, lex_SEMICOL) {
 		// /parse_note[l] := parse_tok_rec.coord
-		rt.Line = 3516
+		rt.Line = 3520
 		if t2, ok := rt.IndexVar(&parse_note, l); ok {
 			if rt.Deref(t2).IsNull() {
 				rt.Assign(t2, rt.Field(parse_tok_rec, "coord"))
 			}
 		}
 		// parse_eat_token()
-		rt.Line = 3517
+		rt.Line = 3521
 		parse_eat_token()
 		// e := parse_nexpr()
-		rt.Line = 3518
+		rt.Line = 3522
 		if t3, ok := parse_nexpr(); ok {
 			e = t3
 		}
 		// put(l, e)
-		rt.Line = 3519
+		rt.Line = 3523
 		rt.Put(l, e)
 	}
 	// return l
-	rt.Line = 3521
+	rt.Line = 3525
 	return call_.Return(l)
 }
 
@@ -9805,47 +9776,47 @@ func parse_decl() (rt.V, bool) {
 	switch {
 	case rt.Same(parse_tok_rec, lex_RECORD):
 		// lex_RECORD    : return parse_do_record()
-		rt.Line = 3526
+		rt.Line = 3530
 		if t1, ok := parse_do_record(); ok {
 			return call_.Return(t1)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_PROCEDURE):
 		// lex_PROCEDURE : return parse_do_proc()
-		rt.Line = 3527
+		rt.Line = 3531
 		if t2, ok := parse_do_proc(); ok {
 			return call_.Return(t2)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_GLOBAL):
 		// lex_GLOBAL    : return parse_do_global()
-		rt.Line = 3528
+		rt.Line = 3532
 		if t3, ok := parse_do_global(); ok {
 			return call_.Return(t3)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_LINK):
 		// lex_LINK      : return parse_do_link()
-		rt.Line = 3529
+		rt.Line = 3533
 		if t4, ok := parse_do_link(); ok {
 			return call_.Return(t4)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_INVOCABLE):
 		// lex_INVOCABLE : return parse_do_invocable()
-		rt.Line = 3530
+		rt.Line = 3534
 		if t5, ok := parse_do_invocable(); ok {
 			return call_.Return(t5)
 		}
 		return call_.Fail()
 	default:
 		// default   : parse_error("Expecting declaration")
-		rt.Line = 3531
+		rt.Line = 3535
 		parse_error(rt.Str("Expecting declaration"))
 	}
 	// end
-	rt.Line = 3533
-	rt.Line = 3533
+	rt.Line = 3537
+	rt.Line = 3537
 	return call_.Fail()
 }
 
@@ -9857,34 +9828,34 @@ func parse_do_every() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_every_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 3538
+	rt.Line = 3542
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_eat_token()
-	rt.Line = 3539
+	rt.Line = 3543
 	parse_eat_token()
 	// e := parse_expr()
-	rt.Line = 3540
+	rt.Line = 3544
 	if t1, ok := parse_expr(); ok {
 		e = t1
 	}
 	// if parse_tok_rec === lex_DO then {
 	if rt.Same(parse_tok_rec, lex_DO) {
 		// parse_match_token(lex_DO)
-		rt.Line = 3542
+		rt.Line = 3546
 		parse_match_token(lex_DO)
 		// body := parse_expr()
-		rt.Line = 3543
+		rt.Line = 3547
 		if t2, ok := parse_expr(); ok {
 			body = t2
 		}
 	} else {
 		// } else {
 		// body := &null
-		rt.Line = 3545
+		rt.Line = 3549
 		body = rt.Null
 	}
 	// return a_Every(e, body, coord)
-	rt.Line = 3547
+	rt.Line = 3551
 	return call_.Return(rt.NewRecord(a_Every, e, body, coord))
 }
 
@@ -9896,31 +9867,31 @@ func parse_expr() (rt.V, bool) {
 	call_ := rt.Begin(parse_expr_info)
 	defer func() { call_.Leave(recover()) }()
 	// ret := parse_expr1a()
-	rt.Line = 3554
+	rt.Line = 3558
 	if t1, ok := parse_expr1a(); ok {
 		ret = t1
 	}
 	// while parse_tok_rec === lex_AND do {
 	for rt.Same(parse_tok_rec, lex_AND) {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3556
+		rt.Line = 3560
 		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
-		rt.Line = 3557
+		rt.Line = 3561
 		if t2, ok := parse_eat_token(); ok {
 			op = t2
 		}
 		// right := parse_expr1a()
-		rt.Line = 3558
+		rt.Line = 3562
 		if t3, ok := parse_expr1a(); ok {
 			right = t3
 		}
 		// ret := a_Binop(op, ret, right, coord)
-		rt.Line = 3559
+		rt.Line = 3563
 		ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 	}
 	// return ret
-	rt.Line = 3561
+	rt.Line = 3565
 	return call_.Return(ret)
 }
 
@@ -9936,18 +9907,18 @@ func parse_expr1() (rt.V, bool) {
 		parse_expr1_started = true
 		// initial {
 		// expr1_set := set([lex_ASSIGN, lex_AUGAND, lex_AUGAT, lex_AUGCARET,
-		rt.Line = 3569
+		rt.Line = 3573
 		parse_expr1_expr1_set = rt.SetOf(rt.NewList(lex_ASSIGN, lex_AUGAND, lex_AUGAT, lex_AUGCARET, lex_AUGCONCAT, lex_AUGDIFF, lex_AUGEQUIV, lex_AUGINTER, lex_AUGLCONCAT, lex_AUGMINUS, lex_AUGMOD, lex_AUGNEQUIV, lex_AUGNMEQ, lex_AUGNMGE, lex_AUGNMGT, lex_AUGNMLE, lex_AUGNMLT, lex_AUGNMNE, lex_AUGPLUS, lex_AUGQMARK, lex_AUGSEQ, lex_AUGSGE, lex_AUGSGT, lex_AUGSLASH, lex_AUGSLE, lex_AUGSLT, lex_AUGSNE, lex_AUGSTAR, lex_AUGUNION, lex_REVASSIGN, lex_REVSWAP, lex_SWAP))
 	}
 	// ret := parse_expr2()
-	rt.Line = 3580
+	rt.Line = 3584
 	if t1, ok := parse_expr2(); ok {
 		ret = t1
 	}
 	// while member(expr1_set, parse_tok_rec) do {
 	for {
 		ok1 := false
-		rt.Line = 3581
+		rt.Line = 3585
 		if _, ok := rt.Member(parse_expr1_expr1_set, parse_tok_rec); ok {
 			ok1 = true
 		}
@@ -9955,32 +9926,32 @@ func parse_expr1() (rt.V, bool) {
 			break
 		}
 		// coord := parse_tok_rec.coord
-		rt.Line = 3582
+		rt.Line = 3586
 		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
-		rt.Line = 3583
+		rt.Line = 3587
 		if t2, ok := parse_eat_token(); ok {
 			op = t2
 		}
 		// right := parse_expr1()
-		rt.Line = 3584
+		rt.Line = 3588
 		if t3, ok := parse_expr1(); ok {
 			right = t3
 		}
 		// if op == "?:=" then {
 		if rt.SEq(op, rt.Str("?:=")) {
 			// ret := a_Scan(op, ret, right, coord)
-			rt.Line = 3586
+			rt.Line = 3590
 			ret = rt.NewRecord(a_Scan, op, ret, right, coord)
 		} else {
 			// } else {
 			// ret := a_Binop(op, ret, right, coord)
-			rt.Line = 3588
+			rt.Line = 3592
 			ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 		}
 	}
 	// return ret
-	rt.Line = 3591
+	rt.Line = 3595
 	return call_.Return(ret)
 }
 
@@ -9998,45 +9969,45 @@ func parse_expr10() (rt.V, bool) {
 		parse_expr10_started = true
 		// initial {
 		// expr10_set1 := set([lex_AND, lex_BREAK, lex_CASE, lex_CREATE,
-		rt.Line = 3599
+		rt.Line = 3603
 		parse_expr10_expr10_set1 = rt.SetOf(rt.NewList(lex_AND, lex_BREAK, lex_CASE, lex_CREATE, lex_CSETLIT, lex_EVERY, lex_FAIL, lex_IDENT, lex_IF, lex_INTLIT, lex_LBRACE, lex_LBRACK, lex_LPAREN, lex_NEXT, lex_REALLIT, lex_REPEAT, lex_RETURN, lex_STRINGLIT, lex_SUSPEND, lex_UNTIL, lex_WHILE))
 		// expr10_set2 := set([lex_AT, lex_NOT, lex_BAR, lex_DOT, lex_BANG,
-		rt.Line = 3605
+		rt.Line = 3609
 		parse_expr10_expr10_set2 = rt.SetOf(rt.NewList(lex_AT, lex_NOT, lex_BAR, lex_DOT, lex_BANG, lex_PLUS, lex_STAR, lex_SLASH, lex_CARET, lex_TILDE, lex_MINUS, lex_NMEQ, lex_QMARK, lex_BACKSLASH))
 		// expr10_set3 := set([lex_CONCAT, lex_LCONCAT, lex_UNION, lex_INTER,
-		rt.Line = 3609
+		rt.Line = 3613
 		parse_expr10_expr10_set3 = rt.SetOf(rt.NewList(lex_CONCAT, lex_LCONCAT, lex_UNION, lex_INTER, lex_DIFF, lex_NMNE, lex_SEQ, lex_SNE, lex_EQUIV, lex_NEQUIV))
 	}
 	// if member(expr10_set1, parse_tok_rec) then {
 	ok1 := false
-	rt.Line = 3614
+	rt.Line = 3618
 	if _, ok := rt.Member(parse_expr10_expr10_set1, parse_tok_rec); ok {
 		ok1 = true
 	}
 	if ok1 {
 		// return parse_expr11a()
-		rt.Line = 3615
+		rt.Line = 3619
 		if t1, ok := parse_expr11a(); ok {
 			return call_.Return(t1)
 		}
 		return call_.Fail()
 	} else {
 		ok2 := false
-		rt.Line = 3616
+		rt.Line = 3620
 		if _, ok := rt.Member(parse_expr10_expr10_set2, parse_tok_rec); ok {
 			ok2 = true
 		}
 		if ok2 {
 			// coord := parse_tok_rec.coord
-			rt.Line = 3617
+			rt.Line = 3621
 			coord = rt.Field(parse_tok_rec, "coord")
 			// op := parse_eat_token()
-			rt.Line = 3618
+			rt.Line = 3622
 			if t2, ok := parse_eat_token(); ok {
 				op = t2
 			}
 			// operand := parse_expr10()
-			rt.Line = 3619
+			rt.Line = 3623
 			if t3, ok := parse_expr10(); ok {
 				operand = t3
 			}
@@ -10044,70 +10015,70 @@ func parse_expr10() (rt.V, bool) {
 			switch {
 			case rt.Same(op, rt.Str("|")):
 				// "|":        return a_RepAlt(operand, coord)
-				rt.Line = 3621
+				rt.Line = 3625
 				return call_.Return(rt.NewRecord(a_RepAlt, operand, coord))
 			case rt.Same(op, rt.Str("not")):
 				// "not":      return a_Not(operand, coord)
-				rt.Line = 3622
+				rt.Line = 3626
 				return call_.Return(rt.NewRecord(a_Not, operand, coord))
 			default:
 				// default:    return a_Unop(op, operand, coord)
-				rt.Line = 3623
+				rt.Line = 3627
 				return call_.Return(rt.NewRecord(a_Unop, op, operand, coord))
 			}
 		} else {
 			ok3 := false
-			rt.Line = 3625
+			rt.Line = 3629
 			if _, ok := rt.Member(parse_expr10_expr10_set3, parse_tok_rec); ok {
 				ok3 = true
 			}
 			if ok3 {
 				// coord := parse_tok_rec.coord
-				rt.Line = 3630
+				rt.Line = 3634
 				coord = rt.Field(parse_tok_rec, "coord")
 				// ops := parse_eat_token()
-				rt.Line = 3631
+				rt.Line = 3635
 				if t4, ok := parse_eat_token(); ok {
 					ops = t4
 				}
 				// operand := parse_expr10()
-				rt.Line = 3632
+				rt.Line = 3636
 				if t5, ok := parse_expr10(); ok {
 					operand = t5
 				}
 				// if ops[1] == "|" then
-				rt.Line = 3633
+				rt.Line = 3637
 				if t6, ok := rt.Index(ops, rt.Int(1)); ok {
 					if rt.SEq(t6, rt.Str("|")) {
 						// return a_RepAlt(operand, coord)
-						rt.Line = 3634
+						rt.Line = 3638
 						return call_.Return(rt.NewRecord(a_RepAlt, operand, coord))
 					}
 				}
 				// every op := ops[*ops to 1 by -1] do
-				rt.Line = 3635
+				rt.Line = 3639
 				for t7 := rt.Len(ops); t7 >= 1; t7-- {
 					if t8, ok := rt.Index(ops, rt.Int(t7)); ok {
 						op = t8
 						// operand := a_Unop(op, operand, coord)
-						rt.Line = 3636
+						rt.Line = 3640
 						operand = rt.NewRecord(a_Unop, op, operand, coord)
 					}
 				}
 				// return operand
-				rt.Line = 3637
+				rt.Line = 3641
 				return call_.Return(operand)
 			} else {
 				// } else {
 				// parse_error("\""||parse_tok_rec.str||"\": invalid argument")
-				rt.Line = 3639
+				rt.Line = 3643
 				parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid argument")))
 			}
 		}
 	}
 	// end
-	rt.Line = 3641
-	rt.Line = 3641
+	rt.Line = 3645
+	rt.Line = 3645
 	return call_.Fail()
 }
 
@@ -10122,56 +10093,56 @@ func parse_expr11() (rt.V, bool) {
 	switch {
 	case rt.Same(parse_tok_rec, lex_CSETLIT), rt.Same(parse_tok_rec, lex_INTLIT), rt.Same(parse_tok_rec, lex_REALLIT), rt.Same(parse_tok_rec, lex_STRINGLIT):
 		// return parse_literal()
-		rt.Line = 3650
+		rt.Line = 3654
 		if t1, ok := parse_literal(); ok {
 			return call_.Return(t1)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_FAIL), rt.Same(parse_tok_rec, lex_RETURN), rt.Same(parse_tok_rec, lex_SUSPEND):
 		// return parse_do_return()
-		rt.Line = 3654
+		rt.Line = 3658
 		if t2, ok := parse_do_return(); ok {
 			return call_.Return(t2)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_IF):
 		// return parse_do_if()
-		rt.Line = 3656
+		rt.Line = 3660
 		if t3, ok := parse_do_if(); ok {
 			return call_.Return(t3)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_CASE):
 		// return parse_do_case()
-		rt.Line = 3658
+		rt.Line = 3662
 		if t4, ok := parse_do_case(); ok {
 			return call_.Return(t4)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_WHILE):
 		// return parse_do_while()
-		rt.Line = 3660
+		rt.Line = 3664
 		if t5, ok := parse_do_while(); ok {
 			return call_.Return(t5)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_UNTIL):
 		// return parse_do_until()
-		rt.Line = 3662
+		rt.Line = 3666
 		if t6, ok := parse_do_until(); ok {
 			return call_.Return(t6)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_EVERY):
 		// return parse_do_every()
-		rt.Line = 3664
+		rt.Line = 3668
 		if t7, ok := parse_do_every(); ok {
 			return call_.Return(t7)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_REPEAT):
 		// return parse_do_repeat()
-		rt.Line = 3666
+		rt.Line = 3670
 		if t8, ok := parse_do_repeat(); ok {
 			return call_.Return(t8)
 		}
@@ -10179,99 +10150,99 @@ func parse_expr11() (rt.V, bool) {
 	case rt.Same(parse_tok_rec, lex_CREATE):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3669
+		rt.Line = 3673
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3670
+		rt.Line = 3674
 		parse_eat_token()
 		// e := parse_expr()
-		rt.Line = 3671
+		rt.Line = 3675
 		if t9, ok := parse_expr(); ok {
 			e = t9
 		}
 		// return a_Create(e, coord)
-		rt.Line = 3672
+		rt.Line = 3676
 		return call_.Return(rt.NewRecord(a_Create, e, coord))
 	case rt.Same(parse_tok_rec, lex_IDENT):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3676
+		rt.Line = 3680
 		coord = rt.Field(parse_tok_rec, "coord")
 		// id := parse_eat_token()
-		rt.Line = 3677
+		rt.Line = 3681
 		if t10, ok := parse_eat_token(); ok {
 			id = t10
 		}
 		// return a_Ident(id, coord)
-		rt.Line = 3678
+		rt.Line = 3682
 		return call_.Return(rt.NewRecord(a_Ident, id, coord))
 	case rt.Same(parse_tok_rec, lex_NEXT):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3682
+		rt.Line = 3686
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3683
+		rt.Line = 3687
 		parse_eat_token()
 		// return a_Next(coord)
-		rt.Line = 3684
+		rt.Line = 3688
 		return call_.Return(rt.NewRecord(a_Next, coord))
 	case rt.Same(parse_tok_rec, lex_BREAK):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3688
+		rt.Line = 3692
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3689
+		rt.Line = 3693
 		parse_eat_token()
 		// e := parse_nexpr()
-		rt.Line = 3690
+		rt.Line = 3694
 		if t11, ok := parse_nexpr(); ok {
 			e = t11
 		}
 		// return a_Break(e, coord)
-		rt.Line = 3691
+		rt.Line = 3695
 		return call_.Return(rt.NewRecord(a_Break, e, coord))
 	case rt.Same(parse_tok_rec, lex_LPAREN):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3695
+		rt.Line = 3699
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3696
+		rt.Line = 3700
 		parse_eat_token()
 		// e := parse_exprlist()
-		rt.Line = 3697
+		rt.Line = 3701
 		if t12, ok := parse_exprlist(); ok {
 			e = t12
 		}
 		// parse_match_token(lex_RPAREN)
-		rt.Line = 3698
+		rt.Line = 3702
 		parse_match_token(lex_RPAREN)
 		// return a_Mutual(e, coord)
-		rt.Line = 3699
+		rt.Line = 3703
 		return call_.Return(rt.NewRecord(a_Mutual, e, coord))
 	case rt.Same(parse_tok_rec, lex_LBRACE):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3703
+		rt.Line = 3707
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3704
+		rt.Line = 3708
 		parse_eat_token()
 		// e := parse_compound()
-		rt.Line = 3705
+		rt.Line = 3709
 		if t13, ok := parse_compound(); ok {
 			e = t13
 		}
 		// parse_match_token(lex_RBRACE)
-		rt.Line = 3706
+		rt.Line = 3710
 		parse_match_token(lex_RBRACE)
 		// id := a_Compound(e, coord)
-		rt.Line = 3707
+		rt.Line = 3711
 		id = rt.NewRecord(a_Compound, e, coord)
 		// parse_note[id] := \parse_note[e]
-		rt.Line = 3708
+		rt.Line = 3712
 		if t14, ok := rt.IndexVar(&parse_note, id); ok {
 			if t15, ok := rt.Index(parse_note, e); ok {
 				if !t15.IsNull() {
@@ -10280,44 +10251,44 @@ func parse_expr11() (rt.V, bool) {
 			}
 		}
 		// delete(parse_note, e)
-		rt.Line = 3709
+		rt.Line = 3713
 		rt.Delete(parse_note, e)
 		// return id
-		rt.Line = 3710
+		rt.Line = 3714
 		return call_.Return(id)
 	case rt.Same(parse_tok_rec, lex_LBRACK):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3714
+		rt.Line = 3718
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3715
+		rt.Line = 3719
 		parse_eat_token()
 		// e := parse_exprlist()
-		rt.Line = 3716
+		rt.Line = 3720
 		if t16, ok := parse_exprlist(); ok {
 			e = t16
 		}
 		// parse_match_token(lex_RBRACK)
-		rt.Line = 3717
+		rt.Line = 3721
 		parse_match_token(lex_RBRACK)
 		// return a_ListConstructor(e, coord)
-		rt.Line = 3718
+		rt.Line = 3722
 		return call_.Return(rt.NewRecord(a_ListConstructor, e, coord))
 	case rt.Same(parse_tok_rec, lex_AND):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3722
+		rt.Line = 3726
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3723
+		rt.Line = 3727
 		parse_eat_token()
 		// case parse_tok_rec of {
 		switch {
 		case rt.Same(parse_tok_rec, lex_FAIL):
 			// lex_FAIL : {
 			// return a_Key(parse_eat_token(), coord)
-			rt.Line = 3726
+			rt.Line = 3730
 			if t17, ok := parse_eat_token(); ok {
 				return call_.Return(rt.NewRecord(a_Key, t17, coord))
 			}
@@ -10325,7 +10296,7 @@ func parse_expr11() (rt.V, bool) {
 		case rt.Same(parse_tok_rec, lex_IDENT):
 			// lex_IDENT : {
 			// return a_Key(parse_eat_token(), coord)
-			rt.Line = 3729
+			rt.Line = 3733
 			if t18, ok := parse_eat_token(); ok {
 				return call_.Return(rt.NewRecord(a_Key, t18, coord))
 			}
@@ -10333,18 +10304,18 @@ func parse_expr11() (rt.V, bool) {
 		default:
 			// default : {
 			// parse_error("\"" || parse_tok_rec.str ||
-			rt.Line = 3732
+			rt.Line = 3736
 			parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid keyword construction")))
 		}
 	default:
 		// default : {
 		// parse_error("Expecting expression")
-		rt.Line = 3738
+		rt.Line = 3742
 		parse_error(rt.Str("Expecting expression"))
 	}
 	// end
-	rt.Line = 3741
-	rt.Line = 3741
+	rt.Line = 3745
+	rt.Line = 3745
 	return call_.Fail()
 }
 
@@ -10363,18 +10334,18 @@ func parse_expr11a() (rt.V, bool) {
 		parse_expr11a_started = true
 		// initial {
 		// expr11_set := set([lex_DOT, lex_LBRACE, lex_LBRACK, lex_LPAREN])
-		rt.Line = 3748
+		rt.Line = 3752
 		parse_expr11a_expr11_set = rt.SetOf(rt.NewList(lex_DOT, lex_LBRACE, lex_LBRACK, lex_LPAREN))
 	}
 	// left := parse_expr11()
-	rt.Line = 3751
+	rt.Line = 3755
 	if t1, ok := parse_expr11(); ok {
 		left = t1
 	}
 	// while member(expr11_set, parse_tok_rec) do {
 	for {
 		ok1 := false
-		rt.Line = 3752
+		rt.Line = 3756
 		if _, ok := rt.Member(parse_expr11a_expr11_set, parse_tok_rec); ok {
 			ok1 = true
 		}
@@ -10382,13 +10353,13 @@ func parse_expr11a() (rt.V, bool) {
 			break
 		}
 		// left := parse_expr11suffix(left)
-		rt.Line = 3753
+		rt.Line = 3757
 		if t2, ok := parse_expr11suffix(left); ok {
 			left = t2
 		}
 	}
 	// return left
-	rt.Line = 3755
+	rt.Line = 3759
 	return call_.Return(left)
 }
 
@@ -10406,10 +10377,10 @@ func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 		parse_expr11suffix_started = true
 		// initial {
 		// expr11suffix_set1 := set([lex_AND, lex_AT, lex_BACKSLASH, lex_BANG,
-		rt.Line = 3763
+		rt.Line = 3767
 		parse_expr11suffix_expr11suffix_set1 = rt.SetOf(rt.NewList(lex_AND, lex_AT, lex_BACKSLASH, lex_BANG, lex_BAR, lex_BREAK, lex_CARET, lex_CASE, lex_COMMA, lex_CONCAT, lex_CREATE, lex_CSETLIT, lex_DIFF, lex_DOT, lex_EQUIV, lex_EVERY, lex_FAIL, lex_IDENT, lex_IF, lex_INTER, lex_INTLIT, lex_LBRACE, lex_LBRACK, lex_LCONCAT, lex_LPAREN, lex_MINUS, lex_NEQUIV, lex_NEXT, lex_NMEQ, lex_NMNE, lex_NOT, lex_PLUS, lex_QMARK, lex_REALLIT, lex_REPEAT, lex_RETURN, lex_SEQ, lex_SLASH, lex_SNE, lex_STAR, lex_STRINGLIT, lex_SUSPEND, lex_TILDE, lex_UNION, lex_UNTIL, lex_WHILE))
 		// expr11suffix_set2 := set([lex_COLON, lex_MCOLON, lex_PCOLON])
-		rt.Line = 3776
+		rt.Line = 3780
 		parse_expr11suffix_expr11suffix_set2 = rt.SetOf(rt.NewList(lex_COLON, lex_MCOLON, lex_PCOLON))
 	}
 	// case parse_tok_rec of {
@@ -10417,91 +10388,91 @@ func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 	case rt.Same(parse_tok_rec, lex_LBRACE):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3782
+		rt.Line = 3786
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3783
+		rt.Line = 3787
 		parse_eat_token()
 		// if member(expr11suffix_set1, parse_tok_rec) then {
 		ok1 := false
-		rt.Line = 3784
+		rt.Line = 3788
 		if _, ok := rt.Member(parse_expr11suffix_expr11suffix_set1, parse_tok_rec); ok {
 			ok1 = true
 		}
 		if ok1 {
 			// l := parse_pdcolist()
-			rt.Line = 3785
+			rt.Line = 3789
 			if t1, ok := parse_pdcolist(); ok {
 				l = t1
 			}
 		} else {
 			// } else {
 			// l := []
-			rt.Line = 3787
+			rt.Line = 3791
 			l = rt.NewList()
 		}
 		// parse_match_token(lex_RBRACE)
-		rt.Line = 3789
+		rt.Line = 3793
 		parse_match_token(lex_RBRACE)
 		// return a_Call(lhs, a_CoexpList(l), coord)
-		rt.Line = 3790
+		rt.Line = 3794
 		return call_.Return(rt.NewRecord(a_Call, lhs, rt.NewRecord(a_CoexpList, l), coord))
 	case rt.Same(parse_tok_rec, lex_LPAREN):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3794
+		rt.Line = 3798
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3795
+		rt.Line = 3799
 		parse_eat_token()
 		// l := parse_exprlist()
-		rt.Line = 3796
+		rt.Line = 3800
 		if t2, ok := parse_exprlist(); ok {
 			l = t2
 		}
 		// parse_match_token(lex_RPAREN)
-		rt.Line = 3797
+		rt.Line = 3801
 		parse_match_token(lex_RPAREN)
 		// return a_Call(lhs, a_Arglist(l), coord)
-		rt.Line = 3798
+		rt.Line = 3802
 		return call_.Return(rt.NewRecord(a_Call, lhs, rt.NewRecord(a_Arglist, l), coord))
 	case rt.Same(parse_tok_rec, lex_DOT):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3802
+		rt.Line = 3806
 		coord = rt.Field(parse_tok_rec, "coord")
 		// x := parse_eat_token()
-		rt.Line = 3803
+		rt.Line = 3807
 		if t3, ok := parse_eat_token(); ok {
 			x = t3
 		}
 		// idcoord := parse_tok_rec.coord
-		rt.Line = 3804
+		rt.Line = 3808
 		idcoord = rt.Field(parse_tok_rec, "coord")
 		// id := parse_match_token(lex_IDENT)
-		rt.Line = 3805
+		rt.Line = 3809
 		if t4, ok := parse_match_token(lex_IDENT); ok {
 			id = t4
 		}
 		// return a_Field(lhs, a_Ident(id, idcoord), coord)
-		rt.Line = 3806
+		rt.Line = 3810
 		return call_.Return(rt.NewRecord(a_Field, lhs, rt.NewRecord(a_Ident, id, idcoord), coord))
 	case rt.Same(parse_tok_rec, lex_LBRACK):
 		// {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3810
+		rt.Line = 3814
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3811
+		rt.Line = 3815
 		parse_eat_token()
 		// left := parse_nexpr()
-		rt.Line = 3812
+		rt.Line = 3816
 		if t5, ok := parse_nexpr(); ok {
 			left = t5
 		}
 		// if member(expr11suffix_set2, parse_tok_rec) then {
 		ok2 := false
-		rt.Line = 3813
+		rt.Line = 3817
 		if _, ok := rt.Member(parse_expr11suffix_expr11suffix_set2, parse_tok_rec); ok {
 			ok2 = true
 		}
@@ -10509,60 +10480,60 @@ func parse_expr11suffix(lhs rt.V) (rt.V, bool) {
 			// if type(left) == "a_Empty" then
 			if rt.SEq(rt.Type(left), rt.Str("a_Empty")) {
 				// parse_error("\"" || parse_tok_rec.str ||
-				rt.Line = 3815
+				rt.Line = 3819
 				parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid subscript")))
 			}
 			// coord := parse_tok_rec.coord
-			rt.Line = 3817
+			rt.Line = 3821
 			coord = rt.Field(parse_tok_rec, "coord")
 			// op := "[" || parse_eat_token() || "]"
-			rt.Line = 3818
+			rt.Line = 3822
 			if t6, ok := parse_eat_token(); ok {
 				op = rt.Cat(rt.Cat(rt.Str("["), t6), rt.Str("]"))
 			}
 			// right := parse_expr()
-			rt.Line = 3819
+			rt.Line = 3823
 			if t7, ok := parse_expr(); ok {
 				right = t7
 			}
 			// lhs := a_Sectionop(op, lhs, left, right, coord)
-			rt.Line = 3820
+			rt.Line = 3824
 			lhs = rt.NewRecord(a_Sectionop, op, lhs, left, right, coord)
 		} else {
 			// } else {
 			// lhs := a_Binop("[]", lhs, left, coord)
-			rt.Line = 3822
+			rt.Line = 3826
 			lhs = rt.NewRecord(a_Binop, rt.Str("[]"), lhs, left, coord)
 			// while parse_tok_rec === lex_COMMA do {
 			for rt.Same(parse_tok_rec, lex_COMMA) {
 				// parse_match_token(lex_COMMA)
-				rt.Line = 3824
+				rt.Line = 3828
 				parse_match_token(lex_COMMA)
 				// left := parse_nexpr()
-				rt.Line = 3825
+				rt.Line = 3829
 				if t8, ok := parse_nexpr(); ok {
 					left = t8
 				}
 				// lhs := a_Binop("[]", lhs, left, coord)
-				rt.Line = 3826
+				rt.Line = 3830
 				lhs = rt.NewRecord(a_Binop, rt.Str("[]"), lhs, left, coord)
 			}
 		}
 		// parse_match_token(lex_RBRACK)
-		rt.Line = 3829
+		rt.Line = 3833
 		parse_match_token(lex_RBRACK)
 		// return lhs
-		rt.Line = 3830
+		rt.Line = 3834
 		return call_.Return(lhs)
 	default:
 		// default : {
 		// parse_error("Malformed argument list")
-		rt.Line = 3833
+		rt.Line = 3837
 		parse_error(rt.Str("Malformed argument list"))
 	}
 	// end
-	rt.Line = 3836
-	rt.Line = 3836
+	rt.Line = 3840
+	rt.Line = 3840
 	return call_.Fail()
 }
 
@@ -10574,29 +10545,29 @@ func parse_expr1a() (rt.V, bool) {
 	call_ := rt.Begin(parse_expr1a_info)
 	defer func() { call_.Leave(recover()) }()
 	// left := parse_expr1()
-	rt.Line = 3842
+	rt.Line = 3846
 	if t1, ok := parse_expr1(); ok {
 		left = t1
 	}
 	// while parse_tok_rec === lex_QMARK do {
 	for rt.Same(parse_tok_rec, lex_QMARK) {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3844
+		rt.Line = 3848
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3845
+		rt.Line = 3849
 		parse_eat_token()
 		// right := parse_expr1()
-		rt.Line = 3846
+		rt.Line = 3850
 		if t2, ok := parse_expr1(); ok {
 			right = t2
 		}
 		// left := a_Scan("?", left, right, coord)
-		rt.Line = 3847
+		rt.Line = 3851
 		left = rt.NewRecord(a_Scan, rt.Str("?"), left, right, coord)
 	}
 	// return left
-	rt.Line = 3849
+	rt.Line = 3853
 	return call_.Return(left)
 }
 
@@ -10608,55 +10579,55 @@ func parse_expr2() (rt.V, bool) {
 	call_ := rt.Begin(parse_expr2_info)
 	defer func() { call_.Leave(recover()) }()
 	// e1 := parse_expr3()
-	rt.Line = 3856
+	rt.Line = 3860
 	if t1, ok := parse_expr3(); ok {
 		e1 = t1
 	}
 	// e2 := &null
-	rt.Line = 3857
+	rt.Line = 3861
 	e2 = rt.Null
 	// e3 := &null
-	rt.Line = 3858
+	rt.Line = 3862
 	e3 = rt.Null
 	// ret := e1
-	rt.Line = 3859
+	rt.Line = 3863
 	ret = e1
 	// while parse_tok_rec === lex_TO do {
 	for rt.Same(parse_tok_rec, lex_TO) {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3861
+		rt.Line = 3865
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 3862
+		rt.Line = 3866
 		parse_eat_token()
 		// e2 := parse_expr3()
-		rt.Line = 3863
+		rt.Line = 3867
 		if t2, ok := parse_expr3(); ok {
 			e2 = t2
 		}
 		// e3 := &null
-		rt.Line = 3864
+		rt.Line = 3868
 		e3 = rt.Null
 		// if parse_tok_rec === lex_BY then {
 		if rt.Same(parse_tok_rec, lex_BY) {
 			// parse_match_token(lex_BY)
-			rt.Line = 3866
+			rt.Line = 3870
 			parse_match_token(lex_BY)
 			// e3 := parse_expr3()
-			rt.Line = 3867
+			rt.Line = 3871
 			if t3, ok := parse_expr3(); ok {
 				e3 = t3
 			}
 		}
 		// ret := a_ToBy(e1, e2, e3, coord)
-		rt.Line = 3869
+		rt.Line = 3873
 		ret = rt.NewRecord(a_ToBy, e1, e2, e3, coord)
 		// e1 := ret
-		rt.Line = 3870
+		rt.Line = 3874
 		e1 = ret
 	}
 	// return ret
-	rt.Line = 3872
+	rt.Line = 3876
 	return call_.Return(ret)
 }
 
@@ -10668,34 +10639,34 @@ func parse_expr3() (rt.V, bool) {
 	call_ := rt.Begin(parse_expr3_info)
 	defer func() { call_.Leave(recover()) }()
 	// ret := parse_expr4()
-	rt.Line = 3879
+	rt.Line = 3883
 	if t1, ok := parse_expr4(); ok {
 		ret = t1
 	}
 	// while parse_tok_rec === lex_BAR do {
 	for rt.Same(parse_tok_rec, lex_BAR) {
 		// /a := a_Alt([ret], parse_tok_rec.coord)
-		rt.Line = 3881
+		rt.Line = 3885
 		if a.IsNull() {
 			a = rt.NewRecord(a_Alt, rt.NewList(ret), rt.Field(parse_tok_rec, "coord"))
 		}
 		// parse_eat_token()
-		rt.Line = 3882
+		rt.Line = 3886
 		parse_eat_token()
 		// put(a.eList, parse_expr4())
-		rt.Line = 3883
+		rt.Line = 3887
 		t2 := rt.FieldVar(a, "eList")
 		if t3, ok := parse_expr4(); ok {
 			rt.Put(rt.Deref(t2), t3)
 		}
 	}
 	// ret := \a
-	rt.Line = 3885
+	rt.Line = 3889
 	if !a.IsNull() {
 		ret = a
 	}
 	// return ret
-	rt.Line = 3886
+	rt.Line = 3890
 	return call_.Return(ret)
 }
 
@@ -10711,18 +10682,18 @@ func parse_expr4() (rt.V, bool) {
 		parse_expr4_started = true
 		// initial {
 		// expr4_set := set([lex_EQUIV, lex_NEQUIV, lex_NMEQ, lex_NMGE,
-		rt.Line = 3894
+		rt.Line = 3898
 		parse_expr4_expr4_set = rt.SetOf(rt.NewList(lex_EQUIV, lex_NEQUIV, lex_NMEQ, lex_NMGE, lex_NMGT, lex_NMLE, lex_NMLT, lex_NMNE, lex_SEQ, lex_SGE, lex_SGT, lex_SLE, lex_SLT, lex_SNE))
 	}
 	// ret := parse_expr5()
-	rt.Line = 3900
+	rt.Line = 3904
 	if t1, ok := parse_expr5(); ok {
 		ret = t1
 	}
 	// while member(expr4_set, parse_tok_rec) do {
 	for {
 		ok1 := false
-		rt.Line = 3902
+		rt.Line = 3906
 		if _, ok := rt.Member(parse_expr4_expr4_set, parse_tok_rec); ok {
 			ok1 = true
 		}
@@ -10730,24 +10701,24 @@ func parse_expr4() (rt.V, bool) {
 			break
 		}
 		// coord := parse_tok_rec.coord
-		rt.Line = 3903
+		rt.Line = 3907
 		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
-		rt.Line = 3904
+		rt.Line = 3908
 		if t2, ok := parse_eat_token(); ok {
 			op = t2
 		}
 		// right := parse_expr5()
-		rt.Line = 3905
+		rt.Line = 3909
 		if t3, ok := parse_expr5(); ok {
 			right = t3
 		}
 		// ret := a_Binop(op, ret, right, coord)
-		rt.Line = 3906
+		rt.Line = 3910
 		ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 	}
 	// return ret
-	rt.Line = 3908
+	rt.Line = 3912
 	return call_.Return(ret)
 }
 
@@ -10759,31 +10730,31 @@ func parse_expr5() (rt.V, bool) {
 	call_ := rt.Begin(parse_expr5_info)
 	defer func() { call_.Leave(recover()) }()
 	// ret := parse_expr6()
-	rt.Line = 3915
+	rt.Line = 3919
 	if t1, ok := parse_expr6(); ok {
 		ret = t1
 	}
 	// while parse_tok_rec === lex_CONCAT | parse_tok_rec === lex_LCONCAT do {
 	for rt.Same(parse_tok_rec, lex_CONCAT) || rt.Same(parse_tok_rec, lex_LCONCAT) {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3917
+		rt.Line = 3921
 		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
-		rt.Line = 3918
+		rt.Line = 3922
 		if t2, ok := parse_eat_token(); ok {
 			op = t2
 		}
 		// right := parse_expr6()
-		rt.Line = 3919
+		rt.Line = 3923
 		if t3, ok := parse_expr6(); ok {
 			right = t3
 		}
 		// ret := a_Binop(op, ret, right, coord)
-		rt.Line = 3920
+		rt.Line = 3924
 		ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 	}
 	// return ret
-	rt.Line = 3922
+	rt.Line = 3926
 	return call_.Return(ret)
 }
 
@@ -10799,18 +10770,18 @@ func parse_expr6() (rt.V, bool) {
 		parse_expr6_started = true
 		// initial {
 		// expr6_set := set([lex_DIFF, lex_MINUS, lex_PLUS, lex_UNION])
-		rt.Line = 3932
+		rt.Line = 3936
 		parse_expr6_expr6_set = rt.SetOf(rt.NewList(lex_DIFF, lex_MINUS, lex_PLUS, lex_UNION))
 	}
 	// ret := parse_expr7()
-	rt.Line = 3935
+	rt.Line = 3939
 	if t1, ok := parse_expr7(); ok {
 		ret = t1
 	}
 	// while member(expr6_set, parse_tok_rec) do {
 	for {
 		ok1 := false
-		rt.Line = 3936
+		rt.Line = 3940
 		if _, ok := rt.Member(parse_expr6_expr6_set, parse_tok_rec); ok {
 			ok1 = true
 		}
@@ -10818,24 +10789,24 @@ func parse_expr6() (rt.V, bool) {
 			break
 		}
 		// coord := parse_tok_rec.coord
-		rt.Line = 3937
+		rt.Line = 3941
 		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
-		rt.Line = 3938
+		rt.Line = 3942
 		if t2, ok := parse_eat_token(); ok {
 			op = t2
 		}
 		// right := parse_expr7()
-		rt.Line = 3939
+		rt.Line = 3943
 		if t3, ok := parse_expr7(); ok {
 			right = t3
 		}
 		// ret := a_Binop(op, ret, right, coord)
-		rt.Line = 3940
+		rt.Line = 3944
 		ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 	}
 	// return ret
-	rt.Line = 3942
+	rt.Line = 3946
 	return call_.Return(ret)
 }
 
@@ -10851,18 +10822,18 @@ func parse_expr7() (rt.V, bool) {
 		parse_expr7_started = true
 		// initial {
 		// expr7_set := set([lex_INTER, lex_MOD, lex_SLASH, lex_STAR])
-		rt.Line = 3951
+		rt.Line = 3955
 		parse_expr7_expr7_set = rt.SetOf(rt.NewList(lex_INTER, lex_MOD, lex_SLASH, lex_STAR))
 	}
 	// ret := parse_expr8()
-	rt.Line = 3954
+	rt.Line = 3958
 	if t1, ok := parse_expr8(); ok {
 		ret = t1
 	}
 	// while member(expr7_set, parse_tok_rec) do {
 	for {
 		ok1 := false
-		rt.Line = 3956
+		rt.Line = 3960
 		if _, ok := rt.Member(parse_expr7_expr7_set, parse_tok_rec); ok {
 			ok1 = true
 		}
@@ -10870,24 +10841,24 @@ func parse_expr7() (rt.V, bool) {
 			break
 		}
 		// coord := parse_tok_rec.coord
-		rt.Line = 3957
+		rt.Line = 3961
 		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
-		rt.Line = 3958
+		rt.Line = 3962
 		if t2, ok := parse_eat_token(); ok {
 			op = t2
 		}
 		// right := parse_expr8()
-		rt.Line = 3959
+		rt.Line = 3963
 		if t3, ok := parse_expr8(); ok {
 			right = t3
 		}
 		// ret := a_Binop(op, ret, right, coord)
-		rt.Line = 3960
+		rt.Line = 3964
 		ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 	}
 	// return ret
-	rt.Line = 3962
+	rt.Line = 3966
 	return call_.Return(ret)
 }
 
@@ -10899,31 +10870,31 @@ func parse_expr8() (rt.V, bool) {
 	call_ := rt.Begin(parse_expr8_info)
 	defer func() { call_.Leave(recover()) }()
 	// ret := parse_expr9()
-	rt.Line = 3969
+	rt.Line = 3973
 	if t1, ok := parse_expr9(); ok {
 		ret = t1
 	}
 	// while parse_tok_rec === lex_CARET do {
 	for rt.Same(parse_tok_rec, lex_CARET) {
 		// coord := parse_tok_rec.coord
-		rt.Line = 3971
+		rt.Line = 3975
 		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
-		rt.Line = 3972
+		rt.Line = 3976
 		if t2, ok := parse_eat_token(); ok {
 			op = t2
 		}
 		// right := parse_expr8()
-		rt.Line = 3973
+		rt.Line = 3977
 		if t3, ok := parse_expr8(); ok {
 			right = t3
 		}
 		// ret := a_Binop(op, ret, right, coord)
-		rt.Line = 3974
+		rt.Line = 3978
 		ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 	}
 	// return ret
-	rt.Line = 3976
+	rt.Line = 3980
 	return call_.Return(ret)
 }
 
@@ -10935,14 +10906,14 @@ func parse_expr9() (rt.V, bool) {
 	call_ := rt.Begin(parse_expr9_info)
 	defer func() { call_.Leave(recover()) }()
 	// ret := parse_expr10()
-	rt.Line = 3983
+	rt.Line = 3987
 	if t1, ok := parse_expr10(); ok {
 		ret = t1
 	}
 	// while parse_tok_rec === ( lex_AT | lex_BACKSLASH | lex_BANG ) do {
 	for {
 		ok1 := false
-		rt.Line = 3984
+		rt.Line = 3988
 		alt1 := func(yield func(rt.V) bool) {
 			_ = yield(lex_AT) && yield(lex_BACKSLASH) && yield(lex_BANG)
 		}
@@ -10956,32 +10927,32 @@ func parse_expr9() (rt.V, bool) {
 			break
 		}
 		// coord := parse_tok_rec.coord
-		rt.Line = 3985
+		rt.Line = 3989
 		coord = rt.Field(parse_tok_rec, "coord")
 		// op := parse_eat_token()
-		rt.Line = 3986
+		rt.Line = 3990
 		if t3, ok := parse_eat_token(); ok {
 			op = t3
 		}
 		// right := parse_expr10()
-		rt.Line = 3987
+		rt.Line = 3991
 		if t4, ok := parse_expr10(); ok {
 			right = t4
 		}
 		// if op == "\\" then {
 		if rt.SEq(op, rt.Str("\\")) {
 			// ret := a_Limitation(ret, right, coord)
-			rt.Line = 3989
+			rt.Line = 3993
 			ret = rt.NewRecord(a_Limitation, ret, right, coord)
 		} else {
 			// } else {
 			// ret := a_Binop(op, ret, right, coord)
-			rt.Line = 3991
+			rt.Line = 3995
 			ret = rt.NewRecord(a_Binop, op, ret, right, coord)
 		}
 	}
 	// return ret
-	rt.Line = 3994
+	rt.Line = 3998
 	return call_.Return(ret)
 }
 
@@ -10993,37 +10964,37 @@ func parse_exprlist() (rt.V, bool) {
 	call_ := rt.Begin(parse_exprlist_info)
 	defer func() { call_.Leave(recover()) }()
 	// e := parse_nexpr()
-	rt.Line = 4000
+	rt.Line = 4004
 	if t1, ok := parse_nexpr(); ok {
 		e = t1
 	}
 	// if type(e) ~== "a_Empty" | (parse_tok_rec === lex_COMMA) then {
 	if rt.SNe(rt.Type(e), rt.Str("a_Empty")) || rt.Same(parse_tok_rec, lex_COMMA) {
 		// l := [ e ]
-		rt.Line = 4002
+		rt.Line = 4006
 		l = rt.NewList(e)
 	} else {
 		// } else {
 		// l := []
-		rt.Line = 4004
+		rt.Line = 4008
 		l = rt.NewList()
 	}
 	// while parse_tok_rec === lex_COMMA do {
 	for rt.Same(parse_tok_rec, lex_COMMA) {
 		// parse_eat_token()
-		rt.Line = 4007
+		rt.Line = 4011
 		parse_eat_token()
 		// e := parse_nexpr()
-		rt.Line = 4008
+		rt.Line = 4012
 		if t2, ok := parse_nexpr(); ok {
 			e = t2
 		}
 		// put(l, e)
-		rt.Line = 4009
+		rt.Line = 4013
 		rt.Put(l, e)
 	}
 	// return l
-	rt.Line = 4011
+	rt.Line = 4015
 	return call_.Return(l)
 }
 
@@ -11035,13 +11006,13 @@ func parse_do_global() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_global_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4018
+	rt.Line = 4022
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_GLOBAL)
-	rt.Line = 4019
+	rt.Line = 4023
 	parse_match_token(lex_GLOBAL)
 	// return a_Global(parse_idlist(), coord)
-	rt.Line = 4020
+	rt.Line = 4024
 	if t1, ok := parse_idlist(); ok {
 		return call_.Return(rt.NewRecord(a_Global, t1, coord))
 	}
@@ -11056,32 +11027,32 @@ func parse_idlist() (rt.V, bool) {
 	call_ := rt.Begin(parse_idlist_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4027
+	rt.Line = 4031
 	coord = rt.Field(parse_tok_rec, "coord")
 	// l := [a_Ident(parse_match_token(lex_IDENT), coord)]
-	rt.Line = 4029
+	rt.Line = 4033
 	if t1, ok := parse_match_token(lex_IDENT); ok {
 		l = rt.NewList(rt.NewRecord(a_Ident, t1, coord))
 	}
 	// while parse_tok_rec === lex_COMMA do {
 	for rt.Same(parse_tok_rec, lex_COMMA) {
 		// parse_eat_token()
-		rt.Line = 4031
+		rt.Line = 4035
 		parse_eat_token()
 		// coord := parse_tok_rec.coord
-		rt.Line = 4032
+		rt.Line = 4036
 		coord = rt.Field(parse_tok_rec, "coord")
 		// id := a_Ident(parse_match_token(lex_IDENT), coord)
-		rt.Line = 4033
+		rt.Line = 4037
 		if t2, ok := parse_match_token(lex_IDENT); ok {
 			id = rt.NewRecord(a_Ident, t2, coord)
 		}
 		// put(l, id)
-		rt.Line = 4034
+		rt.Line = 4038
 		rt.Put(l, id)
 	}
 	// return l
-	rt.Line = 4036
+	rt.Line = 4040
 	return call_.Return(l)
 }
 
@@ -11093,40 +11064,40 @@ func parse_do_if() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_if_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4043
+	rt.Line = 4047
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_IF)
-	rt.Line = 4044
+	rt.Line = 4048
 	parse_match_token(lex_IF)
 	// ex := parse_expr()
-	rt.Line = 4045
+	rt.Line = 4049
 	if t1, ok := parse_expr(); ok {
 		ex = t1
 	}
 	// parse_match_token(lex_THEN)
-	rt.Line = 4046
+	rt.Line = 4050
 	parse_match_token(lex_THEN)
 	// theparse_nexpr := parse_expr()
-	rt.Line = 4047
+	rt.Line = 4051
 	if t2, ok := parse_expr(); ok {
 		theparse_nexpr = t2
 	}
 	// elseparse_expr := &null
-	rt.Line = 4048
+	rt.Line = 4052
 	elseparse_expr = rt.Null
 	// if parse_tok_rec === lex_ELSE then {
 	if rt.Same(parse_tok_rec, lex_ELSE) {
 		// parse_eat_token()
-		rt.Line = 4050
+		rt.Line = 4054
 		parse_eat_token()
 		// elseparse_expr := parse_expr()
-		rt.Line = 4051
+		rt.Line = 4055
 		if t3, ok := parse_expr(); ok {
 			elseparse_expr = t3
 		}
 	}
 	// return a_If(ex, theparse_nexpr, elseparse_expr, coord)
-	rt.Line = 4053
+	rt.Line = 4057
 	return call_.Return(rt.NewRecord(a_If, ex, theparse_nexpr, elseparse_expr, coord))
 }
 
@@ -11141,22 +11112,22 @@ func parse_do_initial() (rt.V, bool) {
 	// if parse_tok_rec === lex_INITIAL then {
 	if rt.Same(parse_tok_rec, lex_INITIAL) {
 		// coord := parse_tok_rec.coord
-		rt.Line = 4061
+		rt.Line = 4065
 		coord = rt.Field(parse_tok_rec, "coord")
 		// parse_eat_token()
-		rt.Line = 4062
+		rt.Line = 4066
 		parse_eat_token()
 		// e := parse_expr()
-		rt.Line = 4063
+		rt.Line = 4067
 		if t1, ok := parse_expr(); ok {
 			e = t1
 		}
 		// parse_match_token(lex_SEMICOL)
-		rt.Line = 4064
+		rt.Line = 4068
 		parse_match_token(lex_SEMICOL)
 	}
 	// return a_Initial(e, parse_tok_rec.coord)
-	rt.Line = 4066
+	rt.Line = 4070
 	return call_.Return(rt.NewRecord(a_Initial, e, rt.Field(parse_tok_rec, "coord")))
 }
 
@@ -11168,32 +11139,32 @@ func parse_do_invocable() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_invocable_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4073
+	rt.Line = 4077
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_INVOCABLE)
-	rt.Line = 4074
+	rt.Line = 4078
 	parse_match_token(lex_INVOCABLE)
 	// l := [parse_invocop()]
-	rt.Line = 4075
+	rt.Line = 4079
 	if t1, ok := parse_invocop(); ok {
 		l = rt.NewList(t1)
 	}
 	// while parse_tok_rec === lex_COMMA do {
 	for rt.Same(parse_tok_rec, lex_COMMA) {
 		// parse_eat_token()
-		rt.Line = 4077
+		rt.Line = 4081
 		parse_eat_token()
 		// op := parse_invocop()
-		rt.Line = 4078
+		rt.Line = 4082
 		if t2, ok := parse_invocop(); ok {
 			op = t2
 		}
 		// put(l, op)
-		rt.Line = 4079
+		rt.Line = 4083
 		rt.Put(l, op)
 	}
 	// return a_Invocable(l, coord)
-	rt.Line = 4081
+	rt.Line = 4085
 	return call_.Return(rt.NewRecord(a_Invocable, l, coord))
 }
 
@@ -11206,7 +11177,7 @@ func parse_invocop() (rt.V, bool) {
 	call_ := rt.Begin(parse_invocop_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4086
+	rt.Line = 4090
 	coord = rt.Field(parse_tok_rec, "coord")
 	// case parse_tok_rec of {
 	switch {
@@ -11215,11 +11186,11 @@ func parse_invocop() (rt.V, bool) {
 		// if parse_tok_rec.str ~== "all" then
 		if rt.SNe(rt.Field(parse_tok_rec, "str"), rt.Str("all")) {
 			// parse_error("\"" || parse_tok_rec.str ||
-			rt.Line = 4091
+			rt.Line = 4095
 			parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid operand to invocable")))
 		}
 		// return a_Ident(parse_eat_token(), coord)
-		rt.Line = 4093
+		rt.Line = 4097
 		if t1, ok := parse_eat_token(); ok {
 			return call_.Return(rt.NewRecord(a_Ident, t1, coord))
 		}
@@ -11227,46 +11198,46 @@ func parse_invocop() (rt.V, bool) {
 	case rt.Same(parse_tok_rec, lex_STRINGLIT):
 		// lex_STRINGLIT   :   { # STRINGLIT [  COLON  INTLIT ]
 		// src := parse_tok_rec.src
-		rt.Line = 4096
+		rt.Line = 4100
 		src = rt.Field(parse_tok_rec, "src")
 		// t := a_Stringlit(parse_eat_token(), coord, , src)
-		rt.Line = 4097
+		rt.Line = 4101
 		if t2, ok := parse_eat_token(); ok {
 			t = rt.NewRecord(a_Stringlit, t2, coord, rt.Null, src)
 		}
 		// if parse_tok_rec === lex_COLON then {
 		if rt.Same(parse_tok_rec, lex_COLON) {
 			// parse_eat_token()
-			rt.Line = 4099
+			rt.Line = 4103
 			parse_eat_token()
 			// acoord := parse_tok_rec.coord
-			rt.Line = 4100
+			rt.Line = 4104
 			acoord = rt.Field(parse_tok_rec, "coord")
 			// src := parse_tok_rec.src
-			rt.Line = 4101
+			rt.Line = 4105
 			src = rt.Field(parse_tok_rec, "src")
 			// n := a_Intlit(integer(parse_match_token(lex_INTLIT)), acoord, , src)
-			rt.Line = 4102
+			rt.Line = 4106
 			if t3, ok := parse_match_token(lex_INTLIT); ok {
 				if t4, ok := rt.Integer(t3); ok {
 					n = rt.NewRecord(a_Intlit, t4, acoord, rt.Null, src)
 				}
 			}
 			// return a_InvocOp(t, n, coord)
-			rt.Line = 4103
+			rt.Line = 4107
 			return call_.Return(rt.NewRecord(a_InvocOp, t, n, coord))
 		}
 		// return t
-		rt.Line = 4105
+		rt.Line = 4109
 		return call_.Return(t)
 	default:
 		// parse_error("\""||parse_tok_rec.str||"\": invocable list expected")
-		rt.Line = 4108
+		rt.Line = 4112
 		parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invocable list expected")))
 	}
 	// end
-	rt.Line = 4110
-	rt.Line = 4110
+	rt.Line = 4114
+	rt.Line = 4114
 	return call_.Fail()
 }
 
@@ -11278,32 +11249,32 @@ func parse_do_link() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_link_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4116
+	rt.Line = 4120
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_LINK)
-	rt.Line = 4117
+	rt.Line = 4121
 	parse_match_token(lex_LINK)
 	// l := [parse_lnkfile()]
-	rt.Line = 4118
+	rt.Line = 4122
 	if t1, ok := parse_lnkfile(); ok {
 		l = rt.NewList(t1)
 	}
 	// while parse_tok_rec === lex_COMMA do {
 	for rt.Same(parse_tok_rec, lex_COMMA) {
 		// parse_eat_token()
-		rt.Line = 4120
+		rt.Line = 4124
 		parse_eat_token()
 		// lnkf := parse_lnkfile()
-		rt.Line = 4121
+		rt.Line = 4125
 		if t2, ok := parse_lnkfile(); ok {
 			lnkf = t2
 		}
 		// put(l, lnkf)
-		rt.Line = 4122
+		rt.Line = 4126
 		rt.Put(l, lnkf)
 	}
 	// return a_Link(l, coord)
-	rt.Line = 4124
+	rt.Line = 4128
 	return call_.Return(rt.NewRecord(a_Link, l, coord))
 }
 
@@ -11315,16 +11286,16 @@ func parse_literal() (rt.V, bool) {
 	call_ := rt.Begin(parse_literal_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4129
+	rt.Line = 4133
 	coord = rt.Field(parse_tok_rec, "coord")
 	// src := parse_tok_rec.src
-	rt.Line = 4130
+	rt.Line = 4134
 	src = rt.Field(parse_tok_rec, "src")
 	// case parse_tok_rec of {
 	switch {
 	case rt.Same(parse_tok_rec, lex_INTLIT):
 		// return a_Intlit(integer(parse_eat_token()), coord, , src)
-		rt.Line = 4133
+		rt.Line = 4137
 		if t1, ok := parse_eat_token(); ok {
 			if t2, ok := rt.Integer(t1); ok {
 				return call_.Return(rt.NewRecord(a_Intlit, t2, coord, rt.Null, src))
@@ -11333,36 +11304,36 @@ func parse_literal() (rt.V, bool) {
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_REALLIT):
 		// return a_Reallit(real(parse_tok_rec.str) & real(parse_eat_token()),
-		rt.Line = 4137
-		rt.Line = 4138
+		rt.Line = 4141
+		rt.Line = 4142
 		var t3 rt.V
 		ok1 := false
-		rt.Line = 4137
+		rt.Line = 4141
 		if _, ok := rt.RealOf(rt.Field(parse_tok_rec, "str")); ok {
-			rt.Line = 4137
+			rt.Line = 4141
 			if t4, ok := parse_eat_token(); ok {
 				if t5, ok := rt.RealOf(t4); ok {
-					rt.Line = 4137
+					rt.Line = 4141
 					t3 = rt.NewRecord(a_Reallit, t5, coord, rt.Null, src)
 					ok1 = true
 				}
 			}
 		}
 		if !ok1 {
-			rt.Line = 4139
+			rt.Line = 4143
 			if t6, ok := parse_error(rt.Str("real literal out of range")); ok {
 				t3 = t6
 				ok1 = true
 			}
 		}
 		if ok1 {
-			rt.Line = 4137
+			rt.Line = 4141
 			return call_.Return(t3)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_STRINGLIT):
 		// return a_Stringlit(parse_eat_token(), coord, , src)
-		rt.Line = 4141
+		rt.Line = 4145
 		if t7, ok := parse_eat_token(); ok {
 			return call_.Return(rt.NewRecord(a_Stringlit, t7, coord, rt.Null, src))
 		}
@@ -11370,31 +11341,31 @@ func parse_literal() (rt.V, bool) {
 	case rt.Same(parse_tok_rec, lex_CSETLIT):
 		// {
 		// str := parse_eat_token()
-		rt.Line = 4144
+		rt.Line = 4148
 		if t8, ok := parse_eat_token(); ok {
 			str = t8
 		}
 		// lit := a_Csetlit(cset(str), coord, , src)
-		rt.Line = 4145
+		rt.Line = 4149
 		if t9, ok := rt.CsetOf(str); ok {
 			lit = rt.NewRecord(a_Csetlit, t9, coord, rt.Null, src)
 		}
 		// parse_note[lit] := str
-		rt.Line = 4146
+		rt.Line = 4150
 		if t10, ok := rt.IndexVar(&parse_note, lit); ok {
 			rt.Assign(t10, str)
 		}
 		// return lit
-		rt.Line = 4147
+		rt.Line = 4151
 		return call_.Return(lit)
 	default:
 		// parse_error("Expecting literal")
-		rt.Line = 4150
+		rt.Line = 4154
 		parse_error(rt.Str("Expecting literal"))
 	}
 	// end
-	rt.Line = 4152
-	rt.Line = 4152
+	rt.Line = 4156
+	rt.Line = 4156
 	return call_.Fail()
 }
 
@@ -11408,26 +11379,26 @@ func parse_lnkfile() (rt.V, bool) {
 	switch {
 	case rt.Same(parse_tok_rec, lex_IDENT):
 		// return parse_eat_token()
-		rt.Line = 4157
+		rt.Line = 4161
 		if t1, ok := parse_eat_token(); ok {
 			return call_.Return(t1)
 		}
 		return call_.Fail()
 	case rt.Same(parse_tok_rec, lex_STRINGLIT):
 		// return parse_eat_token()
-		rt.Line = 4159
+		rt.Line = 4163
 		if t2, ok := parse_eat_token(); ok {
 			return call_.Return(t2)
 		}
 		return call_.Fail()
 	default:
 		// parse_error("\""||parse_tok_rec.str||"\": link list expected")
-		rt.Line = 4161
+		rt.Line = 4165
 		parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": link list expected")))
 	}
 	// end
-	rt.Line = 4163
-	rt.Line = 4163
+	rt.Line = 4167
+	rt.Line = 4167
 	return call_.Fail()
 }
 
@@ -11439,58 +11410,58 @@ func parse_locals() (rt.V, bool) {
 	call_ := rt.Begin(parse_locals_info)
 	defer func() { call_.Leave(recover()) }()
 	// l := []
-	rt.Line = 4169
+	rt.Line = 4173
 	l = rt.NewList()
 	// while parse_tok_rec === lex_LOCAL | parse_tok_rec === lex_STATIC do {
 	for rt.Same(parse_tok_rec, lex_LOCAL) || rt.Same(parse_tok_rec, lex_STATIC) {
 		// if parse_tok_rec === lex_LOCAL then {
 		if rt.Same(parse_tok_rec, lex_LOCAL) {
 			// coord := parse_tok_rec.coord
-			rt.Line = 4172
+			rt.Line = 4176
 			coord = rt.Field(parse_tok_rec, "coord")
 			// parse_eat_token()
-			rt.Line = 4173
+			rt.Line = 4177
 			parse_eat_token()
 			// vars := parse_idlist()
-			rt.Line = 4174
+			rt.Line = 4178
 			if t1, ok := parse_idlist(); ok {
 				vars = t1
 			}
 			// parse_match_token(lex_SEMICOL)
-			rt.Line = 4175
+			rt.Line = 4179
 			parse_match_token(lex_SEMICOL)
 			// ret := a_Locals(vars, coord)
-			rt.Line = 4176
+			rt.Line = 4180
 			ret = rt.NewRecord(a_Locals, vars, coord)
 			// put(l, ret)
-			rt.Line = 4177
+			rt.Line = 4181
 			rt.Put(l, ret)
 		} else {
 			// } else {
 			// coord := parse_tok_rec.coord
-			rt.Line = 4179
+			rt.Line = 4183
 			coord = rt.Field(parse_tok_rec, "coord")
 			// parse_eat_token()
-			rt.Line = 4180
+			rt.Line = 4184
 			parse_eat_token()
 			// vars := parse_idlist()
-			rt.Line = 4181
+			rt.Line = 4185
 			if t2, ok := parse_idlist(); ok {
 				vars = t2
 			}
 			// parse_match_token(lex_SEMICOL)
-			rt.Line = 4182
+			rt.Line = 4186
 			parse_match_token(lex_SEMICOL)
 			// ret := a_Statics(vars, coord)
-			rt.Line = 4183
+			rt.Line = 4187
 			ret = rt.NewRecord(a_Statics, vars, coord)
 			// put(l, ret)
-			rt.Line = 4184
+			rt.Line = 4188
 			rt.Put(l, ret)
 		}
 	}
 	// return l
-	rt.Line = 4187
+	rt.Line = 4191
 	return call_.Return(l)
 }
 
@@ -11505,21 +11476,21 @@ func parse_nexpr() (rt.V, bool) {
 		parse_nexpr_started = true
 		// initial {
 		// nexpr_set := set([lex_AND, lex_AT, lex_BACKSLASH, lex_BANG, lex_BAR,
-		rt.Line = 4195
+		rt.Line = 4199
 		parse_nexpr_nexpr_set = rt.SetOf(rt.NewList(lex_AND, lex_AT, lex_BACKSLASH, lex_BANG, lex_BAR, lex_BREAK, lex_CARET, lex_CASE, lex_CONCAT, lex_CREATE, lex_CSETLIT, lex_DIFF, lex_DOT, lex_EQUIV, lex_EVERY, lex_FAIL, lex_IDENT, lex_IF, lex_INTER, lex_INTLIT, lex_LBRACE, lex_LBRACK, lex_LCONCAT, lex_LPAREN, lex_MINUS, lex_NEQUIV, lex_NEXT, lex_NMEQ, lex_NMNE, lex_NOT, lex_PLUS, lex_QMARK, lex_REALLIT, lex_REPEAT, lex_RETURN, lex_SEQ, lex_SLASH, lex_SNE, lex_STAR, lex_STRINGLIT, lex_SUSPEND, lex_TILDE, lex_UNION, lex_UNTIL, lex_WHILE))
 	}
 	// if member(nexpr_set, parse_tok_rec) then {
-	rt.Line = 4206
+	rt.Line = 4210
 	if _, ok := rt.Member(parse_nexpr_nexpr_set, parse_tok_rec); ok {
 		// return parse_expr()
-		rt.Line = 4207
+		rt.Line = 4211
 		if t1, ok := parse_expr(); ok {
 			return call_.Return(t1)
 		}
 		return call_.Fail()
 	}
 	// return a_Empty(parse_tok_rec.coord)
-	rt.Line = 4209
+	rt.Line = 4213
 	return call_.Return(rt.NewRecord(a_Empty, rt.Field(parse_tok_rec, "coord")))
 }
 
@@ -11531,36 +11502,36 @@ func parse_pdcolist() (rt.V, bool) {
 	call_ := rt.Begin(parse_pdcolist_info)
 	defer func() { call_.Leave(recover()) }()
 	// l := [parse_nexpr()]
-	rt.Line = 4216
+	rt.Line = 4220
 	if t1, ok := parse_nexpr(); ok {
 		l = rt.NewList(t1)
 	}
 	// parse_note[l] := []
-	rt.Line = 4217
+	rt.Line = 4221
 	if t2, ok := rt.IndexVar(&parse_note, l); ok {
 		rt.Assign(t2, rt.NewList())
 	}
 	// while parse_tok_rec === lex_COMMA do {
 	for rt.Same(parse_tok_rec, lex_COMMA) {
 		// put(parse_note[l], parse_tok_rec.coord)
-		rt.Line = 4219
+		rt.Line = 4223
 		if t3, ok := rt.Index(parse_note, l); ok {
 			rt.Put(t3, rt.Field(parse_tok_rec, "coord"))
 		}
 		// parse_eat_token()
-		rt.Line = 4220
+		rt.Line = 4224
 		parse_eat_token()
 		// e := parse_nexpr()
-		rt.Line = 4221
+		rt.Line = 4225
 		if t4, ok := parse_nexpr(); ok {
 			e = t4
 		}
 		// put(l, e)
-		rt.Line = 4222
+		rt.Line = 4226
 		rt.Put(l, e)
 	}
 	// return l
-	rt.Line = 4224
+	rt.Line = 4228
 	return call_.Return(l)
 }
 
@@ -11577,86 +11548,86 @@ func parse_do_proc() (rt.V, bool) {
 		parse_do_proc_started = true
 		// initial {
 		// do_proc_set := set([lex_AND, lex_AT, lex_BACKSLASH, lex_BANG, lex_BAR,
-		rt.Line = 4233
+		rt.Line = 4237
 		parse_do_proc_do_proc_set = rt.SetOf(rt.NewList(lex_AND, lex_AT, lex_BACKSLASH, lex_BANG, lex_BAR, lex_BREAK, lex_CARET, lex_CASE, lex_CONCAT, lex_CREATE, lex_CSETLIT, lex_DIFF, lex_DOT, lex_EQUIV, lex_EVERY, lex_FAIL, lex_IDENT, lex_IF, lex_INTER, lex_INTLIT, lex_LBRACE, lex_LBRACK, lex_LCONCAT, lex_LPAREN, lex_MINUS, lex_NEQUIV, lex_NEXT, lex_NMEQ, lex_NMNE, lex_NOT, lex_PLUS, lex_QMARK, lex_REALLIT, lex_REPEAT, lex_RETURN, lex_SEMICOL, lex_SEQ, lex_SLASH, lex_SNE, lex_STAR, lex_STRINGLIT, lex_SUSPEND, lex_TILDE, lex_UNION, lex_UNTIL, lex_WHILE))
 	}
 	// coord := parse_tok_rec.coord
-	rt.Line = 4245
+	rt.Line = 4249
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_PROCEDURE)
-	rt.Line = 4246
+	rt.Line = 4250
 	parse_match_token(lex_PROCEDURE)
 	// idcoord := parse_tok_rec.coord
-	rt.Line = 4247
+	rt.Line = 4251
 	idcoord = rt.Field(parse_tok_rec, "coord")
 	// ident := a_Ident(parse_match_token(lex_IDENT), idcoord)
-	rt.Line = 4248
+	rt.Line = 4252
 	if t1, ok := parse_match_token(lex_IDENT); ok {
 		ident = rt.NewRecord(a_Ident, t1, idcoord)
 	}
 	// parse_match_token(lex_LPAREN)
-	rt.Line = 4249
+	rt.Line = 4253
 	parse_match_token(lex_LPAREN)
 	// paramList := []
-	rt.Line = 4250
+	rt.Line = 4254
 	paramList = rt.NewList()
 	// if parse_tok_rec === lex_IDENT then {
 	if rt.Same(parse_tok_rec, lex_IDENT) {
 		// paramList := parse_idlist()
-		rt.Line = 4252
+		rt.Line = 4256
 		if t2, ok := parse_idlist(); ok {
 			paramList = t2
 		}
 		// if parse_tok_rec === lex_LBRACK then {
 		if rt.Same(parse_tok_rec, lex_LBRACK) {
 			// parse_eat_token()
-			rt.Line = 4254
+			rt.Line = 4258
 			parse_eat_token()
 			// parse_match_token(lex_RBRACK)
-			rt.Line = 4255
+			rt.Line = 4259
 			parse_match_token(lex_RBRACK)
 			// accumulate := 1
-			rt.Line = 4256
+			rt.Line = 4260
 			accumulate = rt.Int(1)
 		}
 	}
 	// parse_match_token(lex_RPAREN)
-	rt.Line = 4259
+	rt.Line = 4263
 	parse_match_token(lex_RPAREN)
 	// parse_match_token(lex_SEMICOL)
-	rt.Line = 4260
+	rt.Line = 4264
 	parse_match_token(lex_SEMICOL)
 	// loc := parse_locals()
-	rt.Line = 4261
+	rt.Line = 4265
 	if t3, ok := parse_locals(); ok {
 		loc = t3
 	}
 	// init := parse_do_initial()
-	rt.Line = 4262
+	rt.Line = 4266
 	if t4, ok := parse_do_initial(); ok {
 		init_ = t4
 	}
 	// if parse_tok_rec === lex_END then {
 	if rt.Same(parse_tok_rec, lex_END) {
 		// nexprList := []
-		rt.Line = 4265
+		rt.Line = 4269
 		nexprList = rt.NewList()
 	} else {
 		// } else {
 		// nexprList := parse_compound()
-		rt.Line = 4267
+		rt.Line = 4271
 		if t5, ok := parse_compound(); ok {
 			nexprList = t5
 		}
 	}
 	// endcoord := parse_tok_rec.coord
-	rt.Line = 4269
+	rt.Line = 4273
 	endcoord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_END)
-	rt.Line = 4271
+	rt.Line = 4275
 	parse_match_token(lex_END)
 	// return a_ProcDecl(ident, paramList, accumulate, loc,
-	rt.Line = 4272
+	rt.Line = 4276
 	return call_.Return(rt.NewRecord(a_ProcDecl, ident, paramList, accumulate, loc, rt.NewRecord(a_ProcCode, init_, rt.NewRecord(a_ProcBody, nexprList, endcoord), endcoord), coord, endcoord))
 }
 
@@ -11674,13 +11645,13 @@ func parse_program() iter.Seq[rt.V] {
 			parse_program_started = true
 			// initial {
 			// program_set := set([lex_GLOBAL, lex_INVOCABLE, lex_LINK, lex_PROCEDURE,
-			rt.Line = 4283
+			rt.Line = 4287
 			parse_program_program_set = rt.SetOf(rt.NewList(lex_GLOBAL, lex_INVOCABLE, lex_LINK, lex_PROCEDURE, lex_RECORD))
 		}
 		// while member(program_set, parse_tok_rec) do {
 		for {
 			ok1 := false
-			rt.Line = 4287
+			rt.Line = 4291
 			if _, ok := rt.Member(parse_program_program_set, parse_tok_rec); ok {
 				ok1 = true
 			}
@@ -11688,12 +11659,12 @@ func parse_program() iter.Seq[rt.V] {
 				break
 			}
 			// d := parse_decl()
-			rt.Line = 4288
+			rt.Line = 4292
 			if t1, ok := parse_decl(); ok {
 				d = t1
 			}
 			// suspend d
-			rt.Line = 4289
+			rt.Line = 4293
 			if !yield(d) {
 				call_.Fail()
 				return
@@ -11702,12 +11673,12 @@ func parse_program() iter.Seq[rt.V] {
 		// if parse_tok_rec ~=== lex_EOFX then {
 		if rt.Differ(parse_tok_rec, lex_EOFX) {
 			// parse_error("\""||parse_tok_rec.str||"\": invalid declaration")
-			rt.Line = 4292
+			rt.Line = 4296
 			parse_error(rt.Cat(rt.Cat(rt.Str("\""), rt.Field(parse_tok_rec, "str")), rt.Str("\": invalid declaration")))
 		}
 		// end
-		rt.Line = 4294
-		rt.Line = 4294
+		rt.Line = 4298
+		rt.Line = 4298
 		call_.Fail()
 	}
 }
@@ -11720,38 +11691,38 @@ func parse_do_record() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_record_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4299
+	rt.Line = 4303
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_RECORD)
-	rt.Line = 4300
+	rt.Line = 4304
 	parse_match_token(lex_RECORD)
 	// idcoord := parse_tok_rec.coord
-	rt.Line = 4301
+	rt.Line = 4305
 	idcoord = rt.Field(parse_tok_rec, "coord")
 	// id := a_Ident(parse_match_token(lex_IDENT), idcoord)
-	rt.Line = 4302
+	rt.Line = 4306
 	if t1, ok := parse_match_token(lex_IDENT); ok {
 		id = rt.NewRecord(a_Ident, t1, idcoord)
 	}
 	// parse_match_token(lex_LPAREN)
-	rt.Line = 4303
+	rt.Line = 4307
 	parse_match_token(lex_LPAREN)
 	// l := []
-	rt.Line = 4304
+	rt.Line = 4308
 	l = rt.NewList()
 	// if parse_tok_rec === lex_IDENT then {
 	if rt.Same(parse_tok_rec, lex_IDENT) {
 		// l := parse_idlist()
-		rt.Line = 4306
+		rt.Line = 4310
 		if t2, ok := parse_idlist(); ok {
 			l = t2
 		}
 	}
 	// parse_match_token(lex_RPAREN)
-	rt.Line = 4308
+	rt.Line = 4312
 	parse_match_token(lex_RPAREN)
 	// return a_Record(id, l, coord)
-	rt.Line = 4309
+	rt.Line = 4313
 	return call_.Return(rt.NewRecord(a_Record, id, l, coord))
 }
 
@@ -11763,18 +11734,18 @@ func parse_do_repeat() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_repeat_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4315
+	rt.Line = 4319
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_REPEAT)
-	rt.Line = 4316
+	rt.Line = 4320
 	parse_match_token(lex_REPEAT)
 	// e := parse_expr()
-	rt.Line = 4317
+	rt.Line = 4321
 	if t1, ok := parse_expr(); ok {
 		e = t1
 	}
 	// return a_Repeat(e, coord)
-	rt.Line = 4318
+	rt.Line = 4322
 	return call_.Return(rt.NewRecord(a_Repeat, e, coord))
 }
 
@@ -11786,66 +11757,66 @@ func parse_do_return() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_return_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4324
+	rt.Line = 4328
 	coord = rt.Field(parse_tok_rec, "coord")
 	// case parse_tok_rec of {
 	switch {
 	case rt.Same(parse_tok_rec, lex_FAIL):
 		// {
 		// parse_eat_token()
-		rt.Line = 4328
+		rt.Line = 4332
 		parse_eat_token()
 		// return a_Fail(coord)
-		rt.Line = 4329
+		rt.Line = 4333
 		return call_.Return(rt.NewRecord(a_Fail, coord))
 	case rt.Same(parse_tok_rec, lex_RETURN):
 		// {
 		// parse_eat_token()
-		rt.Line = 4333
+		rt.Line = 4337
 		parse_eat_token()
 		// e := parse_nexpr()
-		rt.Line = 4334
+		rt.Line = 4338
 		if t1, ok := parse_nexpr(); ok {
 			e = t1
 		}
 		// return a_Return(e, coord)
-		rt.Line = 4335
+		rt.Line = 4339
 		return call_.Return(rt.NewRecord(a_Return, e, coord))
 	case rt.Same(parse_tok_rec, lex_SUSPEND):
 		// {
 		// parse_eat_token()
-		rt.Line = 4339
+		rt.Line = 4343
 		parse_eat_token()
 		// e := parse_nexpr()
-		rt.Line = 4340
+		rt.Line = 4344
 		if t2, ok := parse_nexpr(); ok {
 			e = t2
 		}
 		// doparse_expr := &null
-		rt.Line = 4341
+		rt.Line = 4345
 		doparse_expr = rt.Null
 		// if type(e) ~== "a_Empty" & parse_tok_rec === lex_DO then {
 		if rt.SNe(rt.Type(e), rt.Str("a_Empty")) && rt.Same(parse_tok_rec, lex_DO) {
 			// parse_eat_token()
-			rt.Line = 4345
+			rt.Line = 4349
 			parse_eat_token()
 			// doparse_expr := parse_expr()
-			rt.Line = 4346
+			rt.Line = 4350
 			if t3, ok := parse_expr(); ok {
 				doparse_expr = t3
 			}
 		}
 		// return a_Suspend(e, doparse_expr, coord)
-		rt.Line = 4348
+		rt.Line = 4352
 		return call_.Return(rt.NewRecord(a_Suspend, e, doparse_expr, coord))
 	default:
 		// parse_error("Expecting lex_FAIL, lex_RETURN, or SUSPEND")
-		rt.Line = 4351
+		rt.Line = 4355
 		parse_error(rt.Str("Expecting lex_FAIL, lex_RETURN, or SUSPEND"))
 	}
 	// end
-	rt.Line = 4353
-	rt.Line = 4353
+	rt.Line = 4357
+	rt.Line = 4357
 	return call_.Fail()
 }
 
@@ -11857,32 +11828,32 @@ func parse_do_until() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_until_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4359
+	rt.Line = 4363
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_UNTIL)
-	rt.Line = 4360
+	rt.Line = 4364
 	parse_match_token(lex_UNTIL)
 	// e := parse_expr()
-	rt.Line = 4361
+	rt.Line = 4365
 	if t1, ok := parse_expr(); ok {
 		e = t1
 	}
 	// dparse_expr := &null
-	rt.Line = 4362
+	rt.Line = 4366
 	dparse_expr = rt.Null
 	// if parse_tok_rec === lex_DO then {
 	if rt.Same(parse_tok_rec, lex_DO) {
 		// parse_eat_token()
-		rt.Line = 4364
+		rt.Line = 4368
 		parse_eat_token()
 		// dparse_expr := parse_expr()
-		rt.Line = 4365
+		rt.Line = 4369
 		if t2, ok := parse_expr(); ok {
 			dparse_expr = t2
 		}
 	}
 	// return a_Until(e, dparse_expr, coord)
-	rt.Line = 4367
+	rt.Line = 4371
 	return call_.Return(rt.NewRecord(a_Until, e, dparse_expr, coord))
 }
 
@@ -11894,32 +11865,32 @@ func parse_do_while() (rt.V, bool) {
 	call_ := rt.Begin(parse_do_while_info)
 	defer func() { call_.Leave(recover()) }()
 	// coord := parse_tok_rec.coord
-	rt.Line = 4374
+	rt.Line = 4378
 	coord = rt.Field(parse_tok_rec, "coord")
 	// parse_match_token(lex_WHILE)
-	rt.Line = 4375
+	rt.Line = 4379
 	parse_match_token(lex_WHILE)
 	// e := parse_expr()
-	rt.Line = 4376
+	rt.Line = 4380
 	if t1, ok := parse_expr(); ok {
 		e = t1
 	}
 	// dparse_expr := &null
-	rt.Line = 4377
+	rt.Line = 4381
 	dparse_expr = rt.Null
 	// if parse_tok_rec === lex_DO then {
 	if rt.Same(parse_tok_rec, lex_DO) {
 		// parse_eat_token()
-		rt.Line = 4379
+		rt.Line = 4383
 		parse_eat_token()
 		// dparse_expr := parse_expr()
-		rt.Line = 4380
+		rt.Line = 4384
 		if t2, ok := parse_expr(); ok {
 			dparse_expr = t2
 		}
 	}
 	// return a_While(e, dparse_expr, coord)
-	rt.Line = 4382
+	rt.Line = 4386
 	return call_.Return(rt.NewRecord(a_While, e, dparse_expr, coord))
 }
 
@@ -11931,35 +11902,35 @@ func parse_match_token(which_token rt.V) (rt.V, bool) {
 	call_ := rt.Begin(parse_match_token_info, which_token)
 	defer func() { call_.Leave(recover(), which_token) }()
 	// saved := parse_tok_rec.str
-	rt.Line = 4387
+	rt.Line = 4391
 	saved = rt.Field(parse_tok_rec, "str")
 	// if parse_tok_rec === which_token then {
 	if rt.Same(parse_tok_rec, which_token) {
 		// parse_tok_rec := @parse_tok
-		rt.Line = 4389
+		rt.Line = 4393
 		if t1, ok := rt.Activate(parse_tok); ok {
 			parse_tok_rec = t1
 		}
 		// return saved
-		rt.Line = 4390
+		rt.Line = 4394
 		return call_.Return(saved)
 	} else {
 		// } else {
 		// if which_token ~=== lex_IDENT then {
 		if rt.Differ(which_token, lex_IDENT) {
 			// parse_error("Expecting "|| which_token.str)
-			rt.Line = 4393
+			rt.Line = 4397
 			parse_error(rt.Cat(rt.Str("Expecting "), rt.Field(which_token, "str")))
 		} else {
 			// } else {
 			// parse_error("Expecting identifier")
-			rt.Line = 4395
+			rt.Line = 4399
 			parse_error(rt.Str("Expecting identifier"))
 		}
 	}
 	// end
-	rt.Line = 4398
-	rt.Line = 4398
+	rt.Line = 4402
+	rt.Line = 4402
 	return call_.Fail()
 }
 
@@ -11971,15 +11942,15 @@ func parse_eat_token() (rt.V, bool) {
 	call_ := rt.Begin(parse_eat_token_info)
 	defer func() { call_.Leave(recover()) }()
 	// saved := parse_tok_rec.str
-	rt.Line = 4402
+	rt.Line = 4406
 	saved = rt.Field(parse_tok_rec, "str")
 	// parse_tok_rec := @parse_tok
-	rt.Line = 4403
+	rt.Line = 4407
 	if t1, ok := rt.Activate(parse_tok); ok {
 		parse_tok_rec = t1
 	}
 	// return saved
-	rt.Line = 4404
+	rt.Line = 4408
 	return call_.Return(saved)
 }
 
@@ -11990,11 +11961,11 @@ func parse_error(msg rt.V) (rt.V, bool) {
 	call_ := rt.Begin(parse_error_info, msg)
 	defer func() { call_.Leave(recover(), msg) }()
 	// front_error("File " || parse_tok_rec.coord.file ||
-	rt.Line = 4409
+	rt.Line = 4413
 	front_error(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Cat(rt.Str("File "), rt.Field(rt.Field(parse_tok_rec, "coord"), "file")), rt.Str("; Line ")), rt.Field(rt.Field(parse_tok_rec, "coord"), "line")), rt.Str(" # ")), msg))
 	// end
-	rt.Line = 4411
-	rt.Line = 4411
+	rt.Line = 4415
+	rt.Line = 4415
 	return call_.Fail()
 }
 
@@ -12006,7 +11977,7 @@ func u_emit(i rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_emit_info, i)
 	defer func() { call_.Leave(recover(), i) }()
 	// type(i) ? ="u_" | runerr(500, i)
-	rt.Line = 4506
+	rt.Line = 4510
 	scan1 := rt.Scan(rt.Type(i))
 	ok1 := false
 	if _, ok := rt.TabMatch(rt.Str("u_")); ok {
@@ -12022,7 +11993,7 @@ func u_emit(i rt.V) (rt.V, bool) {
 	case rt.Same(t1, rt.Str("u_var")):
 		// "u_var": {
 		// return "\tvar\t" || u_variables[i.s]
-		rt.Line = 4510
+		rt.Line = 4514
 		if t2, ok := rt.Index(u_variables, rt.Field(i, "s")); ok {
 			return call_.Return(rt.Cat(rt.Str("\tvar\t"), t2))
 		}
@@ -12030,32 +12001,32 @@ func u_emit(i rt.V) (rt.V, bool) {
 	case rt.Same(t1, rt.Str("u_lab")):
 		// "u_lab": {
 		// return "lab " || i.n
-		rt.Line = 4513
+		rt.Line = 4517
 		return call_.Return(rt.Cat(rt.Str("lab "), rt.Field(i, "n")))
 	default:
 		// default: {
 		// type(i) ? {
-		rt.Line = 4516
+		rt.Line = 4520
 		scan2 := rt.Scan(rt.Type(i))
-		rt.Line = 4516
+		rt.Line = 4520
 		// ="u_"
-		rt.Line = 4517
+		rt.Line = 4521
 		rt.TabMatch(rt.Str("u_"))
 		// s := "\t" || tab(0)
-		rt.Line = 4518
+		rt.Line = 4522
 		if t3, ok := rt.Tab(rt.Int(0)); ok {
 			s = rt.Cat(rt.Str("\t"), t3)
 		}
 		// every s ||:= "\t" || \!i
-		rt.Line = 4519
+		rt.Line = 4523
 		for t4 := range rt.Bang(i) {
 			if !t4.IsNull() {
 				s = rt.Cat(s, rt.Cat(rt.Str("\t"), t4))
 			}
 		}
-		rt.Line = 4520
+		rt.Line = 4524
 		scan2.End()
-		rt.Line = 4520
+		rt.Line = 4524
 		return call_.Return(s)
 	}
 }
@@ -12068,16 +12039,16 @@ func u_coord(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_coord_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// c := u_iloc(p)
-	rt.Line = 4547
+	rt.Line = 4551
 	if t1, ok := u_iloc(p); ok {
 		c = rt.Deref(t1)
 	}
 	// if \u_lastfile ~== (\c).file | (/u_lastfile & \c) then {
-	rt.Line = 4548
+	rt.Line = 4552
 	ok1 := false
-	rt.Line = 4548
+	rt.Line = 4552
 	if !u_lastfile.IsNull() {
-		rt.Line = 4548
+		rt.Line = 4552
 		if !c.IsNull() {
 			if rt.SNe(u_lastfile, rt.Field(c, "file")) {
 				ok1 = true
@@ -12085,9 +12056,9 @@ func u_coord(s, p rt.V) (rt.V, bool) {
 		}
 	}
 	if !ok1 {
-		rt.Line = 4548
+		rt.Line = 4552
 		if u_lastfile.IsNull() {
-			rt.Line = 4548
+			rt.Line = 4552
 			if !c.IsNull() {
 				ok1 = true
 			}
@@ -12095,14 +12066,14 @@ func u_coord(s, p rt.V) (rt.V, bool) {
 	}
 	if ok1 {
 		// put(s, u_filen(c.file))
-		rt.Line = 4549
+		rt.Line = 4553
 		rt.Put(s, rt.NewRecord(u_filen, rt.Field(c, "file")))
 		// u_lastfile := c.file
-		rt.Line = 4550
+		rt.Line = 4554
 		u_lastfile = rt.Field(c, "file")
 	}
 	// line := (\c).line | 0
-	rt.Line = 4552
+	rt.Line = 4556
 	var t2 rt.V
 	ok2 := false
 	if !c.IsNull() {
@@ -12114,7 +12085,7 @@ func u_coord(s, p rt.V) (rt.V, bool) {
 	}
 	line = t2
 	// colm := (\c).column | 0
-	rt.Line = 4553
+	rt.Line = 4557
 	var t3 rt.V
 	ok3 := false
 	if !c.IsNull() {
@@ -12128,21 +12099,21 @@ func u_coord(s, p rt.V) (rt.V, bool) {
 	// if line ~= u_lastline | colm ~= u_lastcolm then {
 	if rt.Ne(line, u_lastline) || rt.Ne(colm, u_lastcolm) {
 		// put(s, u_line(line))
-		rt.Line = 4555
+		rt.Line = 4559
 		rt.Put(s, rt.NewRecord(u_line, line))
 		// put(s, u_colm(colm))
-		rt.Line = 4556
+		rt.Line = 4560
 		rt.Put(s, rt.NewRecord(u_colm, colm))
 		// u_lastline := line
-		rt.Line = 4557
+		rt.Line = 4561
 		u_lastline = line
 		// u_lastcolm := colm
-		rt.Line = 4558
+		rt.Line = 4562
 		u_lastcolm = colm
 	}
 	// end
-	rt.Line = 4560
-	rt.Line = 4560
+	rt.Line = 4564
+	rt.Line = 4564
 	return call_.Fail()
 }
 
@@ -12157,22 +12128,22 @@ func u_iloc(p rt.V) (rt.V, bool) {
 	switch {
 	case rt.Same(t1, rt.Str("null")), rt.Same(t1, rt.Str("a_Empty")):
 		// "null" | "a_Empty": return
-		rt.Line = 4565
+		rt.Line = 4569
 		return call_.Return(rt.Null)
 	case rt.Same(t1, rt.Str("lex_coordinate")):
 		// "lex_coordinate": return p
-		rt.Line = 4566
+		rt.Line = 4570
 		return call_.Return(p)
 	case rt.Same(t1, rt.Str("a_Limitation")), rt.Same(t1, rt.Str("a_Not")), rt.Same(t1, rt.Str("a_RepAlt")):
 		// return u_iloc(p.expr)
-		rt.Line = 4568
+		rt.Line = 4572
 		if t2, ok := u_iloc(rt.Field(p, "expr")); ok {
 			return call_.Return(t2)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Mutual")):
 		// return case *p.exprList of {
-		rt.Line = 4570
+		rt.Line = 4574
 		var t3 rt.V
 		ok1 := false
 		t4 := rt.Size(rt.Field(p, "exprList"))
@@ -12181,7 +12152,7 @@ func u_iloc(p rt.V) (rt.V, bool) {
 			t3 = rt.Null
 			ok1 = true
 		case rt.Same(t4, rt.Int(1)):
-			rt.Line = 4572
+			rt.Line = 4576
 			if t5, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
 				if t6, ok := u_iloc(t5); ok {
 					t3 = rt.Deref(t6)
@@ -12193,17 +12164,17 @@ func u_iloc(p rt.V) (rt.V, bool) {
 			ok1 = true
 		}
 		if ok1 {
-			rt.Line = 4570
+			rt.Line = 4574
 			return call_.Return(t3)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Compound")):
 		// return if *p.exprList = 1 then u_iloc(p.exprList[1])
-		rt.Line = 4576
+		rt.Line = 4580
 		var t7 rt.V
 		ok2 := false
 		if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
-			rt.Line = 4576
+			rt.Line = 4580
 			if t8, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
 				if t9, ok := u_iloc(t8); ok {
 					t7 = t9
@@ -12211,10 +12182,10 @@ func u_iloc(p rt.V) (rt.V, bool) {
 				}
 			}
 		} else {
-			rt.Line = 4577
+			rt.Line = 4581
 			var t10 rt.V
 			ok3 := false
-			rt.Line = 4577
+			rt.Line = 4581
 			if t11, ok := rt.IndexVar(&parse_note, p); ok {
 				if !rt.Deref(t11).IsNull() {
 					t10 = t11
@@ -12222,20 +12193,20 @@ func u_iloc(p rt.V) (rt.V, bool) {
 				}
 			}
 			if !ok3 {
-				rt.Line = 4577
+				rt.Line = 4581
 				t10 = rt.FieldVar(p, "coord")
 			}
 			t7 = t10
 			ok2 = true
 		}
 		if ok2 {
-			rt.Line = 4576
+			rt.Line = 4580
 			return call_.Return(t7)
 		}
 		return call_.Fail()
 	default:
 		// return p.coord
-		rt.Line = 4579
+		rt.Line = 4583
 		return call_.Return(rt.FieldVar(p, "coord"))
 	}
 }
@@ -12247,7 +12218,7 @@ func u_empty(p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_empty_info, p)
 	defer func() { call_.Leave(recover(), p) }()
 	// return case type(p) of {
-	rt.Line = 4589
+	rt.Line = 4593
 	var t1 rt.V
 	ok1 := false
 	t2 := rt.Type(p)
@@ -12256,19 +12227,19 @@ func u_empty(p rt.V) (rt.V, bool) {
 		t1 = rt.Null
 		ok1 = true
 	case rt.Same(t2, rt.Str("a_Mutual")):
-		rt.Line = 4591
+		rt.Line = 4595
 		var t3 rt.V
 		ok2 := false
-		rt.Line = 4591
+		rt.Line = 4595
 		t4 := rt.Size(rt.Field(p, "exprList"))
 		if rt.Eq(t4, rt.Int(0)) {
 			t3 = rt.Coerced(t4, rt.Int(0))
 			ok2 = true
 		}
 		if !ok2 {
-			rt.Line = 4592
+			rt.Line = 4596
 			if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
-				rt.Line = 4592
+				rt.Line = 4596
 				if t5, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
 					if t6, ok := u_empty(t5); ok {
 						t3 = t6
@@ -12282,9 +12253,9 @@ func u_empty(p rt.V) (rt.V, bool) {
 			ok1 = true
 		}
 	case rt.Same(t2, rt.Str("a_Compound")):
-		rt.Line = 4593
+		rt.Line = 4597
 		if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
-			rt.Line = 4593
+			rt.Line = 4597
 			if t7, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
 				if t8, ok := u_empty(t7); ok {
 					t1 = t8
@@ -12294,7 +12265,7 @@ func u_empty(p rt.V) (rt.V, bool) {
 		}
 	}
 	if ok1 {
-		rt.Line = 4589
+		rt.Line = 4593
 		return call_.Return(t1)
 	}
 	return call_.Fail()
@@ -12306,7 +12277,7 @@ var u_gen_a_NoOp_info = &rt.ProcInfo{File: "itran.icn", Name: "u_gen_a_NoOp"}
 func u_gen_a_NoOp(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_NoOp_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
-	rt.Line = 4599
+	rt.Line = 4603
 	return call_.Fail()
 }
 
@@ -12317,14 +12288,14 @@ func u_gen_a_ProcCode(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_ProcCode_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// u_gen(s, p.init)
-	rt.Line = 4603
+	rt.Line = 4607
 	u_gen(s, rt.Field(p, "init"))
 	// u_gen(s, p.body)
-	rt.Line = 4604
+	rt.Line = 4608
 	u_gen(s, rt.Field(p, "body"))
 	// end
-	rt.Line = 4605
-	rt.Line = 4605
+	rt.Line = 4609
+	rt.Line = 4609
 	return call_.Fail()
 }
 
@@ -12335,20 +12306,20 @@ func u_gen_a_Field(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Field_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, u_pnull())
-	rt.Line = 4609
+	rt.Line = 4613
 	rt.Put(s, rt.NewRecord(u_pnull))
 	// u_gen(s, p.expr)
-	rt.Line = 4610
+	rt.Line = 4614
 	u_gen(s, rt.Field(p, "expr"))
 	// u_coord(s, p)
-	rt.Line = 4611
+	rt.Line = 4615
 	u_coord(s, p)
 	// put(s, u_field(p.field.id))
-	rt.Line = 4612
+	rt.Line = 4616
 	rt.Put(s, rt.NewRecord(u_field, rt.Field(rt.Field(p, "field"), "id")))
 	// end
-	rt.Line = 4613
-	rt.Line = 4613
+	rt.Line = 4617
+	rt.Line = 4617
 	return call_.Fail()
 }
 
@@ -12360,96 +12331,96 @@ func u_gen_a_Case(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Case_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// endlab := @u_nextlab
-	rt.Line = 4619
+	rt.Line = 4623
 	if t1, ok := rt.Activate(u_nextlab); ok {
 		endlab = t1
 	}
 	// put(s, u_mark0())
-	rt.Line = 4620
+	rt.Line = 4624
 	rt.Put(s, rt.NewRecord(u_mark0))
 	// u_marks +:= 1
-	rt.Line = 4621
+	rt.Line = 4625
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// u_gen(s, p.expr)
-	rt.Line = 4622
+	rt.Line = 4626
 	u_gen(s, rt.Field(p, "expr"))
 	// u_marks -:= 1
-	rt.Line = 4623
+	rt.Line = 4627
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// put(s, u_eret())
-	rt.Line = 4624
+	rt.Line = 4628
 	rt.Put(s, rt.NewRecord(u_eret))
 	// every i := !p.clauseList do {
-	rt.Line = 4625
+	rt.Line = 4629
 	for i = range rt.Bang(rt.Field(p, "clauseList")) {
 		// nextlab := @u_nextlab
-		rt.Line = 4626
+		rt.Line = 4630
 		if t2, ok := rt.Activate(u_nextlab); ok {
 			nextlab = t2
 		}
 		// put(s, u_mark(nextlab))
-		rt.Line = 4627
+		rt.Line = 4631
 		rt.Put(s, rt.NewRecord(u_mark, nextlab))
 		// u_marks +:= 1
-		rt.Line = 4628
+		rt.Line = 4632
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// put(s, u_ccase())
-		rt.Line = 4629
+		rt.Line = 4633
 		rt.Put(s, rt.NewRecord(u_ccase))
 		// u_gen(s, i.expr)
-		rt.Line = 4630
+		rt.Line = 4634
 		u_gen(s, rt.Field(i, "expr"))
 		// u_coord(s, i)
-		rt.Line = 4631
+		rt.Line = 4635
 		u_coord(s, i)
 		// put(s, u_eqv())
-		rt.Line = 4632
+		rt.Line = 4636
 		rt.Put(s, rt.NewRecord(u_eqv))
 		// u_marks -:= 1
-		rt.Line = 4633
+		rt.Line = 4637
 		u_marks = rt.Sub(u_marks, rt.Int(1))
 		// put(s, u_unmark())
-		rt.Line = 4634
+		rt.Line = 4638
 		rt.Put(s, rt.NewRecord(u_unmark))
 		// put(s, u_pop())
-		rt.Line = 4635
+		rt.Line = 4639
 		rt.Put(s, rt.NewRecord(u_pop))
 		// u_gen(s, i.body)
-		rt.Line = 4636
+		rt.Line = 4640
 		u_gen(s, rt.Field(i, "body"))
 		// put(s, u_goto(endlab))
-		rt.Line = 4637
+		rt.Line = 4641
 		rt.Put(s, rt.NewRecord(u_goto, endlab))
 		// put(s, u_lab(nextlab))
-		rt.Line = 4638
+		rt.Line = 4642
 		rt.Put(s, rt.NewRecord(u_lab, nextlab))
 	}
 	// if \p.dflt then {
 	ok1 := false
-	rt.Line = 4640
+	rt.Line = 4644
 	t3 := rt.Field(p, "dflt")
 	if !t3.IsNull() {
 		ok1 = true
 	}
 	if ok1 {
 		// put(s, u_pop())
-		rt.Line = 4641
+		rt.Line = 4645
 		rt.Put(s, rt.NewRecord(u_pop))
 		// u_gen(s, p.dflt)
-		rt.Line = 4642
+		rt.Line = 4646
 		u_gen(s, rt.Field(p, "dflt"))
 	} else {
 		// } else {
 		// put(s, u_efail())
-		rt.Line = 4644
+		rt.Line = 4648
 		rt.Put(s, rt.NewRecord(u_efail))
 	}
 	// put(s, u_lab(endlab))
-	rt.Line = 4646
+	rt.Line = 4650
 	rt.Put(s, rt.NewRecord(u_lab, endlab))
 	// end
-	rt.Line = 4647
-	rt.Line = 4647
+	rt.Line = 4651
+	rt.Line = 4651
 	return call_.Fail()
 }
 
@@ -12461,37 +12432,37 @@ func u_gen_a_Not(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Not_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// lab := @u_nextlab
-	rt.Line = 4653
+	rt.Line = 4657
 	if t1, ok := rt.Activate(u_nextlab); ok {
 		lab = t1
 	}
 	// put(s, u_mark(lab))
-	rt.Line = 4654
+	rt.Line = 4658
 	rt.Put(s, rt.NewRecord(u_mark, lab))
 	// u_marks +:= 1
-	rt.Line = 4655
+	rt.Line = 4659
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// u_gen(s, p.expr)
-	rt.Line = 4656
+	rt.Line = 4660
 	u_gen(s, rt.Field(p, "expr"))
 	// u_marks -:= 1
-	rt.Line = 4657
+	rt.Line = 4661
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// put(s, u_unmark())
-	rt.Line = 4658
+	rt.Line = 4662
 	rt.Put(s, rt.NewRecord(u_unmark))
 	// put(s, u_efail())
-	rt.Line = 4659
+	rt.Line = 4663
 	rt.Put(s, rt.NewRecord(u_efail))
 	// put(s, u_lab(lab))
-	rt.Line = 4660
+	rt.Line = 4664
 	rt.Put(s, rt.NewRecord(u_lab, lab))
 	// put(s, u_pnull())
-	rt.Line = 4661
+	rt.Line = 4665
 	rt.Put(s, rt.NewRecord(u_pnull))
 	// end
-	rt.Line = 4662
-	rt.Line = 4662
+	rt.Line = 4666
+	rt.Line = 4666
 	return call_.Fail()
 }
 
@@ -12503,34 +12474,34 @@ func u_gen_a_RepAlt(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_RepAlt_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// lab := @u_nextlab
-	rt.Line = 4668
+	rt.Line = 4672
 	if t1, ok := rt.Activate(u_nextlab); ok {
 		lab = t1
 	}
 	// put(s, u_lab(lab))
-	rt.Line = 4669
+	rt.Line = 4673
 	rt.Put(s, rt.NewRecord(u_lab, lab))
 	// put(s, u_mark0())
-	rt.Line = 4670
+	rt.Line = 4674
 	rt.Put(s, rt.NewRecord(u_mark0))
 	// u_marks +:= 1
-	rt.Line = 4671
+	rt.Line = 4675
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// u_gen(s, p.expr)
-	rt.Line = 4672
+	rt.Line = 4676
 	u_gen(s, rt.Field(p, "expr"))
 	// u_marks -:= 1
-	rt.Line = 4673
+	rt.Line = 4677
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// put(s, u_chfail(lab))
-	rt.Line = 4674
+	rt.Line = 4678
 	rt.Put(s, rt.NewRecord(u_chfail, lab))
 	// put(s, u_esusp())
-	rt.Line = 4675
+	rt.Line = 4679
 	rt.Put(s, rt.NewRecord(u_esusp))
 	// end
-	rt.Line = 4676
-	rt.Line = 4676
+	rt.Line = 4680
+	rt.Line = 4680
 	return call_.Fail()
 }
 
@@ -12542,18 +12513,18 @@ func u_gen_a_Call(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Call_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// u_gen(s, p.fn)
-	rt.Line = 4682
+	rt.Line = 4686
 	u_gen(s, rt.Field(p, "fn"))
 	// if type(p.args) == "a_CoexpList" then {
 	if rt.SEq(rt.Type(rt.Field(p, "args")), rt.Str("a_CoexpList")) {
 		// put(s, u_pnull())
-		rt.Line = 4685
+		rt.Line = 4689
 		rt.Put(s, rt.NewRecord(u_pnull))
 		// L := p.args.exprList
-		rt.Line = 4686
+		rt.Line = 4690
 		L = rt.Field(rt.Field(p, "args"), "exprList")
 		// commas := \parse_note[L] | []
-		rt.Line = 4687
+		rt.Line = 4691
 		var t1 rt.V
 		ok1 := false
 		if t2, ok := rt.Index(parse_note, L); ok {
@@ -12567,11 +12538,11 @@ func u_gen_a_Call(s, p rt.V) (rt.V, bool) {
 		}
 		commas = t1
 		// every i := 1 to *L do {
-		rt.Line = 4688
+		rt.Line = 4692
 		for t3, t4 := 1, rt.Len(L); t3 <= t4; t3++ {
 			i = rt.Int(t3)
 			// loc := if i = 1 then u_iloc(L[i]) else (commas[i-1] | u_iloc(L[i]))
-			rt.Line = 4692
+			rt.Line = 4696
 			var t5 rt.V
 			ok2 := false
 			if rt.Eq(i, rt.Int(1)) {
@@ -12605,38 +12576,38 @@ func u_gen_a_Call(s, p rt.V) (rt.V, bool) {
 				loc = t5
 			}
 			// u_gen_a_Create(s, a_Create(L[i]), loc)
-			rt.Line = 4693
+			rt.Line = 4697
 			if t12, ok := rt.Index(L, i); ok {
 				u_gen_a_Create(s, rt.NewRecord(a_Create, t12), loc)
 			}
 		}
 		// u_coord(s, p)
-		rt.Line = 4695
+		rt.Line = 4699
 		u_coord(s, p)
 		// put(s, u_llist(*L))
-		rt.Line = 4696
+		rt.Line = 4700
 		rt.Put(s, rt.NewRecord(u_llist, rt.Size(L)))
 		// u_coord(s, p)
-		rt.Line = 4697
+		rt.Line = 4701
 		u_coord(s, p)
 		// put(s, u_invoke(1))
-		rt.Line = 4698
+		rt.Line = 4702
 		rt.Put(s, rt.NewRecord(u_invoke, rt.Int(1)))
 	} else {
 		// } else {
 		// u_gen(s, p.args)
-		rt.Line = 4700
+		rt.Line = 4704
 		u_gen(s, rt.Field(p, "args"))
 		// u_coord(s, p)
-		rt.Line = 4701
+		rt.Line = 4705
 		u_coord(s, p)
 		// put(s, u_invoke(*p.args.exprList))
-		rt.Line = 4702
+		rt.Line = 4706
 		rt.Put(s, rt.NewRecord(u_invoke, rt.Size(rt.Field(rt.Field(p, "args"), "exprList"))))
 	}
 	// end
-	rt.Line = 4704
-	rt.Line = 4704
+	rt.Line = 4708
+	rt.Line = 4708
 	return call_.Fail()
 }
 
@@ -12651,57 +12622,57 @@ func u_gen_a_Alt0(s, L rt.V) (rt.V, bool) {
 	// if *L > 1 then {
 	if rt.Gt(rt.Size(L), rt.Int(1)) {
 		// nextlab := @u_nextlab
-		rt.Line = 4713
+		rt.Line = 4717
 		if t1, ok := rt.Activate(u_nextlab); ok {
 			nextlab = t1
 		}
 		// endlab := @u_nextlab
-		rt.Line = 4714
+		rt.Line = 4718
 		if t2, ok := rt.Activate(u_nextlab); ok {
 			endlab = t2
 		}
 		// put(s, u_mark(nextlab))
-		rt.Line = 4715
+		rt.Line = 4719
 		rt.Put(s, rt.NewRecord(u_mark, nextlab))
 		// u_marks +:= 1
-		rt.Line = 4716
+		rt.Line = 4720
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// u_gen(s, L[1])
-		rt.Line = 4717
+		rt.Line = 4721
 		if t3, ok := rt.Index(L, rt.Int(1)); ok {
 			u_gen(s, t3)
 		}
 		// u_marks -:= 1
-		rt.Line = 4718
+		rt.Line = 4722
 		u_marks = rt.Sub(u_marks, rt.Int(1))
 		// put(s, u_esusp())
-		rt.Line = 4719
+		rt.Line = 4723
 		rt.Put(s, rt.NewRecord(u_esusp))
 		// put(s, u_goto(endlab))
-		rt.Line = 4720
+		rt.Line = 4724
 		rt.Put(s, rt.NewRecord(u_goto, endlab))
 		// put(s, u_lab(nextlab))
-		rt.Line = 4721
+		rt.Line = 4725
 		rt.Put(s, rt.NewRecord(u_lab, nextlab))
 		// u_gen_a_Alt0(s, L[2:0])
-		rt.Line = 4722
+		rt.Line = 4726
 		if t4, ok := rt.Section(L, rt.Int(2), rt.Int(0)); ok {
 			u_gen_a_Alt0(s, t4)
 		}
 		// put(s, u_lab(endlab))
-		rt.Line = 4723
+		rt.Line = 4727
 		rt.Put(s, rt.NewRecord(u_lab, endlab))
 	} else {
 		// } else {
 		// u_gen(s, L[1])
-		rt.Line = 4725
+		rt.Line = 4729
 		if t5, ok := rt.Index(L, rt.Int(1)); ok {
 			u_gen(s, t5)
 		}
 	}
 	// end
-	rt.Line = 4727
-	rt.Line = 4727
+	rt.Line = 4731
+	rt.Line = 4731
 	return call_.Fail()
 }
 
@@ -12712,11 +12683,11 @@ func u_gen_a_Alt(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Alt_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// u_gen_a_Alt0(s, p.eList)
-	rt.Line = 4729
+	rt.Line = 4733
 	u_gen_a_Alt0(s, rt.Field(p, "eList"))
 	// end
-	rt.Line = 4730
-	rt.Line = 4730
+	rt.Line = 4734
+	rt.Line = 4734
 	return call_.Fail()
 }
 
@@ -12727,29 +12698,29 @@ func u_gen_a_Limitation(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Limitation_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// u_gen(s, p.limit)
-	rt.Line = 4734
+	rt.Line = 4738
 	u_gen(s, rt.Field(p, "limit"))
 	// u_coord(s, p)
-	rt.Line = 4735
+	rt.Line = 4739
 	u_coord(s, p)
 	// put(s, u_limit())
-	rt.Line = 4736
+	rt.Line = 4740
 	rt.Put(s, rt.NewRecord(u_limit))
 	// u_marks +:= 1
-	rt.Line = 4737
+	rt.Line = 4741
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// u_gen(s, p.expr)
-	rt.Line = 4738
+	rt.Line = 4742
 	u_gen(s, rt.Field(p, "expr"))
 	// u_marks -:= 1
-	rt.Line = 4739
+	rt.Line = 4743
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// put(s, u_lsusp())
-	rt.Line = 4740
+	rt.Line = 4744
 	rt.Put(s, rt.NewRecord(u_lsusp))
 	// end
-	rt.Line = 4741
-	rt.Line = 4741
+	rt.Line = 4745
+	rt.Line = 4745
 	return call_.Fail()
 }
 
@@ -12765,60 +12736,60 @@ func u_gen_a_Scan(s, p rt.V) (rt.V, bool) {
 	case rt.Same(t1, rt.Str("?")):
 		// "?": {
 		// u_gen(s, p.expr)
-		rt.Line = 4747
+		rt.Line = 4751
 		u_gen(s, rt.Field(p, "expr"))
 		// u_coord(s, p)
-		rt.Line = 4748
+		rt.Line = 4752
 		u_coord(s, p)
 		// put(s, u_bscan())
-		rt.Line = 4749
+		rt.Line = 4753
 		rt.Put(s, rt.NewRecord(u_bscan))
 		// u_gen(s, p.body)
-		rt.Line = 4750
+		rt.Line = 4754
 		u_gen(s, rt.Field(p, "body"))
 		// u_coord(s, p)
-		rt.Line = 4751
+		rt.Line = 4755
 		u_coord(s, p)
 		// put(s, u_escan())
-		rt.Line = 4752
+		rt.Line = 4756
 		rt.Put(s, rt.NewRecord(u_escan))
 	case rt.Same(t1, rt.Str("?:=")):
 		// "?:=": {
 		// put(s, u_pnull())
-		rt.Line = 4755
+		rt.Line = 4759
 		rt.Put(s, rt.NewRecord(u_pnull))
 		// u_gen(s, p.expr)
-		rt.Line = 4756
+		rt.Line = 4760
 		u_gen(s, rt.Field(p, "expr"))
 		// put(s, u_sdup())
-		rt.Line = 4757
+		rt.Line = 4761
 		rt.Put(s, rt.NewRecord(u_sdup))
 		// u_coord(s, p)
-		rt.Line = 4758
+		rt.Line = 4762
 		u_coord(s, p)
 		// put(s, u_bscan())
-		rt.Line = 4759
+		rt.Line = 4763
 		rt.Put(s, rt.NewRecord(u_bscan))
 		// u_gen(s, p.body)
-		rt.Line = 4760
+		rt.Line = 4764
 		u_gen(s, rt.Field(p, "body"))
 		// u_coord(s, p)
-		rt.Line = 4761
+		rt.Line = 4765
 		u_coord(s, p)
 		// put(s, u_escan())
-		rt.Line = 4762
+		rt.Line = 4766
 		rt.Put(s, rt.NewRecord(u_escan))
 		// put(s, u_asgn())
-		rt.Line = 4763
+		rt.Line = 4767
 		rt.Put(s, rt.NewRecord(u_asgn))
 	default:
 		// default: runerr(500, p)
-		rt.Line = 4765
+		rt.Line = 4769
 		rt.Runerr(rt.Int(500), p)
 	}
 	// end
-	rt.Line = 4767
-	rt.Line = 4767
+	rt.Line = 4771
+	rt.Line = 4771
 	return call_.Fail()
 }
 
@@ -12829,7 +12800,7 @@ func u_gen_a_Every(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Every_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks, "every")
-	rt.Line = 4771
+	rt.Line = 4775
 	t1 := rt.FieldVar(p, "ir")
 	if t2, ok := rt.Activate(u_nextlab); ok {
 		if t3, ok := rt.Activate(u_nextlab); ok {
@@ -12837,60 +12808,60 @@ func u_gen_a_Every(s, p rt.V) (rt.V, bool) {
 		}
 	}
 	// u_marks +:= 1
-	rt.Line = 4772
+	rt.Line = 4776
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// put(s, u_mark0())
-	rt.Line = 4773
+	rt.Line = 4777
 	rt.Put(s, rt.NewRecord(u_mark0))
 	// u_gen(s, p.expr)
-	rt.Line = 4774
+	rt.Line = 4778
 	u_gen(s, rt.Field(p, "expr"))
 	// put(s, u_pop())
-	rt.Line = 4775
+	rt.Line = 4779
 	rt.Put(s, rt.NewRecord(u_pop))
 	// if not u_empty(p.body) then {
-	rt.Line = 4776
+	rt.Line = 4780
 	ok1 := false
-	rt.Line = 4776
+	rt.Line = 4780
 	if _, ok := u_empty(rt.Field(p, "body")); ok {
 		ok1 = true
 	}
 	if !ok1 {
 		// put(s, u_mark0())
-		rt.Line = 4777
+		rt.Line = 4781
 		rt.Put(s, rt.NewRecord(u_mark0))
 		// p.ir.everyflag := &null
-		rt.Line = 4778
+		rt.Line = 4782
 		t4 := rt.FieldVar(rt.Field(p, "ir"), "everyflag")
 		rt.Assign(t4, rt.Null)
 		// u_marks +:= 1
-		rt.Line = 4779
+		rt.Line = 4783
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// u_gen(s, p.body)
-		rt.Line = 4780
+		rt.Line = 4784
 		u_gen(s, rt.Field(p, "body"))
 		// u_marks -:= 1
-		rt.Line = 4781
+		rt.Line = 4785
 		u_marks = rt.Sub(u_marks, rt.Int(1))
 		// put(s, u_unmark())
-		rt.Line = 4782
+		rt.Line = 4786
 		rt.Put(s, rt.NewRecord(u_unmark))
 	}
 	// put(s, u_lab(p.ir.nextlab))
-	rt.Line = 4784
+	rt.Line = 4788
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "nextlab")))
 	// put(s, u_efail())
-	rt.Line = 4785
+	rt.Line = 4789
 	rt.Put(s, rt.NewRecord(u_efail))
 	// put(s, u_lab(p.ir.breaklab))
-	rt.Line = 4786
+	rt.Line = 4790
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "breaklab")))
 	// u_marks -:= 1
-	rt.Line = 4787
+	rt.Line = 4791
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// end
-	rt.Line = 4788
-	rt.Line = 4788
+	rt.Line = 4792
+	rt.Line = 4792
 	return call_.Fail()
 }
 
@@ -12905,15 +12876,15 @@ func u_gen_a_Sectionop(s, p rt.V) (rt.V, bool) {
 		u_gen_a_Sectionop_started = true
 		// initial {
 		// fn := table()
-		rt.Line = 4794
+		rt.Line = 4798
 		u_gen_a_Sectionop_fn = rt.TableOf(rt.Null)
 		// fn["[+:]"] := u_plus
-		rt.Line = 4795
+		rt.Line = 4799
 		if t1, ok := rt.IndexVar(&u_gen_a_Sectionop_fn, rt.Str("[+:]")); ok {
 			rt.Assign(t1, rt.Constructor(u_plus))
 		}
 		// fn["[-:]"] := u_minus
-		rt.Line = 4796
+		rt.Line = 4800
 		if t2, ok := rt.IndexVar(&u_gen_a_Sectionop_fn, rt.Str("[-:]")); ok {
 			rt.Assign(t2, rt.Constructor(u_minus))
 		}
@@ -12921,25 +12892,25 @@ func u_gen_a_Sectionop(s, p rt.V) (rt.V, bool) {
 	// if *p.op > *"[:]" then {
 	if rt.Gt(rt.Size(rt.Field(p, "op")), rt.Size(rt.Str("[:]"))) {
 		// put(s, u_pnull())
-		rt.Line = 4800
+		rt.Line = 4804
 		rt.Put(s, rt.NewRecord(u_pnull))
 		// u_gen(s, p.val)
-		rt.Line = 4801
+		rt.Line = 4805
 		u_gen(s, rt.Field(p, "val"))
 		// u_gen(s, p.left)
-		rt.Line = 4802
+		rt.Line = 4806
 		u_gen(s, rt.Field(p, "left"))
 		// put(s, u_dup())
-		rt.Line = 4803
+		rt.Line = 4807
 		rt.Put(s, rt.NewRecord(u_dup))
 		// u_gen(s, p.right)
-		rt.Line = 4804
+		rt.Line = 4808
 		u_gen(s, rt.Field(p, "right"))
 		// u_coord(s, p)
-		rt.Line = 4805
+		rt.Line = 4809
 		u_coord(s, p)
 		// put(s, (\fn[p.op])()) | runerr(500, p)
-		rt.Line = 4806
+		rt.Line = 4810
 		ok1 := false
 		if t3, ok := rt.Index(u_gen_a_Sectionop_fn, rt.Field(p, "op")); ok {
 			if !t3.IsNull() {
@@ -12954,35 +12925,35 @@ func u_gen_a_Sectionop(s, p rt.V) (rt.V, bool) {
 			rt.Runerr(rt.Int(500), p)
 		}
 		// u_coord(s, p)
-		rt.Line = 4807
+		rt.Line = 4811
 		u_coord(s, p)
 		// put(s, u_sect())
-		rt.Line = 4808
+		rt.Line = 4812
 		rt.Put(s, rt.NewRecord(u_sect))
 	} else {
 		// } else {
 		// put(s, u_pnull())
-		rt.Line = 4810
+		rt.Line = 4814
 		rt.Put(s, rt.NewRecord(u_pnull))
 		// u_gen(s, p.val)
-		rt.Line = 4811
+		rt.Line = 4815
 		u_gen(s, rt.Field(p, "val"))
 		// u_gen(s, p.left)
-		rt.Line = 4812
+		rt.Line = 4816
 		u_gen(s, rt.Field(p, "left"))
 		// u_gen(s, p.right)
-		rt.Line = 4813
+		rt.Line = 4817
 		u_gen(s, rt.Field(p, "right"))
 		// u_coord(s, p)
-		rt.Line = 4814
+		rt.Line = 4818
 		u_coord(s, p)
 		// put(s, u_sect())
-		rt.Line = 4815
+		rt.Line = 4819
 		rt.Put(s, rt.NewRecord(u_sect))
 	}
 	// end
-	rt.Line = 4817
-	rt.Line = 4817
+	rt.Line = 4821
+	rt.Line = 4821
 	return call_.Fail()
 }
 
@@ -12998,165 +12969,165 @@ func u_gen_a_Binop(s, p rt.V) (rt.V, bool) {
 		u_gen_a_Binop_started = true
 		// initial {
 		// fn := table()
-		rt.Line = 4824
+		rt.Line = 4828
 		u_gen_a_Binop_fn = rt.TableOf(rt.Null)
 		// fn[":="] := u_asgn
-		rt.Line = 4825
+		rt.Line = 4829
 		if t1, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str(":=")); ok {
 			rt.Assign(t1, rt.Constructor(u_asgn))
 		}
 		// fn["&:="] := u_asgn
-		rt.Line = 4826
+		rt.Line = 4830
 		if t2, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("&:=")); ok {
 			rt.Assign(t2, rt.Constructor(u_asgn))
 		}
 		// fn["||"] := u_cat
-		rt.Line = 4827
+		rt.Line = 4831
 		if t3, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("||")); ok {
 			rt.Assign(t3, rt.Constructor(u_cat))
 		}
 		// fn["@"] := u_coact
-		rt.Line = 4828
+		rt.Line = 4832
 		if t4, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("@")); ok {
 			rt.Assign(t4, rt.Constructor(u_coact))
 		}
 		// fn["--"] := u_diff
-		rt.Line = 4829
+		rt.Line = 4833
 		if t5, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("--")); ok {
 			rt.Assign(t5, rt.Constructor(u_diff))
 		}
 		// fn["/"] := u_div
-		rt.Line = 4830
+		rt.Line = 4834
 		if t6, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("/")); ok {
 			rt.Assign(t6, rt.Constructor(u_div))
 		}
 		// fn["==="] := u_eqv
-		rt.Line = 4831
+		rt.Line = 4835
 		if t7, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("===")); ok {
 			rt.Assign(t7, rt.Constructor(u_eqv))
 		}
 		// fn["**"] := u_inter
-		rt.Line = 4832
+		rt.Line = 4836
 		if t8, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("**")); ok {
 			rt.Assign(t8, rt.Constructor(u_inter))
 		}
 		// fn["|||"] := u_lconcat
-		rt.Line = 4833
+		rt.Line = 4837
 		if t9, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("|||")); ok {
 			rt.Assign(t9, rt.Constructor(u_lconcat))
 		}
 		// fn["=="] := u_lexeq
-		rt.Line = 4834
+		rt.Line = 4838
 		if t10, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("==")); ok {
 			rt.Assign(t10, rt.Constructor(u_lexeq))
 		}
 		// fn[">>="] := u_lexge
-		rt.Line = 4835
+		rt.Line = 4839
 		if t11, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str(">>=")); ok {
 			rt.Assign(t11, rt.Constructor(u_lexge))
 		}
 		// fn[">>"] := u_lexgt
-		rt.Line = 4836
+		rt.Line = 4840
 		if t12, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str(">>")); ok {
 			rt.Assign(t12, rt.Constructor(u_lexgt))
 		}
 		// fn["<<="] := u_lexle
-		rt.Line = 4837
+		rt.Line = 4841
 		if t13, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("<<=")); ok {
 			rt.Assign(t13, rt.Constructor(u_lexle))
 		}
 		// fn["<<"] := u_lexlt
-		rt.Line = 4838
+		rt.Line = 4842
 		if t14, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("<<")); ok {
 			rt.Assign(t14, rt.Constructor(u_lexlt))
 		}
 		// fn["~=="] := u_lexne
-		rt.Line = 4839
+		rt.Line = 4843
 		if t15, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("~==")); ok {
 			rt.Assign(t15, rt.Constructor(u_lexne))
 		}
 		// fn["-"] := u_minus
-		rt.Line = 4840
+		rt.Line = 4844
 		if t16, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("-")); ok {
 			rt.Assign(t16, rt.Constructor(u_minus))
 		}
 		// fn["%"] := u_mod
-		rt.Line = 4841
+		rt.Line = 4845
 		if t17, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("%")); ok {
 			rt.Assign(t17, rt.Constructor(u_mod))
 		}
 		// fn["*"] := u_mult
-		rt.Line = 4842
+		rt.Line = 4846
 		if t18, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("*")); ok {
 			rt.Assign(t18, rt.Constructor(u_mult))
 		}
 		// fn["~==="] := u_neqv
-		rt.Line = 4843
+		rt.Line = 4847
 		if t19, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("~===")); ok {
 			rt.Assign(t19, rt.Constructor(u_neqv))
 		}
 		// fn["="] := u_numeq
-		rt.Line = 4844
+		rt.Line = 4848
 		if t20, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("=")); ok {
 			rt.Assign(t20, rt.Constructor(u_numeq))
 		}
 		// fn[">="] := u_numge
-		rt.Line = 4845
+		rt.Line = 4849
 		if t21, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str(">=")); ok {
 			rt.Assign(t21, rt.Constructor(u_numge))
 		}
 		// fn[">"] := u_numgt
-		rt.Line = 4846
+		rt.Line = 4850
 		if t22, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str(">")); ok {
 			rt.Assign(t22, rt.Constructor(u_numgt))
 		}
 		// fn["<="] := u_numle
-		rt.Line = 4847
+		rt.Line = 4851
 		if t23, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("<=")); ok {
 			rt.Assign(t23, rt.Constructor(u_numle))
 		}
 		// fn["<"] := u_numlt
-		rt.Line = 4848
+		rt.Line = 4852
 		if t24, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("<")); ok {
 			rt.Assign(t24, rt.Constructor(u_numlt))
 		}
 		// fn["~="] := u_numne
-		rt.Line = 4849
+		rt.Line = 4853
 		if t25, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("~=")); ok {
 			rt.Assign(t25, rt.Constructor(u_numne))
 		}
 		// fn["+"] := u_plus
-		rt.Line = 4850
+		rt.Line = 4854
 		if t26, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("+")); ok {
 			rt.Assign(t26, rt.Constructor(u_plus))
 		}
 		// fn["^"] := u_power
-		rt.Line = 4851
+		rt.Line = 4855
 		if t27, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("^")); ok {
 			rt.Assign(t27, rt.Constructor(u_power))
 		}
 		// fn["<-"] := u_rasgn
-		rt.Line = 4852
+		rt.Line = 4856
 		if t28, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("<-")); ok {
 			rt.Assign(t28, rt.Constructor(u_rasgn))
 		}
 		// fn["<->"] := u_rswap
-		rt.Line = 4853
+		rt.Line = 4857
 		if t29, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("<->")); ok {
 			rt.Assign(t29, rt.Constructor(u_rswap))
 		}
 		// fn["[]"] := u_subsc
-		rt.Line = 4854
+		rt.Line = 4858
 		if t30, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("[]")); ok {
 			rt.Assign(t30, rt.Constructor(u_subsc))
 		}
 		// fn[":=:"] := u_swap
-		rt.Line = 4855
+		rt.Line = 4859
 		if t31, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str(":=:")); ok {
 			rt.Assign(t31, rt.Constructor(u_swap))
 		}
 		// fn["++"] := u_unions
-		rt.Line = 4856
+		rt.Line = 4860
 		if t32, ok := rt.IndexVar(&u_gen_a_Binop_fn, rt.Str("++")); ok {
 			rt.Assign(t32, rt.Constructor(u_unions))
 		}
@@ -13164,75 +13135,75 @@ func u_gen_a_Binop(s, p rt.V) (rt.V, bool) {
 	// if p.op == "@" then {
 	if rt.SEq(rt.Field(p, "op"), rt.Str("@")) {
 		// u_gen(s, p.left)
-		rt.Line = 4860
+		rt.Line = 4864
 		u_gen(s, rt.Field(p, "left"))
 		// u_gen(s, p.right)
-		rt.Line = 4861
+		rt.Line = 4865
 		u_gen(s, rt.Field(p, "right"))
 		// u_coord(s, p)
-		rt.Line = 4862
+		rt.Line = 4866
 		u_coord(s, p)
 		// put(s, u_coact())
-		rt.Line = 4863
+		rt.Line = 4867
 		rt.Put(s, rt.NewRecord(u_coact))
 	} else {
 		if rt.SEq(rt.Field(p, "op"), rt.Str("@:=")) {
 			// put(s, u_pnull())
-			rt.Line = 4865
+			rt.Line = 4869
 			rt.Put(s, rt.NewRecord(u_pnull))
 			// u_gen(s, p.left)
-			rt.Line = 4866
+			rt.Line = 4870
 			u_gen(s, rt.Field(p, "left"))
 			// put(s, u_sdup())
-			rt.Line = 4867
+			rt.Line = 4871
 			rt.Put(s, rt.NewRecord(u_sdup))
 			// u_gen(s, p.right)
-			rt.Line = 4868
+			rt.Line = 4872
 			u_gen(s, rt.Field(p, "right"))
 			// u_coord(s, p)
-			rt.Line = 4869
+			rt.Line = 4873
 			u_coord(s, p)
 			// put(s, u_coact())
-			rt.Line = 4870
+			rt.Line = 4874
 			rt.Put(s, rt.NewRecord(u_coact))
 			// put(s, u_asgn())
-			rt.Line = 4871
+			rt.Line = 4875
 			rt.Put(s, rt.NewRecord(u_asgn))
 		} else {
 			if rt.SEq(rt.Field(p, "op"), rt.Str("&")) {
 				// u_gen(s, p.left)
-				rt.Line = 4873
+				rt.Line = 4877
 				u_gen(s, rt.Field(p, "left"))
 				// put(s, u_pop())
-				rt.Line = 4874
+				rt.Line = 4878
 				rt.Put(s, rt.NewRecord(u_pop))
 				// u_gen(s, p.right)
-				rt.Line = 4875
+				rt.Line = 4879
 				u_gen(s, rt.Field(p, "right"))
 			} else {
 				if rt.SEq(rt.Field(p, "op"), rt.Str("!")) {
 					// u_gen(s, p.left)
-					rt.Line = 4877
+					rt.Line = 4881
 					u_gen(s, rt.Field(p, "left"))
 					// u_gen(s, p.right)
-					rt.Line = 4878
+					rt.Line = 4882
 					u_gen(s, rt.Field(p, "right"))
 					// put(s, u_invoke(-1))
-					rt.Line = 4880
+					rt.Line = 4884
 					rt.Put(s, rt.NewRecord(u_invoke, rt.Int(-1)))
 				} else {
 					ok1 := false
-					rt.Line = 4881
+					rt.Line = 4885
 					scan1 := rt.Scan(rt.Field(p, "op"))
-					rt.Line = 4881
+					rt.Line = 4885
 				L1:
 					for t33 := range rt.Find(rt.Str(":=")) {
 						for t34 := range rt.TabGen(t33) {
 							scan1.Swap()
 							op = t34
-							rt.Line = 4881
+							rt.Line = 4885
 							if rt.SNe(op, rt.Str("")) {
-								rt.Line = 4881
+								rt.Line = 4885
 								if rt.SNe(op, rt.Str("&")) {
 									ok1 = true
 									break L1
@@ -13244,22 +13215,22 @@ func u_gen_a_Binop(s, p rt.V) (rt.V, bool) {
 					scan1.End()
 					if ok1 {
 						// put(s, u_pnull())
-						rt.Line = 4882
+						rt.Line = 4886
 						rt.Put(s, rt.NewRecord(u_pnull))
 						// u_gen(s, p.left)
-						rt.Line = 4883
+						rt.Line = 4887
 						u_gen(s, rt.Field(p, "left"))
 						// put(s, u_dup())
-						rt.Line = 4884
+						rt.Line = 4888
 						rt.Put(s, rt.NewRecord(u_dup))
 						// u_gen(s, p.right)
-						rt.Line = 4885
+						rt.Line = 4889
 						u_gen(s, rt.Field(p, "right"))
 						// u_coord(s, p)
-						rt.Line = 4886
+						rt.Line = 4890
 						u_coord(s, p)
 						// put(s, (\fn[op])()) | runerr(500, p)
-						rt.Line = 4887
+						rt.Line = 4891
 						ok2 := false
 						if t35, ok := rt.Index(u_gen_a_Binop_fn, op); ok {
 							if !t35.IsNull() {
@@ -13274,24 +13245,24 @@ func u_gen_a_Binop(s, p rt.V) (rt.V, bool) {
 							rt.Runerr(rt.Int(500), p)
 						}
 						// put(s, u_asgn())
-						rt.Line = 4888
+						rt.Line = 4892
 						rt.Put(s, rt.NewRecord(u_asgn))
 					} else {
 						// } else {
 						// put(s, u_pnull())
-						rt.Line = 4890
+						rt.Line = 4894
 						rt.Put(s, rt.NewRecord(u_pnull))
 						// u_gen(s, p.left)
-						rt.Line = 4891
+						rt.Line = 4895
 						u_gen(s, rt.Field(p, "left"))
 						// u_gen(s, p.right)
-						rt.Line = 4892
+						rt.Line = 4896
 						u_gen(s, rt.Field(p, "right"))
 						// u_coord(s, p)
-						rt.Line = 4893
+						rt.Line = 4897
 						u_coord(s, p)
 						// put(s, (\fn[p.op])()) | runerr(500, p)
-						rt.Line = 4894
+						rt.Line = 4898
 						ok3 := false
 						if t37, ok := rt.Index(u_gen_a_Binop_fn, rt.Field(p, "op")); ok {
 							if !t37.IsNull() {
@@ -13311,8 +13282,8 @@ func u_gen_a_Binop(s, p rt.V) (rt.V, bool) {
 		}
 	}
 	// end
-	rt.Line = 4897
-	rt.Line = 4897
+	rt.Line = 4901
+	rt.Line = 4901
 	return call_.Fail()
 }
 
@@ -13327,60 +13298,60 @@ func u_gen_a_Unop(s, p rt.V) (rt.V, bool) {
 		u_gen_a_Unop_started = true
 		// initial {
 		// fn := table()
-		rt.Line = 4903
+		rt.Line = 4907
 		u_gen_a_Unop_fn = rt.TableOf(rt.Null)
 		// fn["!"] := u_bang
-		rt.Line = 4904
+		rt.Line = 4908
 		if t1, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("!")); ok {
 			rt.Assign(t1, rt.Constructor(u_bang))
 		}
 		// fn["~"] := u_compl
-		rt.Line = 4905
+		rt.Line = 4909
 		if t2, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("~")); ok {
 			rt.Assign(t2, rt.Constructor(u_compl))
 		}
 		// fn["-"] := u_neg
-		rt.Line = 4906
+		rt.Line = 4910
 		if t3, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("-")); ok {
 			rt.Assign(t3, rt.Constructor(u_neg))
 		}
 		// fn["\\"] := u_nonnull
-		rt.Line = 4907
+		rt.Line = 4911
 		if t4, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("\\")); ok {
 			rt.Assign(t4, rt.Constructor(u_nonnull))
 		}
 		// fn["/"] := u_null
-		rt.Line = 4908
+		rt.Line = 4912
 		if t5, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("/")); ok {
 			rt.Assign(t5, rt.Constructor(u_null))
 		}
 		// fn["+"] := u_number
-		rt.Line = 4909
+		rt.Line = 4913
 		if t6, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("+")); ok {
 			rt.Assign(t6, rt.Constructor(u_number))
 		}
 		// fn["?"] := u_random
-		rt.Line = 4910
+		rt.Line = 4914
 		if t7, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("?")); ok {
 			rt.Assign(t7, rt.Constructor(u_random))
 		}
 		// fn["^"] := u_refresh
-		rt.Line = 4911
+		rt.Line = 4915
 		if t8, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("^")); ok {
 			rt.Assign(t8, rt.Constructor(u_refresh))
 		}
 		// fn["*"] := u_size
-		rt.Line = 4912
+		rt.Line = 4916
 		if t9, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("*")); ok {
 			rt.Assign(t9, rt.Constructor(u_size))
 		}
 		// fn["="] := u_tabmat
-		rt.Line = 4913
+		rt.Line = 4917
 		if t10, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str("=")); ok {
 			rt.Assign(t10, rt.Constructor(u_tabmat))
 		}
 		// fn["."] := u_value
-		rt.Line = 4914
+		rt.Line = 4918
 		if t11, ok := rt.IndexVar(&u_gen_a_Unop_fn, rt.Str(".")); ok {
 			rt.Assign(t11, rt.Constructor(u_value))
 		}
@@ -13388,32 +13359,32 @@ func u_gen_a_Unop(s, p rt.V) (rt.V, bool) {
 	// if p.op == "@" then {
 	if rt.SEq(rt.Field(p, "op"), rt.Str("@")) {
 		// put(s, u_pnull())
-		rt.Line = 4918
+		rt.Line = 4922
 		rt.Put(s, rt.NewRecord(u_pnull))
 		// u_gen(s, p.operand)
-		rt.Line = 4919
+		rt.Line = 4923
 		u_gen(s, rt.Field(p, "operand"))
 		// u_coord(s, p)
-		rt.Line = 4920
+		rt.Line = 4924
 		u_coord(s, p)
 		// put(s, u_coact())
-		rt.Line = 4921
+		rt.Line = 4925
 		rt.Put(s, rt.NewRecord(u_coact))
 		// return
-		rt.Line = 4922
+		rt.Line = 4926
 		return call_.Return(rt.Null)
 	}
 	// put(s, u_pnull())
-	rt.Line = 4924
+	rt.Line = 4928
 	rt.Put(s, rt.NewRecord(u_pnull))
 	// u_gen(s, p.operand)
-	rt.Line = 4925
+	rt.Line = 4929
 	u_gen(s, rt.Field(p, "operand"))
 	// u_coord(s, p)
-	rt.Line = 4926
+	rt.Line = 4930
 	u_coord(s, p)
 	// put(s, (\fn[p.op])()) | runerr(500, p)
-	rt.Line = 4927
+	rt.Line = 4931
 	ok1 := false
 	if t12, ok := rt.Index(u_gen_a_Unop_fn, rt.Field(p, "op")); ok {
 		if !t12.IsNull() {
@@ -13428,8 +13399,8 @@ func u_gen_a_Unop(s, p rt.V) (rt.V, bool) {
 		rt.Runerr(rt.Int(500), p)
 	}
 	// end
-	rt.Line = 4928
-	rt.Line = 4928
+	rt.Line = 4932
+	rt.Line = 4932
 	return call_.Fail()
 }
 
@@ -13440,11 +13411,11 @@ func u_gen_a_Global(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Global_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, p)
-	rt.Line = 4932
+	rt.Line = 4936
 	rt.Put(s, p)
 	// end
-	rt.Line = 4933
-	rt.Line = 4933
+	rt.Line = 4937
+	rt.Line = 4937
 	return call_.Fail()
 }
 
@@ -13457,76 +13428,76 @@ func u_gen_a_If(s, p rt.V) (rt.V, bool) {
 	defer func() { call_.Leave(recover(), s, p) }()
 	// if \p.elseexpr then {
 	ok1 := false
-	rt.Line = 4939
+	rt.Line = 4943
 	t1 := rt.Field(p, "elseexpr")
 	if !t1.IsNull() {
 		ok1 = true
 	}
 	if ok1 {
 		// elselab := @u_nextlab
-		rt.Line = 4940
+		rt.Line = 4944
 		if t2, ok := rt.Activate(u_nextlab); ok {
 			elselab = t2
 		}
 		// endlab := @u_nextlab
-		rt.Line = 4941
+		rt.Line = 4945
 		if t3, ok := rt.Activate(u_nextlab); ok {
 			endlab = t3
 		}
 		// put(s, u_mark(elselab))
-		rt.Line = 4942
+		rt.Line = 4946
 		rt.Put(s, rt.NewRecord(u_mark, elselab))
 		// u_marks +:= 1
-		rt.Line = 4943
+		rt.Line = 4947
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// u_gen(s, p.expr)
-		rt.Line = 4944
+		rt.Line = 4948
 		u_gen(s, rt.Field(p, "expr"))
 		// u_marks -:= 1
-		rt.Line = 4945
+		rt.Line = 4949
 		u_marks = rt.Sub(u_marks, rt.Int(1))
 		// put(s, u_unmark())
-		rt.Line = 4946
+		rt.Line = 4950
 		rt.Put(s, rt.NewRecord(u_unmark))
 		// u_gen(s, p.thenexpr)
-		rt.Line = 4947
+		rt.Line = 4951
 		u_gen(s, rt.Field(p, "thenexpr"))
 		// put(s, u_goto(endlab))
-		rt.Line = 4948
+		rt.Line = 4952
 		rt.Put(s, rt.NewRecord(u_goto, endlab))
 		// put(s, u_lab(elselab))
-		rt.Line = 4949
+		rt.Line = 4953
 		rt.Put(s, rt.NewRecord(u_lab, elselab))
 		// u_gen(s, p.elseexpr)
-		rt.Line = 4950
+		rt.Line = 4954
 		u_gen(s, rt.Field(p, "elseexpr"))
 		// put(s, u_lab(endlab))
-		rt.Line = 4951
+		rt.Line = 4955
 		rt.Put(s, rt.NewRecord(u_lab, endlab))
 	} else {
 		// } else {
 		// put(s, u_mark0())
-		rt.Line = 4953
+		rt.Line = 4957
 		rt.Put(s, rt.NewRecord(u_mark0))
 		// u_marks +:= 1
-		rt.Line = 4954
+		rt.Line = 4958
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// u_gen(s, p.expr)
-		rt.Line = 4955
+		rt.Line = 4959
 		u_gen(s, rt.Field(p, "expr"))
 		// u_marks -:= 1
-		rt.Line = 4956
+		rt.Line = 4960
 		u_marks = rt.Sub(u_marks, rt.Int(1))
 		// put(s, u_unmark())
-		rt.Line = 4957
+		rt.Line = 4961
 		rt.Put(s, rt.NewRecord(u_unmark))
 		// u_gen(s, p.thenexpr)
-		rt.Line = 4958
+		rt.Line = 4962
 		u_gen(s, rt.Field(p, "thenexpr"))
 	}
 	// end
-	rt.Line = 4960
-	rt.Line = 4960
+	rt.Line = 4964
+	rt.Line = 4964
 	return call_.Fail()
 }
 
@@ -13538,37 +13509,37 @@ func u_gen_a_Initial(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Initial_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// if not u_empty(p.expr) then {
-	rt.Line = 4966
+	rt.Line = 4970
 	ok1 := false
-	rt.Line = 4966
+	rt.Line = 4970
 	if _, ok := u_empty(rt.Field(p, "expr")); ok {
 		ok1 = true
 	}
 	if !ok1 {
 		// lab := @u_nextlab
-		rt.Line = 4967
+		rt.Line = 4971
 		if t1, ok := rt.Activate(u_nextlab); ok {
 			lab = t1
 		}
 		// put(s, u_init(lab))
-		rt.Line = 4968
+		rt.Line = 4972
 		rt.Put(s, rt.NewRecord(u_init, lab))
 		// put(s, u_mark(lab))
-		rt.Line = 4969
+		rt.Line = 4973
 		rt.Put(s, rt.NewRecord(u_mark, lab))
 		// u_gen(s, p.expr)
-		rt.Line = 4970
+		rt.Line = 4974
 		u_gen(s, rt.Field(p, "expr"))
 		// put(s, u_unmark())
-		rt.Line = 4971
+		rt.Line = 4975
 		rt.Put(s, rt.NewRecord(u_unmark))
 		// put(s, u_lab(lab))
-		rt.Line = 4972
+		rt.Line = 4976
 		rt.Put(s, rt.NewRecord(u_lab, lab))
 	}
 	// end
-	rt.Line = 4974
-	rt.Line = 4974
+	rt.Line = 4978
+	rt.Line = 4978
 	return call_.Fail()
 }
 
@@ -13579,11 +13550,11 @@ func u_gen_a_Invocable(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Invocable_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, p)
-	rt.Line = 4978
+	rt.Line = 4982
 	rt.Put(s, p)
 	// end
-	rt.Line = 4979
-	rt.Line = 4979
+	rt.Line = 4983
+	rt.Line = 4983
 	return call_.Fail()
 }
 
@@ -13594,11 +13565,11 @@ func u_gen_a_Link(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Link_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, p)
-	rt.Line = 4983
+	rt.Line = 4987
 	rt.Put(s, p)
 	// end
-	rt.Line = 4984
-	rt.Line = 4984
+	rt.Line = 4988
+	rt.Line = 4988
 	return call_.Fail()
 }
 
@@ -13609,15 +13580,15 @@ func u_gen_a_Intlit(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Intlit_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, u_int(u_constants[u_constkey(p)]))
-	rt.Line = 4990
+	rt.Line = 4994
 	if t1, ok := u_constkey(p); ok {
 		if t2, ok := rt.Index(u_constants, t1); ok {
 			rt.Put(s, rt.NewRecord(u_int, t2))
 		}
 	}
 	// end
-	rt.Line = 4991
-	rt.Line = 4991
+	rt.Line = 4995
+	rt.Line = 4995
 	return call_.Fail()
 }
 
@@ -13628,15 +13599,15 @@ func u_gen_a_Reallit(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Reallit_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, u_real(u_constants[u_constkey(p)]))
-	rt.Line = 4994
+	rt.Line = 4998
 	if t1, ok := u_constkey(p); ok {
 		if t2, ok := rt.Index(u_constants, t1); ok {
 			rt.Put(s, rt.NewRecord(u_real, t2))
 		}
 	}
 	// end
-	rt.Line = 4995
-	rt.Line = 4995
+	rt.Line = 4999
+	rt.Line = 4999
 	return call_.Fail()
 }
 
@@ -13647,15 +13618,15 @@ func u_gen_a_Stringlit(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Stringlit_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, u_str(u_constants[u_constkey(p)]))
-	rt.Line = 4998
+	rt.Line = 5002
 	if t1, ok := u_constkey(p); ok {
 		if t2, ok := rt.Index(u_constants, t1); ok {
 			rt.Put(s, rt.NewRecord(u_str, t2))
 		}
 	}
 	// end
-	rt.Line = 4999
-	rt.Line = 4999
+	rt.Line = 5003
+	rt.Line = 5003
 	return call_.Fail()
 }
 
@@ -13666,15 +13637,15 @@ func u_gen_a_Csetlit(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Csetlit_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, u_cset(u_constants[u_constkey(p)]))
-	rt.Line = 5002
+	rt.Line = 5006
 	if t1, ok := u_constkey(p); ok {
 		if t2, ok := rt.Index(u_constants, t1); ok {
 			rt.Put(s, rt.NewRecord(u_cset, t2))
 		}
 	}
 	// end
-	rt.Line = 5003
-	rt.Line = 5003
+	rt.Line = 5007
+	rt.Line = 5007
 	return call_.Fail()
 }
 
@@ -13685,7 +13656,7 @@ func u_constkey(p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_constkey_info, p)
 	defer func() { call_.Leave(recover(), p) }()
 	// return case type(p) of {
-	rt.Line = 5009
+	rt.Line = 5013
 	var t1 rt.V
 	ok1 := false
 	t2 := rt.Type(p)
@@ -13700,10 +13671,10 @@ func u_constkey(p rt.V) (rt.V, bool) {
 		t1 = rt.Cat(rt.Str("s"), rt.Field(p, "str"))
 		ok1 = true
 	case rt.Same(t2, rt.Str("a_Csetlit")):
-		rt.Line = 5013
+		rt.Line = 5017
 		var t3 rt.V
 		ok2 := false
-		rt.Line = 5013
+		rt.Line = 5017
 		if t4, ok := rt.Index(parse_note, p); ok {
 			if !t4.IsNull() {
 				t3 = t4
@@ -13711,7 +13682,7 @@ func u_constkey(p rt.V) (rt.V, bool) {
 			}
 		}
 		if !ok2 {
-			rt.Line = 5013
+			rt.Line = 5017
 			if t5, ok := rt.String(rt.Field(p, "str")); ok {
 				t3 = t5
 				ok2 = true
@@ -13723,7 +13694,7 @@ func u_constkey(p rt.V) (rt.V, bool) {
 		}
 	}
 	if ok1 {
-		rt.Line = 5009
+		rt.Line = 5013
 		return call_.Return(t1)
 	}
 	return call_.Fail()
@@ -13741,23 +13712,23 @@ func u_scan(p rt.V) (rt.V, bool) {
 	switch {
 	case rt.Same(t1, rt.Str("list")):
 		// every u_scan(!p)
-		rt.Line = 5025
+		rt.Line = 5029
 		for t2 := range rt.Bang(p) {
 			u_scan(t2)
 		}
 	case rt.Same(t1, rt.Str("a_Ident")):
 		// put(u_varList, p.id)
-		rt.Line = 5027
+		rt.Line = 5031
 		rt.Put(u_varList, rt.Field(p, "id"))
 	case rt.Same(t1, rt.Str("a_Intlit")), rt.Same(t1, rt.Str("a_Reallit")), rt.Same(t1, rt.Str("a_Stringlit")), rt.Same(t1, rt.Str("a_Csetlit")):
 		// "a_Intlit" | "a_Reallit" | "a_Stringlit" | "a_Csetlit": {
 		// k := u_constkey(p)
-		rt.Line = 5029
+		rt.Line = 5033
 		if t3, ok := u_constkey(p); ok {
 			k = t3
 		}
 		// /u_constants[k] := *u_constants & put(u_constList, k)
-		rt.Line = 5030
+		rt.Line = 5034
 		if t4, ok := rt.IndexVar(&u_constants, k); ok {
 			if rt.Deref(t4).IsNull() {
 				rt.Assign(t4, rt.Size(u_constants))
@@ -13766,48 +13737,48 @@ func u_scan(p rt.V) (rt.V, bool) {
 		}
 	case rt.Same(t1, rt.Str("a_Field")):
 		// u_scan(p.expr)
-		rt.Line = 5033
+		rt.Line = 5037
 		u_scan(rt.Field(p, "expr"))
 	case rt.Same(t1, rt.Str("a_Case")):
 		// "a_Case": {
 		// u_scan(p.expr)
-		rt.Line = 5035
+		rt.Line = 5039
 		u_scan(rt.Field(p, "expr"))
 		// c := (\p.dflt).coord
-		rt.Line = 5037
+		rt.Line = 5041
 		t5 := rt.Field(p, "dflt")
 		if !t5.IsNull() {
 			c = rt.Field(t5, "coord")
 		}
 		// every i := !p.clauseList do {
-		rt.Line = 5038
+		rt.Line = 5042
 		for i = range rt.Bang(rt.Field(p, "clauseList")) {
 			// if \c & (c.line < i.coord.line |
 			if !c.IsNull() && (rt.Lt(rt.Field(c, "line"), rt.Field(rt.Field(i, "coord"), "line")) || rt.Eq(rt.Field(c, "line"), rt.Field(rt.Field(i, "coord"), "line")) && rt.Lt(rt.Field(c, "column"), rt.Field(rt.Field(i, "coord"), "column"))) {
 				// (c.line = i.coord.line & c.column < i.coord.column)) then {
 				// u_scan(p.dflt)
-				rt.Line = 5041
+				rt.Line = 5045
 				u_scan(rt.Field(p, "dflt"))
 				// c := &null
-				rt.Line = 5042
+				rt.Line = 5046
 				c = rt.Null
 			}
 			// u_scan(i)
-			rt.Line = 5044
+			rt.Line = 5048
 			u_scan(i)
 		}
 		// if \c | (\p.dflt & /p.dflt.coord) then
-		rt.Line = 5046
+		rt.Line = 5050
 		ok1 := false
-		rt.Line = 5046
+		rt.Line = 5050
 		if !c.IsNull() {
 			ok1 = true
 		}
 		if !ok1 {
-			rt.Line = 5046
+			rt.Line = 5050
 			t6 := rt.Field(p, "dflt")
 			if !t6.IsNull() {
-				rt.Line = 5046
+				rt.Line = 5050
 				t7 := rt.Field(rt.Field(p, "dflt"), "coord")
 				if t7.IsNull() {
 					ok1 = true
@@ -13816,33 +13787,33 @@ func u_scan(p rt.V) (rt.V, bool) {
 		}
 		if ok1 {
 			// u_scan(p.dflt)
-			rt.Line = 5047
+			rt.Line = 5051
 			u_scan(rt.Field(p, "dflt"))
 		}
 	case rt.Same(t1, rt.Str("a_Scan")), rt.Same(t1, rt.Str("a_Sectionop")), rt.Same(t1, rt.Str("a_Binop")), rt.Same(t1, rt.Str("a_Unop")):
 		// "a_Scan" | "a_Sectionop" | "a_Binop" | "a_Unop": {
 		// every i := 2 to *p - 4 do
-		rt.Line = 5050
+		rt.Line = 5054
 		for i = range rt.To(rt.Int(2), rt.Sub(rt.Size(p), rt.Int(4))) {
 			// u_scan(p[i])
-			rt.Line = 5051
+			rt.Line = 5055
 			if t8, ok := rt.Index(p, i); ok {
 				u_scan(t8)
 			}
 		}
 	case rt.Same(t1, rt.Str("a_Key")), rt.Same(t1, rt.Str("a_Next")), rt.Same(t1, rt.Str("a_Fail")), rt.Same(t1, rt.Str("a_NoOp")), rt.Same(t1, rt.Str("a_Empty")), rt.Same(t1, rt.Str("null")), rt.Same(t1, rt.Str("string")), rt.Same(t1, rt.Str("integer")):
 		// &null
-		rt.Line = 5055
+		rt.Line = 5059
 	default:
 		// default: {
 		// if match("a_", type(p)) then
-		rt.Line = 5057
+		rt.Line = 5061
 		if _, ok := rt.Match(rt.Str("a_"), rt.Type(p)); ok {
 			// every i := 1 to *p - 4 do
-			rt.Line = 5058
+			rt.Line = 5062
 			for i = range rt.To(rt.Int(1), rt.Sub(rt.Size(p), rt.Int(4))) {
 				// u_scan(p[i])
-				rt.Line = 5059
+				rt.Line = 5063
 				if t9, ok := rt.Index(p, i); ok {
 					u_scan(t9)
 				}
@@ -13850,8 +13821,8 @@ func u_scan(p rt.V) (rt.V, bool) {
 		}
 	}
 	// end
-	rt.Line = 5062
-	rt.Line = 5062
+	rt.Line = 5066
+	rt.Line = 5066
 	return call_.Fail()
 }
 
@@ -13861,7 +13832,7 @@ var u_gen_a_Locals_info = &rt.ProcInfo{File: "itran.icn", Name: "u_gen_a_Locals"
 func u_gen_a_Locals(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Locals_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
-	rt.Line = 5066
+	rt.Line = 5070
 	return call_.Fail()
 }
 
@@ -13871,7 +13842,7 @@ var u_gen_a_Statics_info = &rt.ProcInfo{File: "itran.icn", Name: "u_gen_a_Static
 func u_gen_a_Statics(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Statics_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
-	rt.Line = 5070
+	rt.Line = 5074
 	return call_.Fail()
 }
 
@@ -13886,9 +13857,9 @@ func u_gen_a_ProcDecl(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_ProcDecl_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// \p.semantics | stop("ERROR: u_gen_File: the syntax tree has no semantic ",
-	rt.Line = 5078
+	rt.Line = 5082
 	ok1 := false
-	rt.Line = 5078
+	rt.Line = 5082
 	t1 := rt.Field(p, "semantics")
 	if !t1.IsNull() {
 		ok1 = true
@@ -13897,22 +13868,22 @@ func u_gen_a_ProcDecl(s, p rt.V) (rt.V, bool) {
 		rt.Stop(rt.Str("ERROR: u_gen_File: the syntax tree has no semantic "), rt.Str("information; run ast_sem before u_gen_File"))
 	}
 	// put(s, p)
-	rt.Line = 5081
+	rt.Line = 5085
 	rt.Put(s, p)
 	// u_constants := table()
-	rt.Line = 5083
+	rt.Line = 5087
 	u_constants = rt.TableOf(rt.Null)
 	// u_constList := []
-	rt.Line = 5084
+	rt.Line = 5088
 	u_constList = rt.NewList()
 	// u_varList := []
-	rt.Line = 5085
+	rt.Line = 5089
 	u_varList = rt.NewList()
 	// u_scan(p.code)
-	rt.Line = 5086
+	rt.Line = 5090
 	u_scan(rt.Field(p, "code"))
 	// u_nextlab := create ("L" || seq())
-	rt.Line = 5087
+	rt.Line = 5091
 	t2 := rt.Create(nil, func([]rt.V) iter.Seq[rt.V] {
 		return func(yield func(rt.V) bool) {
 			for t3 := range rt.Seq(rt.Null, rt.Null) {
@@ -13924,68 +13895,68 @@ func u_gen_a_ProcDecl(s, p rt.V) (rt.V, bool) {
 	})
 	u_nextlab = t2
 	// u_marks := 0
-	rt.Line = 5088
+	rt.Line = 5092
 	u_marks = rt.Int(0)
 	// write(u_u1, "proc ", p.ident.id)
-	rt.Line = 5090
+	rt.Line = 5094
 	rt.Write(u_u1, rt.Str("proc "), rt.Field(rt.Field(p, "ident"), "id"))
 	// c := p.ident.coord
-	rt.Line = 5091
+	rt.Line = 5095
 	c = rt.Field(rt.Field(p, "ident"), "coord")
 	// if \u_lastfile ~== c.file | /u_lastfile then {
-	rt.Line = 5092
+	rt.Line = 5096
 	ok2 := false
-	rt.Line = 5092
+	rt.Line = 5096
 	if !u_lastfile.IsNull() {
 		if rt.SNe(u_lastfile, rt.Field(c, "file")) {
 			ok2 = true
 		}
 	}
 	if !ok2 {
-		rt.Line = 5092
+		rt.Line = 5096
 		if u_lastfile.IsNull() {
 			ok2 = true
 		}
 	}
 	if ok2 {
 		// write(u_u1, "\tfilen\t", c.file)
-		rt.Line = 5093
+		rt.Line = 5097
 		rt.Write(u_u1, rt.Str("\tfilen\t"), rt.Field(c, "file"))
 		// u_lastfile := c.file
-		rt.Line = 5094
+		rt.Line = 5098
 		u_lastfile = rt.Field(c, "file")
 	}
 	// u_local_declarations(p)
-	rt.Line = 5096
+	rt.Line = 5100
 	u_local_declarations(p)
 	// u_constant_declarations()
-	rt.Line = 5097
+	rt.Line = 5101
 	u_constant_declarations()
 	// write(u_u1, "\tdeclend")
-	rt.Line = 5098
+	rt.Line = 5102
 	rt.Write(u_u1, rt.Str("\tdeclend"))
 	// code := []
-	rt.Line = 5100
+	rt.Line = 5104
 	code = rt.NewList()
 	// u_coord(code, p.ident)
-	rt.Line = 5101
+	rt.Line = 5105
 	u_coord(code, rt.Field(p, "ident"))
 	// u_gen(code, p.code)
-	rt.Line = 5102
+	rt.Line = 5106
 	u_gen(code, rt.Field(p, "code"))
 	// every write(u_u1, u_emit(!code))
-	rt.Line = 5103
+	rt.Line = 5107
 	for t4 := range rt.Bang(code) {
 		if t5, ok := u_emit(t4); ok {
 			rt.Write(u_u1, t5)
 		}
 	}
 	// write(u_u1, "\tend")
-	rt.Line = 5104
+	rt.Line = 5108
 	rt.Write(u_u1, rt.Str("\tend"))
 	// end
-	rt.Line = 5105
-	rt.Line = 5105
+	rt.Line = 5109
+	rt.Line = 5109
 	return call_.Fail()
 }
 
@@ -13997,78 +13968,78 @@ func u_local_declarations(p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_local_declarations_info, p)
 	defer func() { call_.Leave(recover(), p) }()
 	// i := 0
-	rt.Line = 5110
+	rt.Line = 5114
 	i = rt.Int(0)
 	// seen := u_variables := table()
-	rt.Line = 5111
+	rt.Line = 5115
 	u_variables = rt.TableOf(rt.Null)
 	seen = u_variables
 	// every x := !p.paramList do {
-	rt.Line = 5112
+	rt.Line = 5116
 	for x = range rt.Bang(rt.Field(p, "paramList")) {
 		// write(u_u1, "\tlocal\t", i, ",", "001000", ",", x.id)
-		rt.Line = 5113
+		rt.Line = 5117
 		rt.Write(u_u1, rt.Str("\tlocal\t"), i, rt.Str(","), rt.Str("001000"), rt.Str(","), rt.Field(x, "id"))
 		// seen[x.id] := i
-		rt.Line = 5114
+		rt.Line = 5118
 		if t1, ok := rt.IndexVar(&seen, rt.Field(x, "id")); ok {
 			rt.Assign(t1, i)
 		}
 		// i +:= 1
-		rt.Line = 5115
+		rt.Line = 5119
 		i = rt.Add(i, rt.Int(1))
 	}
 	// every x := !p.localsList do {
-	rt.Line = 5117
+	rt.Line = 5121
 	for x = range rt.Bang(rt.Field(p, "localsList")) {
 		// every k := !x.idList do {
-		rt.Line = 5118
+		rt.Line = 5122
 		for k = range rt.Bang(rt.Field(x, "idList")) {
 			// write(u_u1, "\tlocal\t", i, ",",
-			rt.Line = 5119
-			rt.Line = 5120
+			rt.Line = 5123
+			rt.Line = 5124
 			var t2 rt.V
 			if rt.SEq(rt.Type(x), rt.Str("a_Statics")) {
 				t2 = rt.Str("000040")
 			} else {
 				t2 = rt.Str("000020")
 			}
-			rt.Line = 5119
+			rt.Line = 5123
 			rt.Write(u_u1, rt.Str("\tlocal\t"), i, rt.Str(","), t2, rt.Str(","), rt.Field(k, "id"))
 			// seen[k.id] := i
-			rt.Line = 5122
+			rt.Line = 5126
 			if t3, ok := rt.IndexVar(&seen, rt.Field(k, "id")); ok {
 				rt.Assign(t3, i)
 			}
 			// i +:= 1
-			rt.Line = 5123
+			rt.Line = 5127
 			i = rt.Add(i, rt.Int(1))
 		}
 	}
 	// every x := !u_varList do {
-	rt.Line = 5127
+	rt.Line = 5131
 	for x = range rt.Bang(u_varList) {
 		// if /seen[x] then {
-		rt.Line = 5128
+		rt.Line = 5132
 		if t4, ok := rt.Index(seen, x); ok {
 			if t4.IsNull() {
 				// seen[x] := i
-				rt.Line = 5129
+				rt.Line = 5133
 				if t5, ok := rt.IndexVar(&seen, x); ok {
 					rt.Assign(t5, i)
 				}
 				// write(u_u1, "\tlocal\t", i, ",", "000000", ",", x)
-				rt.Line = 5130
+				rt.Line = 5134
 				rt.Write(u_u1, rt.Str("\tlocal\t"), i, rt.Str(","), rt.Str("000000"), rt.Str(","), x)
 				// i +:= 1
-				rt.Line = 5131
+				rt.Line = 5135
 				i = rt.Add(i, rt.Int(1))
 			}
 		}
 	}
 	// end
-	rt.Line = 5134
-	rt.Line = 5134
+	rt.Line = 5138
+	rt.Line = 5138
 	return call_.Fail()
 }
 
@@ -14080,72 +14051,72 @@ func u_constant_declarations() (rt.V, bool) {
 	call_ := rt.Begin(u_constant_declarations_info)
 	defer func() { call_.Leave(recover()) }()
 	// every i := 1 to *u_constList do {
-	rt.Line = 5139
+	rt.Line = 5143
 	for t1, t2 := 1, rt.Len(u_constList); t1 <= t2; t1++ {
 		i = rt.Int(t1)
 		// k := u_constList[i]
-		rt.Line = 5140
+		rt.Line = 5144
 		if t3, ok := rt.Index(u_constList, i); ok {
 			k = t3
 		}
 		// x := k[2:0]
-		rt.Line = 5141
+		rt.Line = 5145
 		if t4, ok := rt.Section(k, rt.Int(2), rt.Int(0)); ok {
 			x = t4
 		}
 		// writes(u_u1, "\tcon\t", i-1, ",")
-		rt.Line = 5142
+		rt.Line = 5146
 		rt.Writes(u_u1, rt.Str("\tcon\t"), rt.Sub(i, rt.Int(1)), rt.Str(","))
 		// case k[1] of {
-		rt.Line = 5143
+		rt.Line = 5147
 		if t5, ok := rt.Index(k, rt.Int(1)); ok {
 			switch {
 			case rt.Same(t5, rt.Str("s")):
 				// "s": {
 				// writes(u_u1, "010000", ",", *x)
-				rt.Line = 5145
+				rt.Line = 5149
 				rt.Writes(u_u1, rt.Str("010000"), rt.Str(","), rt.Size(x))
 				// every writes(u_u1, ",", u_octal(ord(!x)))
-				rt.Line = 5146
+				rt.Line = 5150
 				for t6 := range rt.Bang(x) {
 					if t7, ok := u_octal(rt.Ord(t6)); ok {
 						rt.Writes(u_u1, rt.Str(","), t7)
 					}
 				}
 				// write(u_u1)
-				rt.Line = 5147
+				rt.Line = 5151
 				rt.Write(u_u1)
 			case rt.Same(t5, rt.Str("c")):
 				// "c": {
 				// writes(u_u1, "020000", ",", *x)
-				rt.Line = 5150
+				rt.Line = 5154
 				rt.Writes(u_u1, rt.Str("020000"), rt.Str(","), rt.Size(x))
 				// every writes(u_u1, ",", u_octal(ord(!x)))
-				rt.Line = 5151
+				rt.Line = 5155
 				for t8 := range rt.Bang(x) {
 					if t9, ok := u_octal(rt.Ord(t8)); ok {
 						rt.Writes(u_u1, rt.Str(","), t9)
 					}
 				}
 				// write(u_u1)
-				rt.Line = 5152
+				rt.Line = 5156
 				rt.Write(u_u1)
 			case rt.Same(t5, rt.Str("i")):
 				// "i": {
 				// write(u_u1, "002000", ",", *x, ",", x)
-				rt.Line = 5155
+				rt.Line = 5159
 				rt.Write(u_u1, rt.Str("002000"), rt.Str(","), rt.Size(x), rt.Str(","), x)
 			case rt.Same(t5, rt.Str("r")):
 				// "r": {
 				// write(u_u1, "004000", ",", x)
-				rt.Line = 5158
+				rt.Line = 5162
 				rt.Write(u_u1, rt.Str("004000"), rt.Str(","), x)
 			}
 		}
 	}
 	// end
-	rt.Line = 5162
-	rt.Line = 5162
+	rt.Line = 5166
+	rt.Line = 5166
 	return call_.Fail()
 }
 
@@ -14157,61 +14128,61 @@ func u_gen_a_ProcBody(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_ProcBody_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// every index := 1 to *p.nexprList do {
-	rt.Line = 5171
+	rt.Line = 5175
 	for t1, t2 := 1, rt.Len(rt.Field(p, "nexprList")); t1 <= t2; t1++ {
 		index = rt.Int(t1)
 		// i := p.nexprList[index]
-		rt.Line = 5172
+		rt.Line = 5176
 		if t3, ok := rt.Index(rt.Field(p, "nexprList"), index); ok {
 			i = t3
 		}
 		// if type(i) == "a_Empty" & index = *p.nexprList then {
 		if rt.SEq(rt.Type(i), rt.Str("a_Empty")) && rt.Eq(index, rt.Size(rt.Field(p, "nexprList"))) {
 			// put(s, u_pnull())
-			rt.Line = 5174
+			rt.Line = 5178
 			rt.Put(s, rt.NewRecord(u_pnull))
 		} else {
 			// } else {
 			// lab := @u_nextlab
-			rt.Line = 5176
+			rt.Line = 5180
 			if t4, ok := rt.Activate(u_nextlab); ok {
 				lab = t4
 			}
 			// put(s, u_mark(lab))
-			rt.Line = 5177
+			rt.Line = 5181
 			rt.Put(s, rt.NewRecord(u_mark, lab))
 			// u_gen(s, i)
-			rt.Line = 5178
+			rt.Line = 5182
 			u_gen(s, i)
 			// put(s, u_unmark())
-			rt.Line = 5179
+			rt.Line = 5183
 			rt.Put(s, rt.NewRecord(u_unmark))
 			// put(s, u_lab(lab))
-			rt.Line = 5180
+			rt.Line = 5184
 			rt.Put(s, rt.NewRecord(u_lab, lab))
 		}
 	}
 	// if *p.nexprList > 0 & type(p.nexprList[-1]) ~== "a_Empty" then {
-	rt.Line = 5183
+	rt.Line = 5187
 	if rt.Gt(rt.Size(rt.Field(p, "nexprList")), rt.Int(0)) {
-		rt.Line = 5183
+		rt.Line = 5187
 		if t5, ok := rt.Index(rt.Field(p, "nexprList"), rt.Int(-1)); ok {
 			if rt.SNe(rt.Type(t5), rt.Str("a_Empty")) {
 				// put(s, u_pnull())
-				rt.Line = 5184
+				rt.Line = 5188
 				rt.Put(s, rt.NewRecord(u_pnull))
 			}
 		}
 	}
 	// u_coord(s, p)
-	rt.Line = 5186
+	rt.Line = 5190
 	u_coord(s, p)
 	// put(s, u_pfail())
-	rt.Line = 5187
+	rt.Line = 5191
 	rt.Put(s, rt.NewRecord(u_pfail))
 	// end
-	rt.Line = 5188
-	rt.Line = 5188
+	rt.Line = 5192
+	rt.Line = 5192
 	return call_.Fail()
 }
 
@@ -14222,11 +14193,11 @@ func u_gen_a_Record(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Record_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, p)
-	rt.Line = 5192
+	rt.Line = 5196
 	rt.Put(s, p)
 	// end
-	rt.Line = 5193
-	rt.Line = 5193
+	rt.Line = 5197
+	rt.Line = 5197
 	return call_.Fail()
 }
 
@@ -14238,12 +14209,12 @@ func u_gen_a_Repeat(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Repeat_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// lab := @u_nextlab
-	rt.Line = 5199
+	rt.Line = 5203
 	if t1, ok := rt.Activate(u_nextlab); ok {
 		lab = t1
 	}
 	// p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks)
-	rt.Line = 5200
+	rt.Line = 5204
 	t2 := rt.FieldVar(p, "ir")
 	if t3, ok := rt.Activate(u_nextlab); ok {
 		if t4, ok := rt.Activate(u_nextlab); ok {
@@ -14251,35 +14222,35 @@ func u_gen_a_Repeat(s, p rt.V) (rt.V, bool) {
 		}
 	}
 	// u_marks +:= 1
-	rt.Line = 5201
+	rt.Line = 5205
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// put(s, u_lab(lab))
-	rt.Line = 5202
+	rt.Line = 5206
 	rt.Put(s, rt.NewRecord(u_lab, lab))
 	// put(s, u_mark(lab))
-	rt.Line = 5203
+	rt.Line = 5207
 	rt.Put(s, rt.NewRecord(u_mark, lab))
 	// u_gen(s, p.expr)
-	rt.Line = 5204
+	rt.Line = 5208
 	u_gen(s, rt.Field(p, "expr"))
 	// put(s, u_lab(p.ir.nextlab))
-	rt.Line = 5205
+	rt.Line = 5209
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "nextlab")))
 	// put(s, u_unmark())
-	rt.Line = 5206
+	rt.Line = 5210
 	rt.Put(s, rt.NewRecord(u_unmark))
 	// put(s, u_goto(lab))
-	rt.Line = 5207
+	rt.Line = 5211
 	rt.Put(s, rt.NewRecord(u_goto, lab))
 	// put(s, u_lab(p.ir.breaklab))
-	rt.Line = 5208
+	rt.Line = 5212
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "breaklab")))
 	// u_marks -:= 1
-	rt.Line = 5209
+	rt.Line = 5213
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// end
-	rt.Line = 5210
-	rt.Line = 5210
+	rt.Line = 5214
+	rt.Line = 5214
 	return call_.Fail()
 }
 
@@ -14291,40 +14262,40 @@ func u_gen_a_Return(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Return_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// lab := @u_nextlab
-	rt.Line = 5216
+	rt.Line = 5220
 	if t1, ok := rt.Activate(u_nextlab); ok {
 		lab = t1
 	}
 	// put(s, u_mark(lab))
-	rt.Line = 5217
+	rt.Line = 5221
 	rt.Put(s, rt.NewRecord(u_mark, lab))
 	// u_marks +:= 1
-	rt.Line = 5218
+	rt.Line = 5222
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// u_gen(s, p.expr)
-	rt.Line = 5219
+	rt.Line = 5223
 	u_gen(s, rt.Field(p, "expr"))
 	// u_marks -:= 1
-	rt.Line = 5220
+	rt.Line = 5224
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// u_coord(s, p)
-	rt.Line = 5221
+	rt.Line = 5225
 	u_coord(s, p)
 	// put(s, u_pret())
-	rt.Line = 5222
+	rt.Line = 5226
 	rt.Put(s, rt.NewRecord(u_pret))
 	// put(s, u_lab(lab))
-	rt.Line = 5223
+	rt.Line = 5227
 	rt.Put(s, rt.NewRecord(u_lab, lab))
 	// u_coord(s, p)
-	rt.Line = 5224
+	rt.Line = 5228
 	u_coord(s, p)
 	// put(s, u_pfail())
-	rt.Line = 5225
+	rt.Line = 5229
 	rt.Put(s, rt.NewRecord(u_pfail))
 	// end
-	rt.Line = 5226
-	rt.Line = 5226
+	rt.Line = 5230
+	rt.Line = 5230
 	return call_.Fail()
 }
 
@@ -14335,14 +14306,14 @@ func u_gen_a_Fail(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Fail_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// u_coord(s, p)
-	rt.Line = 5230
+	rt.Line = 5234
 	u_coord(s, p)
 	// put(s, u_pfail())
-	rt.Line = 5231
+	rt.Line = 5235
 	rt.Put(s, rt.NewRecord(u_pfail))
 	// end
-	rt.Line = 5232
-	rt.Line = 5232
+	rt.Line = 5236
+	rt.Line = 5236
 	return call_.Fail()
 }
 
@@ -14353,7 +14324,7 @@ func u_gen_a_Suspend(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Suspend_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks, "every")
-	rt.Line = 5236
+	rt.Line = 5240
 	t1 := rt.FieldVar(p, "ir")
 	if t2, ok := rt.Activate(u_nextlab); ok {
 		if t3, ok := rt.Activate(u_nextlab); ok {
@@ -14361,66 +14332,66 @@ func u_gen_a_Suspend(s, p rt.V) (rt.V, bool) {
 		}
 	}
 	// u_marks +:= 1
-	rt.Line = 5237
+	rt.Line = 5241
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// put(s, u_mark0())
-	rt.Line = 5238
+	rt.Line = 5242
 	rt.Put(s, rt.NewRecord(u_mark0))
 	// u_gen(s, p.expr)
-	rt.Line = 5239
+	rt.Line = 5243
 	u_gen(s, rt.Field(p, "expr"))
 	// u_coord(s, p)
-	rt.Line = 5240
+	rt.Line = 5244
 	u_coord(s, p)
 	// put(s, u_psusp())
-	rt.Line = 5241
+	rt.Line = 5245
 	rt.Put(s, rt.NewRecord(u_psusp))
 	// put(s, u_pop())
-	rt.Line = 5242
+	rt.Line = 5246
 	rt.Put(s, rt.NewRecord(u_pop))
 	// if not u_empty(p.body) then {
-	rt.Line = 5243
+	rt.Line = 5247
 	ok1 := false
-	rt.Line = 5243
+	rt.Line = 5247
 	if _, ok := u_empty(rt.Field(p, "body")); ok {
 		ok1 = true
 	}
 	if !ok1 {
 		// put(s, u_mark0())
-		rt.Line = 5244
+		rt.Line = 5248
 		rt.Put(s, rt.NewRecord(u_mark0))
 		// u_marks +:= 1
-		rt.Line = 5245
+		rt.Line = 5249
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// p.ir.everyflag := &null
-		rt.Line = 5246
+		rt.Line = 5250
 		t4 := rt.FieldVar(rt.Field(p, "ir"), "everyflag")
 		rt.Assign(t4, rt.Null)
 		// u_gen(s, p.body)
-		rt.Line = 5247
+		rt.Line = 5251
 		u_gen(s, rt.Field(p, "body"))
 		// u_marks -:= 1
-		rt.Line = 5248
+		rt.Line = 5252
 		u_marks = rt.Sub(u_marks, rt.Int(1))
 		// put(s, u_unmark())
-		rt.Line = 5249
+		rt.Line = 5253
 		rt.Put(s, rt.NewRecord(u_unmark))
 	}
 	// put(s, u_lab(p.ir.nextlab))
-	rt.Line = 5251
+	rt.Line = 5255
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "nextlab")))
 	// put(s, u_efail())
-	rt.Line = 5252
+	rt.Line = 5256
 	rt.Put(s, rt.NewRecord(u_efail))
 	// put(s, u_lab(p.ir.breaklab))
-	rt.Line = 5253
+	rt.Line = 5257
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "breaklab")))
 	// u_marks -:= 1
-	rt.Line = 5254
+	rt.Line = 5258
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// end
-	rt.Line = 5255
-	rt.Line = 5255
+	rt.Line = 5259
+	rt.Line = 5259
 	return call_.Fail()
 }
 
@@ -14432,17 +14403,17 @@ func u_gen_a_Until(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Until_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// exprlab := @u_nextlab
-	rt.Line = 5261
+	rt.Line = 5265
 	if t1, ok := rt.Activate(u_nextlab); ok {
 		exprlab = t1
 	}
 	// bodylab := @u_nextlab
-	rt.Line = 5262
+	rt.Line = 5266
 	if t2, ok := rt.Activate(u_nextlab); ok {
 		bodylab = t2
 	}
 	// p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks)
-	rt.Line = 5263
+	rt.Line = 5267
 	t3 := rt.FieldVar(p, "ir")
 	if t4, ok := rt.Activate(u_nextlab); ok {
 		if t5, ok := rt.Activate(u_nextlab); ok {
@@ -14450,50 +14421,50 @@ func u_gen_a_Until(s, p rt.V) (rt.V, bool) {
 		}
 	}
 	// u_marks +:= 1
-	rt.Line = 5264
+	rt.Line = 5268
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// put(s, u_lab(exprlab))
-	rt.Line = 5265
+	rt.Line = 5269
 	rt.Put(s, rt.NewRecord(u_lab, exprlab))
 	// put(s, u_mark(bodylab))
-	rt.Line = 5266
+	rt.Line = 5270
 	rt.Put(s, rt.NewRecord(u_mark, bodylab))
 	// u_gen(s, p.expr)
-	rt.Line = 5267
+	rt.Line = 5271
 	u_gen(s, rt.Field(p, "expr"))
 	// put(s, u_unmark())
-	rt.Line = 5268
+	rt.Line = 5272
 	rt.Put(s, rt.NewRecord(u_unmark))
 	// put(s, u_efail())
-	rt.Line = 5269
+	rt.Line = 5273
 	rt.Put(s, rt.NewRecord(u_efail))
 	// put(s, u_lab(bodylab))
-	rt.Line = 5270
+	rt.Line = 5274
 	rt.Put(s, rt.NewRecord(u_lab, bodylab))
 	// put(s, u_mark(exprlab))
-	rt.Line = 5271
+	rt.Line = 5275
 	rt.Put(s, rt.NewRecord(u_mark, exprlab))
 	// u_gen(s, p.body)
-	rt.Line = 5272
+	rt.Line = 5276
 	u_gen(s, rt.Field(p, "body"))
 	// put(s, u_lab(p.ir.nextlab))
-	rt.Line = 5273
+	rt.Line = 5277
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "nextlab")))
 	// put(s, u_unmark())
-	rt.Line = 5274
+	rt.Line = 5278
 	rt.Put(s, rt.NewRecord(u_unmark))
 	// put(s, u_goto(exprlab))
-	rt.Line = 5275
+	rt.Line = 5279
 	rt.Put(s, rt.NewRecord(u_goto, exprlab))
 	// put(s, u_lab(p.ir.breaklab))
-	rt.Line = 5276
+	rt.Line = 5280
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "breaklab")))
 	// u_marks -:= 1
-	rt.Line = 5277
+	rt.Line = 5281
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// end
-	rt.Line = 5278
-	rt.Line = 5278
+	rt.Line = 5282
+	rt.Line = 5282
 	return call_.Fail()
 }
 
@@ -14505,12 +14476,12 @@ func u_gen_a_While(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_While_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// lab := @u_nextlab
-	rt.Line = 5284
+	rt.Line = 5288
 	if t1, ok := rt.Activate(u_nextlab); ok {
 		lab = t1
 	}
 	// p.ir := u_loopinfo(@u_nextlab, @u_nextlab, u_marks)
-	rt.Line = 5285
+	rt.Line = 5289
 	t2 := rt.FieldVar(p, "ir")
 	if t3, ok := rt.Activate(u_nextlab); ok {
 		if t4, ok := rt.Activate(u_nextlab); ok {
@@ -14518,53 +14489,53 @@ func u_gen_a_While(s, p rt.V) (rt.V, bool) {
 		}
 	}
 	// u_marks +:= 1
-	rt.Line = 5286
+	rt.Line = 5290
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// put(s, u_lab(lab))
-	rt.Line = 5287
+	rt.Line = 5291
 	rt.Put(s, rt.NewRecord(u_lab, lab))
 	// put(s, u_mark0())
-	rt.Line = 5288
+	rt.Line = 5292
 	rt.Put(s, rt.NewRecord(u_mark0))
 	// u_gen(s, p.expr)
-	rt.Line = 5289
+	rt.Line = 5293
 	u_gen(s, rt.Field(p, "expr"))
 	// if not u_empty(p.body) then {
-	rt.Line = 5290
+	rt.Line = 5294
 	ok1 := false
-	rt.Line = 5290
+	rt.Line = 5294
 	if _, ok := u_empty(rt.Field(p, "body")); ok {
 		ok1 = true
 	}
 	if !ok1 {
 		// put(s, u_unmark())
-		rt.Line = 5291
+		rt.Line = 5295
 		rt.Put(s, rt.NewRecord(u_unmark))
 		// put(s, u_mark(lab))
-		rt.Line = 5292
+		rt.Line = 5296
 		rt.Put(s, rt.NewRecord(u_mark, lab))
 		// u_gen(s, p.body)
-		rt.Line = 5293
+		rt.Line = 5297
 		u_gen(s, rt.Field(p, "body"))
 	}
 	// put(s, u_lab(p.ir.nextlab))
-	rt.Line = 5295
+	rt.Line = 5299
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "nextlab")))
 	// put(s, u_unmark())
-	rt.Line = 5296
+	rt.Line = 5300
 	rt.Put(s, rt.NewRecord(u_unmark))
 	// put(s, u_goto(lab))
-	rt.Line = 5297
+	rt.Line = 5301
 	rt.Put(s, rt.NewRecord(u_goto, lab))
 	// put(s, u_lab(p.ir.breaklab))
-	rt.Line = 5298
+	rt.Line = 5302
 	rt.Put(s, rt.NewRecord(u_lab, rt.Field(rt.Field(p, "ir"), "breaklab")))
 	// u_marks -:= 1
-	rt.Line = 5299
+	rt.Line = 5303
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// end
-	rt.Line = 5300
-	rt.Line = 5300
+	rt.Line = 5304
+	rt.Line = 5304
 	return call_.Fail()
 }
 
@@ -14576,43 +14547,43 @@ func u_gen_a_Create(s, p, loc rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Create_info, s, p, loc)
 	defer func() { call_.Leave(recover(), s, p, loc) }()
 	// exprlab := @u_nextlab
-	rt.Line = 5306
+	rt.Line = 5310
 	if t1, ok := rt.Activate(u_nextlab); ok {
 		exprlab = t1
 	}
 	// faillab := @u_nextlab
-	rt.Line = 5307
+	rt.Line = 5311
 	if t2, ok := rt.Activate(u_nextlab); ok {
 		faillab = t2
 	}
 	// createlab := @u_nextlab
-	rt.Line = 5308
+	rt.Line = 5312
 	if t3, ok := rt.Activate(u_nextlab); ok {
 		createlab = t3
 	}
 	// put(s, u_goto(createlab))
-	rt.Line = 5309
+	rt.Line = 5313
 	rt.Put(s, rt.NewRecord(u_goto, createlab))
 	// put(s, u_lab(exprlab))
-	rt.Line = 5310
+	rt.Line = 5314
 	rt.Put(s, rt.NewRecord(u_lab, exprlab))
 	// put(s, u_pop())
-	rt.Line = 5311
+	rt.Line = 5315
 	rt.Put(s, rt.NewRecord(u_pop))
 	// put(s, u_mark(faillab))
-	rt.Line = 5312
+	rt.Line = 5316
 	rt.Put(s, rt.NewRecord(u_mark, faillab))
 	// u_marks +:= 1
-	rt.Line = 5313
+	rt.Line = 5317
 	u_marks = rt.Add(u_marks, rt.Int(1))
 	// u_gen(s, p.expr)
-	rt.Line = 5314
+	rt.Line = 5318
 	u_gen(s, rt.Field(p, "expr"))
 	// u_marks -:= 1
-	rt.Line = 5315
+	rt.Line = 5319
 	u_marks = rt.Sub(u_marks, rt.Int(1))
 	// u_coord(s, if /p.coord then loc else p)
-	rt.Line = 5316
+	rt.Line = 5320
 	var t4 rt.V
 	ok1 := false
 	t5 := rt.Field(p, "coord")
@@ -14626,29 +14597,29 @@ func u_gen_a_Create(s, p, loc rt.V) (rt.V, bool) {
 	}
 	u_coord(s, t4)
 	// put(s, u_coret())
-	rt.Line = 5317
+	rt.Line = 5321
 	rt.Put(s, rt.NewRecord(u_coret))
 	// put(s, u_efail())
-	rt.Line = 5318
+	rt.Line = 5322
 	rt.Put(s, rt.NewRecord(u_efail))
 	// put(s, u_lab(faillab))
-	rt.Line = 5319
+	rt.Line = 5323
 	rt.Put(s, rt.NewRecord(u_lab, faillab))
 	// put(s, u_cofail())
-	rt.Line = 5320
+	rt.Line = 5324
 	rt.Put(s, rt.NewRecord(u_cofail))
 	// put(s, u_goto(faillab))
-	rt.Line = 5321
+	rt.Line = 5325
 	rt.Put(s, rt.NewRecord(u_goto, faillab))
 	// put(s, u_lab(createlab))
-	rt.Line = 5322
+	rt.Line = 5326
 	rt.Put(s, rt.NewRecord(u_lab, createlab))
 	// put(s, u_create(exprlab))
-	rt.Line = 5323
+	rt.Line = 5327
 	rt.Put(s, rt.NewRecord(u_create, exprlab))
 	// end
-	rt.Line = 5324
-	rt.Line = 5324
+	rt.Line = 5328
+	rt.Line = 5328
 	return call_.Fail()
 }
 
@@ -14659,11 +14630,11 @@ func u_gen_a_Ident(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Ident_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, u_var(p.id))
-	rt.Line = 5328
+	rt.Line = 5332
 	rt.Put(s, rt.NewRecord(u_var, rt.Field(p, "id")))
 	// end
-	rt.Line = 5329
-	rt.Line = 5329
+	rt.Line = 5333
+	rt.Line = 5333
 	return call_.Fail()
 }
 
@@ -14677,11 +14648,11 @@ func u_keywords() (rt.V, bool) {
 	if !u_keywords_started {
 		u_keywords_started = true
 		// initial kw := set(["allocated", "ascii", "clock", "col", "collections",
-		rt.Line = 5334
+		rt.Line = 5338
 		u_keywords_kw = rt.SetOf(rt.NewList(rt.Str("allocated"), rt.Str("ascii"), rt.Str("clock"), rt.Str("col"), rt.Str("collections"), rt.Str("column"), rt.Str("control"), rt.Str("cset"), rt.Str("current"), rt.Str("date"), rt.Str("dateline"), rt.Str("digits"), rt.Str("dump"), rt.Str("e"), rt.Str("error"), rt.Str("errornumber"), rt.Str("errortext"), rt.Str("errorvalue"), rt.Str("errout"), rt.Str("eventcode"), rt.Str("eventsource"), rt.Str("eventvalue"), rt.Str("fail"), rt.Str("features"), rt.Str("file"), rt.Str("host"), rt.Str("input"), rt.Str("interval"), rt.Str("lcase"), rt.Str("ldrag"), rt.Str("letters"), rt.Str("level"), rt.Str("line"), rt.Str("lpress"), rt.Str("lrelease"), rt.Str("main"), rt.Str("mdrag"), rt.Str("meta"), rt.Str("mpress"), rt.Str("mrelease"), rt.Str("null"), rt.Str("output"), rt.Str("phi"), rt.Str("pi"), rt.Str("pos"), rt.Str("progname"), rt.Str("random"), rt.Str("rdrag"), rt.Str("regions"), rt.Str("resize"), rt.Str("row"), rt.Str("rpress"), rt.Str("rrelease"), rt.Str("shift"), rt.Str("source"), rt.Str("storage"), rt.Str("subject"), rt.Str("time"), rt.Str("trace"), rt.Str("ucase"), rt.Str("version"), rt.Str("window"), rt.Str("x"), rt.Str("y")))
 	}
 	// return kw
-	rt.Line = 5344
+	rt.Line = 5348
 	return call_.Return(rt.Ref(&u_keywords_kw))
 }
 
@@ -14693,26 +14664,26 @@ func u_gen_a_Next(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Next_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// loop := p.semantics.target_loop
-	rt.Line = 5351
+	rt.Line = 5355
 	loop = rt.Field(rt.Field(p, "semantics"), "target_loop")
 	// if /loop.ir.everyflag then {
-	rt.Line = 5352
+	rt.Line = 5356
 	t1 := rt.Field(rt.Field(loop, "ir"), "everyflag")
 	if t1.IsNull() {
 		// every 1 to u_marks - loop.ir.marks - 1 do {
-		rt.Line = 5353
+		rt.Line = 5357
 		for range rt.To(rt.Int(1), rt.Sub(rt.Sub(u_marks, rt.Field(rt.Field(loop, "ir"), "marks")), rt.Int(1))) {
 			// put(s, u_unmark())
-			rt.Line = 5354
+			rt.Line = 5358
 			rt.Put(s, rt.NewRecord(u_unmark))
 		}
 	}
 	// put(s, u_goto(loop.ir.nextlab))
-	rt.Line = 5357
+	rt.Line = 5361
 	rt.Put(s, rt.NewRecord(u_goto, rt.Field(rt.Field(loop, "ir"), "nextlab")))
 	// end
-	rt.Line = 5358
-	rt.Line = 5358
+	rt.Line = 5362
+	rt.Line = 5362
 	return call_.Fail()
 }
 
@@ -14724,33 +14695,33 @@ func u_gen_a_Break(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Break_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// loop := p.semantics.target_loop
-	rt.Line = 5364
+	rt.Line = 5368
 	loop = rt.Field(rt.Field(p, "semantics"), "target_loop")
 	// every 1 to u_marks - loop.ir.marks do {
-	rt.Line = 5365
+	rt.Line = 5369
 	for range rt.To(rt.Int(1), rt.Sub(u_marks, rt.Field(rt.Field(loop, "ir"), "marks"))) {
 		// put(s, u_unmark())
-		rt.Line = 5366
+		rt.Line = 5370
 		rt.Put(s, rt.NewRecord(u_unmark))
 	}
 	// saved := u_marks
-	rt.Line = 5369
+	rt.Line = 5373
 	saved = u_marks
 	// u_marks := loop.ir.marks
-	rt.Line = 5370
+	rt.Line = 5374
 	u_marks = rt.Field(rt.Field(loop, "ir"), "marks")
 	// u_gen(s, p.expr)
-	rt.Line = 5371
+	rt.Line = 5375
 	u_gen(s, rt.Field(p, "expr"))
 	// u_marks := saved
-	rt.Line = 5372
+	rt.Line = 5376
 	u_marks = saved
 	// put(s, u_goto(loop.ir.breaklab))
-	rt.Line = 5373
+	rt.Line = 5377
 	rt.Put(s, rt.NewRecord(u_goto, rt.Field(rt.Field(loop, "ir"), "breaklab")))
 	// end
-	rt.Line = 5374
-	rt.Line = 5374
+	rt.Line = 5378
+	rt.Line = 5378
 	return call_.Fail()
 }
 
@@ -14761,40 +14732,40 @@ func u_gen_a_ToBy(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_ToBy_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, u_pnull())
-	rt.Line = 5378
+	rt.Line = 5382
 	rt.Put(s, rt.NewRecord(u_pnull))
 	// u_gen(s, p.fromexpr)
-	rt.Line = 5379
+	rt.Line = 5383
 	u_gen(s, rt.Field(p, "fromexpr"))
 	// u_gen(s, p.toexpr)
-	rt.Line = 5380
+	rt.Line = 5384
 	u_gen(s, rt.Field(p, "toexpr"))
 	// if \p.byexpr then {
 	ok1 := false
-	rt.Line = 5381
+	rt.Line = 5385
 	t1 := rt.Field(p, "byexpr")
 	if !t1.IsNull() {
 		ok1 = true
 	}
 	if ok1 {
 		// u_gen(s, p.byexpr)
-		rt.Line = 5382
+		rt.Line = 5386
 		u_gen(s, rt.Field(p, "byexpr"))
 	} else {
 		// } else {
 		// put(s, u_push1())
-		rt.Line = 5384
+		rt.Line = 5388
 		rt.Put(s, rt.NewRecord(u_push1))
 	}
 	// u_coord(s, p)
-	rt.Line = 5386
+	rt.Line = 5390
 	u_coord(s, p)
 	// put(s, u_toby())
-	rt.Line = 5387
+	rt.Line = 5391
 	rt.Put(s, rt.NewRecord(u_toby))
 	// end
-	rt.Line = 5388
-	rt.Line = 5388
+	rt.Line = 5392
+	rt.Line = 5392
 	return call_.Fail()
 }
 
@@ -14807,36 +14778,36 @@ func u_gen_a_Mutual(s, p rt.V) (rt.V, bool) {
 	// if *p.exprList = 0 then {
 	if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(0)) {
 		// put(s, u_pnull())
-		rt.Line = 5393
+		rt.Line = 5397
 		rt.Put(s, rt.NewRecord(u_pnull))
 	} else {
 		if rt.Eq(rt.Size(rt.Field(p, "exprList")), rt.Int(1)) {
 			// u_gen(s, p.exprList[1])
-			rt.Line = 5395
+			rt.Line = 5399
 			if t1, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(1)); ok {
 				u_gen(s, t1)
 			}
 		} else {
 			// } else {
 			// put(s, u_pushn1())
-			rt.Line = 5397
+			rt.Line = 5401
 			rt.Put(s, rt.NewRecord(u_pushn1))
 			// every u_gen(s, !p.exprList)
-			rt.Line = 5398
+			rt.Line = 5402
 			for t2 := range rt.Bang(rt.Field(p, "exprList")) {
 				u_gen(s, t2)
 			}
 			// u_coord(s, p)
-			rt.Line = 5399
+			rt.Line = 5403
 			u_coord(s, p)
 			// put(s, u_invoke(*p.exprList))
-			rt.Line = 5400
+			rt.Line = 5404
 			rt.Put(s, rt.NewRecord(u_invoke, rt.Size(rt.Field(p, "exprList"))))
 		}
 	}
 	// end
-	rt.Line = 5402
-	rt.Line = 5402
+	rt.Line = 5406
+	rt.Line = 5406
 	return call_.Fail()
 }
 
@@ -14847,13 +14818,13 @@ func u_gen_a_Arglist(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Arglist_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// every u_gen(s, !p.exprList)
-	rt.Line = 5406
+	rt.Line = 5410
 	for t1 := range rt.Bang(rt.Field(p, "exprList")) {
 		u_gen(s, t1)
 	}
 	// end
-	rt.Line = 5407
-	rt.Line = 5407
+	rt.Line = 5411
+	rt.Line = 5411
 	return call_.Fail()
 }
 
@@ -14865,42 +14836,42 @@ func u_gen_a_Compound(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Compound_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// every i := 1 to *p.exprList-1 do {
-	rt.Line = 5413
+	rt.Line = 5417
 	for i = range rt.To(rt.Int(1), rt.Sub(rt.Size(rt.Field(p, "exprList")), rt.Int(1))) {
 		// lab := @u_nextlab
-		rt.Line = 5414
+		rt.Line = 5418
 		if t1, ok := rt.Activate(u_nextlab); ok {
 			lab = t1
 		}
 		// put(s, u_mark(lab))
-		rt.Line = 5415
+		rt.Line = 5419
 		rt.Put(s, rt.NewRecord(u_mark, lab))
 		// u_marks +:= 1
-		rt.Line = 5416
+		rt.Line = 5420
 		u_marks = rt.Add(u_marks, rt.Int(1))
 		// u_gen(s, p.exprList[i])
-		rt.Line = 5417
+		rt.Line = 5421
 		if t2, ok := rt.Index(rt.Field(p, "exprList"), i); ok {
 			u_gen(s, t2)
 		}
 		// u_marks -:= 1
-		rt.Line = 5418
+		rt.Line = 5422
 		u_marks = rt.Sub(u_marks, rt.Int(1))
 		// put(s, u_unmark())
-		rt.Line = 5419
+		rt.Line = 5423
 		rt.Put(s, rt.NewRecord(u_unmark))
 		// put(s, u_lab(lab))
-		rt.Line = 5420
+		rt.Line = 5424
 		rt.Put(s, rt.NewRecord(u_lab, lab))
 	}
 	// u_gen(s, p.exprList[-1])
-	rt.Line = 5422
+	rt.Line = 5426
 	if t3, ok := rt.Index(rt.Field(p, "exprList"), rt.Int(-1)); ok {
 		u_gen(s, t3)
 	}
 	// end
-	rt.Line = 5423
-	rt.Line = 5423
+	rt.Line = 5427
+	rt.Line = 5427
 	return call_.Fail()
 }
 
@@ -14911,22 +14882,22 @@ func u_gen_a_ListConstructor(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_ListConstructor_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// put(s, u_pnull())
-	rt.Line = 5427
+	rt.Line = 5431
 	rt.Put(s, rt.NewRecord(u_pnull))
 	// every u_gen(s, !p.exprList)
-	rt.Line = 5428
+	rt.Line = 5432
 	for t1 := range rt.Bang(rt.Field(p, "exprList")) {
 		u_gen(s, t1)
 	}
 	// u_coord(s, p)
-	rt.Line = 5429
+	rt.Line = 5433
 	u_coord(s, p)
 	// put(s, u_llist(*p.exprList))
-	rt.Line = 5430
+	rt.Line = 5434
 	rt.Put(s, rt.NewRecord(u_llist, rt.Size(rt.Field(p, "exprList"))))
 	// end
-	rt.Line = 5431
-	rt.Line = 5431
+	rt.Line = 5435
+	rt.Line = 5435
 	return call_.Fail()
 }
 
@@ -14937,16 +14908,16 @@ func u_gen_a_Key(s, p rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_a_Key_info, s, p)
 	defer func() { call_.Leave(recover(), s, p) }()
 	// member(u_keywords(), p.id) |
-	rt.Line = 5435
+	rt.Line = 5439
 	ok1 := false
-	rt.Line = 5435
+	rt.Line = 5439
 	if t1, ok := u_keywords(); ok {
 		if _, ok := rt.Member(rt.Deref(t1), rt.Field(p, "id")); ok {
 			ok1 = true
 		}
 	}
 	if !ok1 {
-		rt.Line = 5436
+		rt.Line = 5440
 		if _, ok := semantic_error(rt.Cat(rt.ImageOf(rt.Field(p, "id")), rt.Str(": invalid keyword")), rt.Field(p, "coord")); ok {
 			ok1 = true
 		}
@@ -14954,14 +14925,14 @@ func u_gen_a_Key(s, p rt.V) (rt.V, bool) {
 	if ok1 {
 	}
 	// u_coord(s, p)
-	rt.Line = 5437
+	rt.Line = 5441
 	u_coord(s, p)
 	// put(s, u_keywd(p.id))
-	rt.Line = 5438
+	rt.Line = 5442
 	rt.Put(s, rt.NewRecord(u_keywd, rt.Field(p, "id")))
 	// end
-	rt.Line = 5439
-	rt.Line = 5439
+	rt.Line = 5443
+	rt.Line = 5443
 	return call_.Fail()
 }
 
@@ -14976,328 +14947,328 @@ func u_gen(s, p rt.V) (rt.V, bool) {
 	switch {
 	case rt.Same(t1, rt.Str("null")):
 		// "null" : return put(s, u_pnull())
-		rt.Line = 5444
+		rt.Line = 5448
 		return call_.Return(rt.Put(s, rt.NewRecord(u_pnull)))
 	case rt.Same(t1, rt.Str("a_Empty")):
 		// "a_Empty" : return put(s, u_pnull())
-		rt.Line = 5445
+		rt.Line = 5449
 		return call_.Return(rt.Put(s, rt.NewRecord(u_pnull)))
 	case rt.Same(t1, rt.Str("a_Alt")):
 		// "a_Alt" : return u_gen_a_Alt(s, p)
-		rt.Line = 5447
+		rt.Line = 5451
 		if t2, ok := u_gen_a_Alt(s, p); ok {
 			return call_.Return(t2)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Call")):
 		// "a_Call" : return u_gen_a_Call(s, p)
-		rt.Line = 5448
+		rt.Line = 5452
 		if t3, ok := u_gen_a_Call(s, p); ok {
 			return call_.Return(t3)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Not")):
 		// "a_Not" : return u_gen_a_Not(s, p)
-		rt.Line = 5449
+		rt.Line = 5453
 		if t4, ok := u_gen_a_Not(s, p); ok {
 			return call_.Return(t4)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_RepAlt")):
 		// "a_RepAlt" : return u_gen_a_RepAlt(s, p)
-		rt.Line = 5450
+		rt.Line = 5454
 		if t5, ok := u_gen_a_RepAlt(s, p); ok {
 			return call_.Return(t5)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Field")):
 		// "a_Field" : return u_gen_a_Field(s, p)
-		rt.Line = 5451
+		rt.Line = 5455
 		if t6, ok := u_gen_a_Field(s, p); ok {
 			return call_.Return(t6)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_NoOp")):
 		// "a_NoOp" : return u_gen_a_NoOp(s, p)
-		rt.Line = 5452
+		rt.Line = 5456
 		if t7, ok := u_gen_a_NoOp(s, p); ok {
 			return call_.Return(t7)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Case")):
 		// "a_Case" : return u_gen_a_Case(s, p)
-		rt.Line = 5453
+		rt.Line = 5457
 		if t8, ok := u_gen_a_Case(s, p); ok {
 			return call_.Return(t8)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Every")):
 		// "a_Every" : return u_gen_a_Every(s, p)
-		rt.Line = 5454
+		rt.Line = 5458
 		if t9, ok := u_gen_a_Every(s, p); ok {
 			return call_.Return(t9)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Scan")):
 		// "a_Scan" : return u_gen_a_Scan(s, p)
-		rt.Line = 5455
+		rt.Line = 5459
 		if t10, ok := u_gen_a_Scan(s, p); ok {
 			return call_.Return(t10)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Limitation")):
 		// "a_Limitation" : return u_gen_a_Limitation(s, p)
-		rt.Line = 5456
+		rt.Line = 5460
 		if t11, ok := u_gen_a_Limitation(s, p); ok {
 			return call_.Return(t11)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Sectionop")):
 		// "a_Sectionop" : return u_gen_a_Sectionop(s, p)
-		rt.Line = 5457
+		rt.Line = 5461
 		if t12, ok := u_gen_a_Sectionop(s, p); ok {
 			return call_.Return(t12)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Binop")):
 		// "a_Binop" : return u_gen_a_Binop(s, p)
-		rt.Line = 5458
+		rt.Line = 5462
 		if t13, ok := u_gen_a_Binop(s, p); ok {
 			return call_.Return(t13)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Unop")):
 		// "a_Unop" : return u_gen_a_Unop(s, p)
-		rt.Line = 5459
+		rt.Line = 5463
 		if t14, ok := u_gen_a_Unop(s, p); ok {
 			return call_.Return(t14)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Global")):
 		// "a_Global" : return u_gen_a_Global(s, p)
-		rt.Line = 5460
+		rt.Line = 5464
 		if t15, ok := u_gen_a_Global(s, p); ok {
 			return call_.Return(t15)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_If")):
 		// "a_If" : return u_gen_a_If(s, p)
-		rt.Line = 5461
+		rt.Line = 5465
 		if t16, ok := u_gen_a_If(s, p); ok {
 			return call_.Return(t16)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Initial")):
 		// "a_Initial" : return u_gen_a_Initial(s, p)
-		rt.Line = 5462
+		rt.Line = 5466
 		if t17, ok := u_gen_a_Initial(s, p); ok {
 			return call_.Return(t17)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Invocable")):
 		// "a_Invocable" : return u_gen_a_Invocable(s, p)
-		rt.Line = 5463
+		rt.Line = 5467
 		if t18, ok := u_gen_a_Invocable(s, p); ok {
 			return call_.Return(t18)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Link")):
 		// "a_Link" : return u_gen_a_Link(s, p)
-		rt.Line = 5464
+		rt.Line = 5468
 		if t19, ok := u_gen_a_Link(s, p); ok {
 			return call_.Return(t19)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Intlit")):
 		// "a_Intlit" : return u_gen_a_Intlit(s, p)
-		rt.Line = 5465
+		rt.Line = 5469
 		if t20, ok := u_gen_a_Intlit(s, p); ok {
 			return call_.Return(t20)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Reallit")):
 		// "a_Reallit" : return u_gen_a_Reallit(s, p)
-		rt.Line = 5466
+		rt.Line = 5470
 		if t21, ok := u_gen_a_Reallit(s, p); ok {
 			return call_.Return(t21)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Stringlit")):
 		// "a_Stringlit" : return u_gen_a_Stringlit(s, p)
-		rt.Line = 5467
+		rt.Line = 5471
 		if t22, ok := u_gen_a_Stringlit(s, p); ok {
 			return call_.Return(t22)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Csetlit")):
 		// "a_Csetlit" : return u_gen_a_Csetlit(s, p)
-		rt.Line = 5468
+		rt.Line = 5472
 		if t23, ok := u_gen_a_Csetlit(s, p); ok {
 			return call_.Return(t23)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Locals")):
 		// "a_Locals" : return u_gen_a_Locals(s, p)
-		rt.Line = 5469
+		rt.Line = 5473
 		if t24, ok := u_gen_a_Locals(s, p); ok {
 			return call_.Return(t24)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Statics")):
 		// "a_Statics" : return u_gen_a_Statics(s, p)
-		rt.Line = 5470
+		rt.Line = 5474
 		if t25, ok := u_gen_a_Statics(s, p); ok {
 			return call_.Return(t25)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_ProcDecl")):
 		// "a_ProcDecl" : return u_gen_a_ProcDecl(s, p)
-		rt.Line = 5471
+		rt.Line = 5475
 		if t26, ok := u_gen_a_ProcDecl(s, p); ok {
 			return call_.Return(t26)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_ProcBody")):
 		// "a_ProcBody" : return u_gen_a_ProcBody(s, p)
-		rt.Line = 5472
+		rt.Line = 5476
 		if t27, ok := u_gen_a_ProcBody(s, p); ok {
 			return call_.Return(t27)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_ProcCode")):
 		// "a_ProcCode" : return u_gen_a_ProcCode(s, p)
-		rt.Line = 5473
+		rt.Line = 5477
 		if t28, ok := u_gen_a_ProcCode(s, p); ok {
 			return call_.Return(t28)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Record")):
 		// "a_Record" : return u_gen_a_Record(s, p)
-		rt.Line = 5474
+		rt.Line = 5478
 		if t29, ok := u_gen_a_Record(s, p); ok {
 			return call_.Return(t29)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Repeat")):
 		// "a_Repeat" : return u_gen_a_Repeat(s, p)
-		rt.Line = 5475
+		rt.Line = 5479
 		if t30, ok := u_gen_a_Repeat(s, p); ok {
 			return call_.Return(t30)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Return")):
 		// "a_Return" : return u_gen_a_Return(s, p)
-		rt.Line = 5476
+		rt.Line = 5480
 		if t31, ok := u_gen_a_Return(s, p); ok {
 			return call_.Return(t31)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Fail")):
 		// "a_Fail" : return u_gen_a_Fail(s, p)
-		rt.Line = 5477
+		rt.Line = 5481
 		if t32, ok := u_gen_a_Fail(s, p); ok {
 			return call_.Return(t32)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Suspend")):
 		// "a_Suspend" : return u_gen_a_Suspend(s, p)
-		rt.Line = 5478
+		rt.Line = 5482
 		if t33, ok := u_gen_a_Suspend(s, p); ok {
 			return call_.Return(t33)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Until")):
 		// "a_Until" : return u_gen_a_Until(s, p)
-		rt.Line = 5479
+		rt.Line = 5483
 		if t34, ok := u_gen_a_Until(s, p); ok {
 			return call_.Return(t34)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_While")):
 		// "a_While" : return u_gen_a_While(s, p)
-		rt.Line = 5480
+		rt.Line = 5484
 		if t35, ok := u_gen_a_While(s, p); ok {
 			return call_.Return(t35)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Create")):
 		// "a_Create" : return u_gen_a_Create(s, p)
-		rt.Line = 5481
+		rt.Line = 5485
 		if t36, ok := u_gen_a_Create(s, p, rt.Null); ok {
 			return call_.Return(t36)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Ident")):
 		// "a_Ident" : return u_gen_a_Ident(s, p)
-		rt.Line = 5482
+		rt.Line = 5486
 		if t37, ok := u_gen_a_Ident(s, p); ok {
 			return call_.Return(t37)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Next")):
 		// "a_Next" : return u_gen_a_Next(s, p)
-		rt.Line = 5483
+		rt.Line = 5487
 		if t38, ok := u_gen_a_Next(s, p); ok {
 			return call_.Return(t38)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Break")):
 		// "a_Break" : return u_gen_a_Break(s, p)
-		rt.Line = 5484
+		rt.Line = 5488
 		if t39, ok := u_gen_a_Break(s, p); ok {
 			return call_.Return(t39)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_ToBy")):
 		// "a_ToBy" : return u_gen_a_ToBy(s, p)
-		rt.Line = 5485
+		rt.Line = 5489
 		if t40, ok := u_gen_a_ToBy(s, p); ok {
 			return call_.Return(t40)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Mutual")):
 		// "a_Mutual" : return u_gen_a_Mutual(s, p)
-		rt.Line = 5486
+		rt.Line = 5490
 		if t41, ok := u_gen_a_Mutual(s, p); ok {
 			return call_.Return(t41)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Arglist")):
 		// "a_Arglist" : return u_gen_a_Arglist(s, p)
-		rt.Line = 5487
+		rt.Line = 5491
 		if t42, ok := u_gen_a_Arglist(s, p); ok {
 			return call_.Return(t42)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Compound")):
 		// "a_Compound" : return u_gen_a_Compound(s, p)
-		rt.Line = 5488
+		rt.Line = 5492
 		if t43, ok := u_gen_a_Compound(s, p); ok {
 			return call_.Return(t43)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_ListConstructor")):
 		// "a_ListConstructor" : return u_gen_a_ListConstructor(s, p)
-		rt.Line = 5489
+		rt.Line = 5493
 		if t44, ok := u_gen_a_ListConstructor(s, p); ok {
 			return call_.Return(t44)
 		}
 		return call_.Fail()
 	case rt.Same(t1, rt.Str("a_Key")):
 		// "a_Key" : return u_gen_a_Key(s, p)
-		rt.Line = 5490
+		rt.Line = 5494
 		if t45, ok := u_gen_a_Key(s, p); ok {
 			return call_.Return(t45)
 		}
 		return call_.Fail()
 	default:
 		// default : { runerr(500, p) }
-		rt.Line = 5491
+		rt.Line = 5495
 		rt.Runerr(rt.Int(500), p)
 	}
 	// end
-	rt.Line = 5493
-	rt.Line = 5493
+	rt.Line = 5497
+	rt.Line = 5497
 	return call_.Fail()
 }
 
@@ -15309,7 +15280,7 @@ func u_gen_File(parse, flagList rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_gen_File_info, parse, flagList)
 	defer func() { call_.Leave(recover(), parse, flagList) }()
 	// outfile := (!flagList ? (="-out:" & tab(0)))
-	rt.Line = 5498
+	rt.Line = 5502
 	for t1 := range rt.Bang(flagList) {
 		scan1 := rt.Scan(t1)
 		var t2 rt.V
@@ -15330,7 +15301,7 @@ func u_gen_File(parse, flagList rt.V) (rt.V, bool) {
 	// if \outfile then {
 	if !outfile.IsNull() {
 		// u_u1 := open(outfile || ".u1", "w") | stop("ERROR: ", outfile)
-		rt.Line = 5500
+		rt.Line = 5504
 		var t4 rt.V
 		ok2 := false
 		if t5, ok := rt.Open(rt.Cat(outfile, rt.Str(".u1")), rt.Str("w")); ok {
@@ -15342,7 +15313,7 @@ func u_gen_File(parse, flagList rt.V) (rt.V, bool) {
 		}
 		u_u1 = t4
 		// u_u2 := open(outfile || ".u2", "w") | stop("ERROR: ", outfile)
-		rt.Line = 5501
+		rt.Line = 5505
 		var t6 rt.V
 		ok3 := false
 		if t7, ok := rt.Open(rt.Cat(outfile, rt.Str(".u2")), rt.Str("w")); ok {
@@ -15355,24 +15326,24 @@ func u_gen_File(parse, flagList rt.V) (rt.V, bool) {
 		u_u2 = t6
 	}
 	// /parse_note := table()      # a tree read from JSON has no notes
-	rt.Line = 5504
+	rt.Line = 5508
 	if parse_note.IsNull() {
 		parse_note = rt.TableOf(rt.Null)
 	}
 	// u_lastfile := &null
-	rt.Line = 5505
+	rt.Line = 5509
 	u_lastfile = rt.Null
 	// u_lastline := u_lastcolm := 0
-	rt.Line = 5506
+	rt.Line = 5510
 	u_lastcolm = rt.Int(0)
 	u_lastline = u_lastcolm
 	// g := []
-	rt.Line = 5507
+	rt.Line = 5511
 	g = rt.NewList()
 	// while p := @parse do {
 	for {
 		ok4 := false
-		rt.Line = 5508
+		rt.Line = 5512
 		if t8, ok := rt.Activate(parse); ok {
 			p = t8
 			ok4 = true
@@ -15381,35 +15352,35 @@ func u_gen_File(parse, flagList rt.V) (rt.V, bool) {
 			break
 		}
 		// u_gen(g, p)
-		rt.Line = 5509
+		rt.Line = 5513
 		u_gen(g, p)
 	}
 	// write(/u_u2, "# stuff for .u2 file")
-	rt.Line = 5513
+	rt.Line = 5517
 	if u_u2.IsNull() {
 		rt.Write(u_u2, rt.Str("# stuff for .u2 file"))
 	}
 	// write(u_u2, "version\t", "U9.0.00")
-	rt.Line = 5514
+	rt.Line = 5518
 	rt.Write(u_u2, rt.Str("version\t"), rt.Str("U9.0.00"))
 	// u_record_declarations(g)
-	rt.Line = 5515
+	rt.Line = 5519
 	u_record_declarations(g)
 	// write(u_u2, "impl\t", "local")
-	rt.Line = 5516
+	rt.Line = 5520
 	rt.Write(u_u2, rt.Str("impl\t"), rt.Str("local"))
 	// u_link_declarations(g)
-	rt.Line = 5517
+	rt.Line = 5521
 	u_link_declarations(g)
 	// u_invocable_declarations(g)
-	rt.Line = 5518
+	rt.Line = 5522
 	u_invocable_declarations(g)
 	// u_global_declarations(g)
-	rt.Line = 5519
+	rt.Line = 5523
 	u_global_declarations(g)
 	// end
-	rt.Line = 5520
-	rt.Line = 5520
+	rt.Line = 5524
+	rt.Line = 5524
 	return call_.Fail()
 }
 
@@ -15421,19 +15392,19 @@ func u_record_declarations(g rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_record_declarations_info, g)
 	defer func() { call_.Leave(recover(), g) }()
 	// every p := !g & type(p) == "a_Record" do {
-	rt.Line = 5525
+	rt.Line = 5529
 	for p = range rt.Bang(g) {
-		rt.Line = 5525
+		rt.Line = 5529
 		if rt.SEq(rt.Type(p), rt.Str("a_Record")) {
 			// write(u_u2, "record\t", p.ident.id, ",", *p.idlist)
-			rt.Line = 5526
+			rt.Line = 5530
 			rt.Write(u_u2, rt.Str("record\t"), rt.Field(rt.Field(p, "ident"), "id"), rt.Str(","), rt.Size(rt.Field(p, "idlist")))
 			// every i := 1 to *p.idlist do {
-			rt.Line = 5527
+			rt.Line = 5531
 			for t1, t2 := 1, rt.Len(rt.Field(p, "idlist")); t1 <= t2; t1++ {
 				i = rt.Int(t1)
 				// write(u_u2, "\t", i-1, ",", p.idlist[i].id)
-				rt.Line = 5528
+				rt.Line = 5532
 				t3 := rt.Sub(i, rt.Int(1))
 				if t4, ok := rt.Index(rt.Field(p, "idlist"), i); ok {
 					rt.Write(u_u2, rt.Str("\t"), t3, rt.Str(","), rt.Field(t4, "id"))
@@ -15442,8 +15413,8 @@ func u_record_declarations(g rt.V) (rt.V, bool) {
 		}
 	}
 	// end
-	rt.Line = 5531
-	rt.Line = 5531
+	rt.Line = 5535
+	rt.Line = 5535
 	return call_.Fail()
 }
 
@@ -15455,22 +15426,22 @@ func u_link_declarations(g rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_link_declarations_info, g)
 	defer func() { call_.Leave(recover(), g) }()
 	// every p := !g & type(p) == "a_Link" do {
-	rt.Line = 5536
+	rt.Line = 5540
 	for p = range rt.Bang(g) {
-		rt.Line = 5536
+		rt.Line = 5540
 		if rt.SEq(rt.Type(p), rt.Str("a_Link")) {
 			// every i := !p.linkfileList do {
-			rt.Line = 5537
+			rt.Line = 5541
 			for i = range rt.Bang(rt.Field(p, "linkfileList")) {
 				// write(u_u2, "link\t", i, ".u1")
-				rt.Line = 5538
+				rt.Line = 5542
 				rt.Write(u_u2, rt.Str("link\t"), i, rt.Str(".u1"))
 			}
 		}
 	}
 	// end
-	rt.Line = 5541
-	rt.Line = 5541
+	rt.Line = 5545
+	rt.Line = 5545
 	return call_.Fail()
 }
 
@@ -15482,18 +15453,18 @@ func u_invocable_declarations(g rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_invocable_declarations_info, g)
 	defer func() { call_.Leave(recover(), g) }()
 	// L := []
-	rt.Line = 5548
+	rt.Line = 5552
 	L = rt.NewList()
 	// every p := !g & type(p) == "a_Invocable" do {
-	rt.Line = 5549
+	rt.Line = 5553
 	for p = range rt.Bang(g) {
-		rt.Line = 5549
+		rt.Line = 5553
 		if rt.SEq(rt.Type(p), rt.Str("a_Invocable")) {
 			// every i := !p.invocList do {
-			rt.Line = 5550
+			rt.Line = 5554
 			for i = range rt.Bang(rt.Field(p, "invocList")) {
 				// t := case type(i) of {
-				rt.Line = 5551
+				rt.Line = 5555
 				var t1 rt.V
 				ok1 := false
 				t2 := rt.Type(i)
@@ -15509,38 +15480,38 @@ func u_invocable_declarations(g rt.V) (rt.V, bool) {
 					ok1 = true
 				}
 				if ok1 {
-					rt.Line = 5551
+					rt.Line = 5555
 					t = t1
 				}
 				// if t === 0 | any(&letters ++ '_', t) then
-				rt.Line = 5556
+				rt.Line = 5560
 				ok2 := false
-				rt.Line = 5556
+				rt.Line = 5560
 				if rt.Same(t, rt.Int(0)) {
 					ok2 = true
 				}
 				if !ok2 {
-					rt.Line = 5556
+					rt.Line = 5560
 					if _, ok := rt.Any(rt.Union(rt.Letters, rt.NewCset("_")), t); ok {
 						ok2 = true
 					}
 				}
 				if ok2 {
 					// push(L, t)
-					rt.Line = 5557
+					rt.Line = 5561
 					rt.Push(L, t)
 				}
 			}
 		}
 	}
 	// every write(u_u2, "invocable\t", !L)
-	rt.Line = 5560
+	rt.Line = 5564
 	for t3 := range rt.Bang(L) {
 		rt.Write(u_u2, rt.Str("invocable\t"), t3)
 	}
 	// end
-	rt.Line = 5561
-	rt.Line = 5561
+	rt.Line = 5565
+	rt.Line = 5565
 	return call_.Fail()
 }
 
@@ -15552,13 +15523,13 @@ func u_global_declarations(g rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_global_declarations_info, g)
 	defer func() { call_.Leave(recover(), g) }()
 	// t := table()
-	rt.Line = 5568
+	rt.Line = 5572
 	t = rt.TableOf(rt.Null)
 	// L := []
-	rt.Line = 5569
+	rt.Line = 5573
 	L = rt.NewList()
 	// every p := !g do {
-	rt.Line = 5570
+	rt.Line = 5574
 	for p = range rt.Bang(g) {
 		// case type(p) of {
 		t1 := rt.Type(p)
@@ -15566,40 +15537,40 @@ func u_global_declarations(g rt.V) (rt.V, bool) {
 		case rt.Same(t1, rt.Str("a_Record")):
 			// "a_Record": {
 			// e := u_global_entry(t, L, p.ident.id)
-			rt.Line = 5573
+			rt.Line = 5577
 			if t2, ok := u_global_entry(t, L, rt.Field(rt.Field(p, "ident"), "id")); ok {
 				e = rt.Deref(t2)
 			}
 			// e[1] := "000011"
-			rt.Line = 5574
+			rt.Line = 5578
 			if t3, ok := rt.IndexVar(&e, rt.Int(1)); ok {
 				rt.Assign(t3, rt.Str("000011"))
 			}
 			// e[3] := *p.idlist
-			rt.Line = 5575
+			rt.Line = 5579
 			if t4, ok := rt.IndexVar(&e, rt.Int(3)); ok {
 				rt.Assign(t4, rt.Size(rt.Field(p, "idlist")))
 			}
 		case rt.Same(t1, rt.Str("a_Global")):
 			// every u_global_entry(t, L, (!p.idList).id)
-			rt.Line = 5578
+			rt.Line = 5582
 			for t5 := range rt.Bang(rt.Field(p, "idList")) {
 				u_global_entry(t, L, rt.Field(t5, "id"))
 			}
 		case rt.Same(t1, rt.Str("a_ProcDecl")):
 			// "a_ProcDecl": {
 			// e := u_global_entry(t, L, p.ident.id)
-			rt.Line = 5580
+			rt.Line = 5584
 			if t6, ok := u_global_entry(t, L, rt.Field(rt.Field(p, "ident"), "id")); ok {
 				e = rt.Deref(t6)
 			}
 			// e[1] := "000005"
-			rt.Line = 5581
+			rt.Line = 5585
 			if t7, ok := rt.IndexVar(&e, rt.Int(1)); ok {
 				rt.Assign(t7, rt.Str("000005"))
 			}
 			// e[3] := if /p.accumulate then *p.paramList else -*p.paramList
-			rt.Line = 5582
+			rt.Line = 5586
 			if t8, ok := rt.IndexVar(&e, rt.Int(3)); ok {
 				var t9 rt.V
 				ok1 := false
@@ -15617,14 +15588,14 @@ func u_global_declarations(g rt.V) (rt.V, bool) {
 		}
 	}
 	// write(u_u2, "global\t", *L)
-	rt.Line = 5586
+	rt.Line = 5590
 	rt.Write(u_u2, rt.Str("global\t"), rt.Size(L))
 	// every i := 1 to *L do
-	rt.Line = 5587
+	rt.Line = 5591
 	for t11, t12 := 1, rt.Len(L); t11 <= t12; t11++ {
 		i = rt.Int(t11)
 		// write(u_u2, "\t", i-1, ",", L[i][1], ",", L[i][2], ",", L[i][3])
-		rt.Line = 5588
+		rt.Line = 5592
 		t13 := rt.Sub(i, rt.Int(1))
 		if t14, ok := rt.Index(L, i); ok {
 			if t15, ok := rt.Index(t14, rt.Int(1)); ok {
@@ -15641,8 +15612,8 @@ func u_global_declarations(g rt.V) (rt.V, bool) {
 		}
 	}
 	// end
-	rt.Line = 5589
-	rt.Line = 5589
+	rt.Line = 5593
+	rt.Line = 5593
 	return call_.Fail()
 }
 
@@ -15653,7 +15624,7 @@ func u_global_entry(t, L, name rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_global_entry_info, t, L, name)
 	defer func() { call_.Leave(recover(), t, L, name) }()
 	// /t[name] := [ "000001", name, 0 ] & put(L, t[name])
-	rt.Line = 5592
+	rt.Line = 5596
 	if t1, ok := rt.IndexVar(&t, name); ok {
 		if rt.Deref(t1).IsNull() {
 			rt.Assign(t1, rt.NewList(rt.Str("000001"), name, rt.Int(0)))
@@ -15663,7 +15634,7 @@ func u_global_entry(t, L, name rt.V) (rt.V, bool) {
 		}
 	}
 	// return t[name]
-	rt.Line = 5593
+	rt.Line = 5597
 	if t3, ok := rt.IndexOf(t, name); ok {
 		return call_.Return(t3)
 	}
@@ -15678,22 +15649,22 @@ func u_octal(x rt.V) (rt.V, bool) {
 	call_ := rt.Begin(u_octal_info, x)
 	defer func() { call_.Leave(recover(), x) }()
 	// s := ""
-	rt.Line = 5598
+	rt.Line = 5602
 	s = rt.Str("")
 	// while x > 0 do {
 	for rt.Gt(x, rt.Int(0)) {
 		// s := (x%8) || s
-		rt.Line = 5600
+		rt.Line = 5604
 		s = rt.Cat(rt.Mod(x, rt.Int(8)), s)
 		// x /:= 8
-		rt.Line = 5601
+		rt.Line = 5605
 		x = rt.Div(x, rt.Int(8))
 	}
 	// s := right(s, 3, "0")
-	rt.Line = 5603
+	rt.Line = 5607
 	s = rt.Right(s, rt.Int(3), rt.Str("0"))
 	// return s
-	rt.Line = 5604
+	rt.Line = 5608
 	return call_.Return(s)
 }
 
@@ -15709,7 +15680,7 @@ func cat(getline, args rt.V) iter.Seq[rt.V] {
 		// while f := !args do {
 		for {
 			ok1 := false
-			rt.Line = 5618
+			rt.Line = 5622
 			for f = range rt.Bang(args) {
 				ok1 = true
 				break
@@ -15718,7 +15689,7 @@ func cat(getline, args rt.V) iter.Seq[rt.V] {
 				break
 			}
 			// suspend |open(f)
-			rt.Line = 5619
+			rt.Line = 5623
 			for {
 				ok2 := false
 				if t1, ok := rt.Open(f); ok {
@@ -15738,7 +15709,7 @@ func cat(getline, args rt.V) iter.Seq[rt.V] {
 			// if /getline then {
 			if getline.IsNull() {
 				// suspend |&input
-				rt.Line = 5623
+				rt.Line = 5627
 				for {
 					ok3 := false
 					ok3 = true
@@ -15755,7 +15726,7 @@ func cat(getline, args rt.V) iter.Seq[rt.V] {
 				// while p := @getline do {
 				for {
 					ok4 := false
-					rt.Line = 5625
+					rt.Line = 5629
 					if t2, ok := rt.Activate(getline); ok {
 						p = t2
 						ok4 = true
@@ -15764,7 +15735,7 @@ func cat(getline, args rt.V) iter.Seq[rt.V] {
 						break
 					}
 					// suspend p
-					rt.Line = 5626
+					rt.Line = 5630
 					if !yield(p) {
 						call_.Fail()
 						return
@@ -15773,8 +15744,8 @@ func cat(getline, args rt.V) iter.Seq[rt.V] {
 			}
 		}
 		// end
-		rt.Line = 5630
-		rt.Line = 5630
+		rt.Line = 5634
+		rt.Line = 5634
 		call_.Fail()
 	}
 }
@@ -15789,7 +15760,7 @@ func tee(c, L rt.V) iter.Seq[rt.V] {
 		defer func() { call_.Leave(recover(), c, L) }()
 		yield = call_.Yield(yield)
 		// fn := get(L) | stop("ERROR: tee: no filename")
-		rt.Line = 5634
+		rt.Line = 5638
 		var t1 rt.V
 		ok1 := false
 		if t2, ok := rt.Get(L); ok {
@@ -15801,7 +15772,7 @@ func tee(c, L rt.V) iter.Seq[rt.V] {
 		}
 		fn = t1
 		// f := open(fn, "w") | stop("ERROR: cannot write ", fn)
-		rt.Line = 5635
+		rt.Line = 5639
 		var t3 rt.V
 		ok2 := false
 		if t4, ok := rt.Open(fn, rt.Str("w")); ok {
@@ -15815,7 +15786,7 @@ func tee(c, L rt.V) iter.Seq[rt.V] {
 		// while v := @c do {
 		for {
 			ok3 := false
-			rt.Line = 5636
+			rt.Line = 5640
 			if t5, ok := rt.Activate(c); ok {
 				v = t5
 				ok3 = true
@@ -15824,20 +15795,20 @@ func tee(c, L rt.V) iter.Seq[rt.V] {
 				break
 			}
 			// write(f, dump_verbose(v, "", ""))
-			rt.Line = 5637
+			rt.Line = 5641
 			if t6, ok := dump_verbose(v, rt.Str(""), rt.Str("")); ok {
 				rt.Write(f, t6)
 			}
 			// suspend v
-			rt.Line = 5638
+			rt.Line = 5642
 			if !yield(v) {
 				call_.Fail()
 				return
 			}
 		}
 		// end
-		rt.Line = 5640
-		rt.Line = 5640
+		rt.Line = 5644
+		rt.Line = 5644
 		call_.Fail()
 	}
 }
@@ -15852,7 +15823,7 @@ func stdout(c rt.V) (rt.V, bool) {
 	// while p := @\c do {
 	for {
 		ok1 := false
-		rt.Line = 5644
+		rt.Line = 5648
 		if !c.IsNull() {
 			if t1, ok := rt.Activate(c); ok {
 				p = t1
@@ -15863,12 +15834,12 @@ func stdout(c rt.V) (rt.V, bool) {
 			break
 		}
 		// write(p)
-		rt.Line = 5645
+		rt.Line = 5649
 		rt.Write(p)
 	}
 	// end
-	rt.Line = 5647
-	rt.Line = 5647
+	rt.Line = 5651
+	rt.Line = 5651
 	return call_.Fail()
 }
 
@@ -15879,7 +15850,7 @@ func devnull(c rt.V) (rt.V, bool) {
 	call_ := rt.Begin(devnull_info, c)
 	defer func() { call_.Leave(recover(), c) }()
 	// while @\c
-	rt.Line = 5650
+	rt.Line = 5654
 	for {
 		ok1 := false
 		if !c.IsNull() {
@@ -15892,8 +15863,8 @@ func devnull(c rt.V) (rt.V, bool) {
 		}
 	}
 	// end
-	rt.Line = 5651
-	rt.Line = 5651
+	rt.Line = 5655
+	rt.Line = 5655
 	return call_.Fail()
 }
 
@@ -15907,7 +15878,7 @@ func main_(L rt.V) (rt.V, bool) {
 	// while L[1] do {
 	for {
 		ok1 := false
-		rt.Line = 5656
+		rt.Line = 5660
 		if _, ok := rt.Index(L, rt.Int(1)); ok {
 			ok1 = true
 		}
@@ -15915,15 +15886,15 @@ func main_(L rt.V) (rt.V, bool) {
 			break
 		}
 		// args := []
-		rt.Line = 5657
+		rt.Line = 5661
 		args = rt.NewList()
 		// while k := pop(L) & k ~== ":" do {
 		for {
 			ok2 := false
-			rt.Line = 5658
+			rt.Line = 5662
 			if t1, ok := rt.Get(L); ok {
 				k = t1
-				rt.Line = 5658
+				rt.Line = 5662
 				if rt.SNe(k, rt.Str(":")) {
 					ok2 = true
 				}
@@ -15932,16 +15903,16 @@ func main_(L rt.V) (rt.V, bool) {
 				break
 			}
 			// put(args, k)
-			rt.Line = 5659
+			rt.Line = 5663
 			rt.Put(args, k)
 		}
 		// fn := pop(args)
-		rt.Line = 5661
+		rt.Line = 5665
 		if t2, ok := rt.Get(args); ok {
 			fn = t2
 		}
 		// fn := proc(fn) | stop("ERROR: unknown command-line procedure, ", fn)
-		rt.Line = 5662
+		rt.Line = 5666
 		var t3 rt.V
 		ok3 := false
 		if t4, ok := rt.ProcOf(fn, rt.Null); ok {
@@ -15953,7 +15924,7 @@ func main_(L rt.V) (rt.V, bool) {
 		}
 		fn = t3
 		// c := create fn(c, args)
-		rt.Line = 5663
+		rt.Line = 5667
 		t5 := rt.Create([]rt.V{fn, c, args}, func(v []rt.V) iter.Seq[rt.V] {
 			fn, c, args := v[0], v[1], v[2] // its own copies
 			return func(yield func(rt.V) bool) {
@@ -15967,7 +15938,7 @@ func main_(L rt.V) (rt.V, bool) {
 		c = t5
 	}
 	// while @c
-	rt.Line = 5665
+	rt.Line = 5669
 	for {
 		ok4 := false
 		if _, ok := rt.Activate(c); ok {
@@ -15978,8 +15949,8 @@ func main_(L rt.V) (rt.V, bool) {
 		}
 	}
 	// end
-	rt.Line = 5666
-	rt.Line = 5666
+	rt.Line = 5670
+	rt.Line = 5670
 	return call_.Fail()
 }
 

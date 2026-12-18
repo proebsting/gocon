@@ -574,8 +574,8 @@ one, the message has no file, line or traceback (`messages/errt18`).
 
 ## Where gocon follows the book and `icont` does not
 
-gocon's front end, icon-in-icon's translator, parses as the book's
-grammar says in two places where `icont` does not.  These are not
+gocon's front end, icon-in-icon's translator, reads a program as the
+book says in three places where `icont` does not.  These are not
 differences from the language, but a program can see them.
 
 - **`{}` and `()`** are expressions that produce the null value.
@@ -590,6 +590,14 @@ differences from the language, but a program can see them.
   a special meaning.  icon-tests checks the book's reading in its
   conformance checks `empty-expressions` and `empty-invoked`, and
   `icont`'s in `jcon/emptyexp`, which gocon's tests skip for this.
+- **Escapes in literals** are those of the book's list (Appendix A,
+  "Escape Sequences", pp. 254-255): lower-case letters, and octal digits
+  0 to 7, with a backslash before any other character ignored.  So
+  `"\N"` is `"N"` and `"\8"` is `"8"`, in strings and csets.  `icont`
+  takes the capitals for the lower-case escapes (`"\N"` is a newline)
+  and 8 and 9 for octal digits (`"\8"` is a backspace).  icon-tests
+  checks the book's reading in `escape.capitals`, `escape.eight-nine`
+  and `escape.cset`.
 - **A procedure's body** is an expression sequence, as in the book's
   grammar, so `end` may follow its last expression on the same line:
   `procedure f(); write(3) end`.  `icont` refuses that ("missing
