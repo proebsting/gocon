@@ -49,20 +49,18 @@
 // end of the span s.
 #let with-doc(d, s, doc) = if doc and d.doc != none { (d.doc.at(0), s.at(1)) } else { s }
 
-// A declaration, with its doc comment unless doc is false.
-#let decl(dir, key, doc: true) = {
+// A declaration, with its doc comment unless doc is false.  Of a
+// function or method, only its signature is quoted unless body is true.
+#let decl(dir, key, doc: true, body: false) = {
   let d = entry(dir, key)
-  quote(d.file, with-doc(d, d.span, doc))
-}
-
-// The signature of a function or method, without its body.
-#let sig(dir, key, doc: true) = {
-  let d = entry(dir, key)
-  assert("sig" in d, message: "doc/arch: " + key + " is not a function with a body")
-  let s = with-doc(d, d.sig, doc)
-  let ls = lines(d.file, s)
-  ls.last() = ls.last().slice(0, d.sigcol - 1).trim(at: end)
-  quote(d.file, s, ls: ls)
+  if "sig" in d and not body {
+    let s = with-doc(d, d.sig, doc)
+    let ls = lines(d.file, s)
+    ls.last() = ls.last().slice(0, d.sigcol - 1).trim(at: end)
+    quote(d.file, s, ls: ls)
+  } else {
+    quote(d.file, with-doc(d, d.span, doc))
+  }
 }
 
 // The whole group, as in "const ( ... )", that a declaration is in.

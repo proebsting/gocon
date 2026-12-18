@@ -20,9 +20,9 @@ is read from the Go file when the document is made:
   function's signature, of the group it is in, and of each field of a
   struct.  `build` writes the catalogs first, each time.
 - `lib/code.typ` looks a name up in the catalog and quotes those lines:
-  `decl` (a declaration), `sig` (a function without its body), `group`
-  (a `const ( ... )`), `field` (a field of a struct), and `name` (a name
-  in running text).  A name that is not in the catalog stops the document
+  `decl` (a declaration: of a function or method, only its signature,
+  unless `body: true`), `group` (a `const ( ... )`), `field` (a field of
+  a struct), and `name` (a name in running text).  A name that is not in the catalog stops the document
   from being made.
 
 So what is quoted is always the code as it is, and a declaration that is

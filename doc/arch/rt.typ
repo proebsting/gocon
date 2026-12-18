@@ -1,4 +1,4 @@
-#import "lib/code.typ": decl, sig, group, field, name
+#import "lib/code.typ": decl, group, field, name
 
 #set document(title: "gocon: the run-time system")
 #set page(paper: "us-letter", margin: 1in, numbering: "1")
@@ -28,8 +28,8 @@ A variable is a value too, of the kind `kVar`: what an assignment
 assigns to.  #rt("Deref") gives its value, and #rt("Assign") changes it.
 
 #decl("rt", "Var")
-#sig("rt", "Deref")
-#sig("rt", "Assign")
+#decl("rt", "Deref")
+#decl("rt", "Assign")
 
 == Strings
 
@@ -37,7 +37,7 @@ A string is its characters and length in the #rt("V").  Concatenation
 appends in place where it can.
 
 #decl("rt", "catBuf")
-#sig("rt", "cat")
+#decl("rt", "cat", body: true)
 
 == Structures
 
@@ -54,44 +54,44 @@ A procedure, function or record constructor, as a value, is a
 also has it directly.
 
 #decl("rt", "Proc")
-#sig("rt", "Proc.Results")
-#sig("rt", "Proc.Single")
-#sig("rt", "Proc.Once")
-#sig("rt", "Proc.Stepper")
+#decl("rt", "Proc.Results")
+#decl("rt", "Proc.Single")
+#decl("rt", "Proc.Once")
+#decl("rt", "Proc.Stepper")
 
 The functions are made by #rt("function") and #rt("function1"):
 
 #decl("rt", "function")
-#decl("rt", "function1")
+#decl("rt", "function1", body: true)
 
 == Generators
 
 A generator gives its results to a function that it calls with each,
 which says whether it wants more: an `iter.Seq`.
 
-#decl("rt", "Upto")
+#decl("rt", "Upto", body: true)
 
 == Scanning
 
 #decl("rt", "ScanEnv")
-#sig("rt", "Scan")
-#decl("rt", "Tab")
+#decl("rt", "Scan")
+#decl("rt", "Tab", body: true)
 
 == Calls and errors
 
 A translated procedure begins and ends each call so; the run-time system
 keeps the calls for tracing, tracebacks and `display`.
 
-#sig("rt", "Begin")
+#decl("rt", "Begin")
 #decl("rt", "Activation")
 #decl("rt", "Error")
-#sig("rt", "Run")
+#decl("rt", "Run")
 
 == Co-expressions
 
 #decl("rt", "Coexp")
-#sig("rt", "Create")
-#sig("rt", "Transmit")
+#decl("rt", "Create")
+#decl("rt", "Transmit")
 
 == Files
 
@@ -99,4 +99,4 @@ keeps the calls for tracing, tracebacks and `display`.
 
 == Extensions
 
-#sig("rt", "Use")
+#decl("rt", "Use")
